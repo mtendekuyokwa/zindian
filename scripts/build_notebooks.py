@@ -19,6 +19,7 @@ from nbkit import DATA_DIR, HEADER, ROOT, code, md, write
 
 import nb_files_and_libraries
 import nb_numpy
+import nb_pandas
 
 
 # ---------------------------------------------------------------- practice data
@@ -423,6 +424,7 @@ def main():
     malawi_market_prices()
     nb_files_and_libraries.build()
     nb_numpy.build()
+    nb_pandas.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / "malawi-market-prices-practice.csv"

@@ -1,0 +1,168 @@
+import { Assignment, Note } from "~/components/lesson";
+import { CleaningSteps } from "~/components/viz/Pandas";
+
+## Introduction
+
+Remember the rainfall project? You cleaned a messy station log with the `csv` module, a function for each column and a loop over every row. It worked, and it taught you what cleaning really involves. In this lesson you'll clean the very same file with pandas, a whole column at a time, in about ten lines.
+
+The ideas don't change: decide what "missing" looks like, tidy the text, turn numbers and dates into real numbers and dates, and check the result. What changes is that every step is one line that works on every row at once, the way NumPy works on every value of an array.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How pandas represents missing values, and how to find, drop or fill them.
+- How to clean a text column with `.str` methods.
+- How to turn text into numbers and dates, and what `errors="coerce"` does.
+- How to add new columns and remove duplicate rows.
+- How to avoid the `SettingWithCopyWarning`.
+
+## Missing values
+
+pandas marks a missing value as `NaN` ("not a number"). When it reads a file, it already treats a few common spellings of "nothing here" as missing, including an empty cell, `NA`, `N/A` and `null`. But it can't guess every one. The rainfall file also uses `-999`, a common code in station logs, so you tell `read_csv` about it with `na_values`:
+
+```python
+raw = pd.read_csv("rainfall-raw.csv")
+print(raw.isna().sum())
+
+df = pd.read_csv("rainfall-raw.csv", na_values=["-999"])
+print(df.isna().sum())
+```
+
+```text
+station         0
+date            0
+rainfall_mm    13
+dtype: int64
+station         0
+date            0
+rainfall_mm    16
+dtype: int64
+```
+
+`isna()` gives a mask that is `True` wherever a value is missing, and `.sum()` counts the `True`s in each column. It's the quickest way to see where the gaps are, so run it on every new dataset.
+
+Once you know where the gaps are, you have three choices:
+
+- **Drop** the rows: `df.dropna(subset=["rainfall_mm"])` removes rows where that column is missing. Without `subset`, it drops a row if **any** column is missing, which can throw away far more than you meant.
+- **Fill** them: `df["rainfall_mm"].fillna(0)` replaces each `NaN` with 0. Only do this when you know what the missing values really were.
+- **Keep** them. Most pandas calculations skip `NaN` by themselves: `.sum()`, `.mean()` and `.max()` use only the values that exist.
+
+For rainfall, keeping them is right. The average over the days that were recorded is 6.82 mm. Fill the gaps with 0 and it drops to 6.58 mm, because you've just claimed it was dry on sixteen days when nobody knows.
+
+## Cleaning text
+
+Every string method you already know (`strip`, `lower`, `title`, `replace`, `startswith`...) is available for a whole column through `.str`:
+
+```python
+names = pd.Series([" Lilongwe", "MZUZU", "lilongwe ", "Nsanje"])
+print(names.str.strip().str.title())
+```
+
+```text
+0    Lilongwe
+1       Mzuzu
+2    Lilongwe
+3      Nsanje
+dtype: object
+```
+
+The methods chain from left to right, each one working on the result of the one before. String methods skip missing values, so a `NaN` stays `NaN` instead of causing an error.
+
+Two more tools for text that are worth knowing:
+
+- `.replace("trace", "0")`, **without** `.str`, swaps whole values: only a value that is exactly `"trace"` changes. `.str.replace` changes part of every value.
+- A `.str` method that asks a question gives a mask. `answers.str.lower().str.startswith("y")` turns `"yes"`, `"Y"` and `"Yes"` into `True` and `"NO"` and `"n"` into `False`, which is exactly what survey answers often need.
+
+## Numbers and dates
+
+Once a column's text looks like numbers, `pd.to_numeric` converts it. If anything in it still isn't a number, it fails and tells you where:
+
+```python
+pd.to_numeric(pd.Series(["12.5", "8", "none"]))
+# ValueError: Unable to parse string "none" at position 2
+```
+
+That error is useful: it shows you a value your cleaning missed. Adding `errors="coerce"` turns anything that can't be converted into `NaN` instead. Use it on purpose, not to make an error go away, and count the missing values before and after so that you know what it removed.
+
+Dates work the same way with `pd.to_datetime`. Give it the `format`, using the same codes as `strptime` from the Files and Libraries section. The rainfall file mixes two formats, so parse each one separately and combine them:
+
+```python
+iso = pd.to_datetime(df["date"], format="%Y-%m-%d", errors="coerce")
+dmy = pd.to_datetime(df["date"], format="%d/%m/%Y", errors="coerce")
+df["date"] = iso.fillna(dmy)
+```
+
+Each line turns the dates in the other format into `NaT` ("not a time", the date version of `NaN`), and `fillna` fills each gap in `iso` from `dmy`. A real date column gives you `.dt`, which works like `.str` but for dates: `df["date"].dt.month` gives the month as a number and `df["date"].dt.day_name()` gives `"Sunday"`, `"Monday"` and so on.
+
+## The whole clean-up, step by step
+
+Here are all the steps together, on six rows picked to show every problem. Step through it and watch both the values and the column types change:
+
+<CleaningSteps />
+
+On the full file, those same lines give 450 clean rows, 16 missing rainfall values, and a season total for Lilongwe of 600.0 mm: the same answers you got in the rainfall project.
+
+## New columns and duplicates
+
+Assigning to a column name that doesn't exist yet makes a new column, calculated for every row at once:
+
+```python
+df["rainy"] = df["rainfall_mm"] >= 1.0   # True or False for each day
+df["rain_cm"] = df["rainfall_mm"] / 10
+```
+
+Data entered by hand often has the same row twice. `df.duplicated()` marks every row that's an exact copy of an earlier one, so `df.duplicated().sum()` counts them, and `df.drop_duplicates()` removes them. Always count first: a few duplicates are a typing slip, but thousands suggest that a file was loaded twice.
+
+## Changing a filtered table
+
+This one catches everyone. Filter a table, then add a column to the result, and pandas prints a long warning:
+
+```python
+lilongwe = df[df["station"] == "Lilongwe"]
+lilongwe["rainy"] = lilongwe["rainfall_mm"] >= 1.0
+# SettingWithCopyWarning: A value is trying to be set on a copy of a slice from a DataFrame.
+```
+
+pandas can't tell whether you meant to change `lilongwe` only or `df` as well, and it's warning you that `df` won't change. The fix is to say clearly that you want a separate table, with `.copy()`, just like the NumPy copy trap:
+
+```python
+lilongwe = df[df["station"] == "Lilongwe"].copy()
+lilongwe["rainy"] = lilongwe["rainfall_mm"] >= 1.0   # no warning
+```
+
+pandas 3 removes this warning, because a filtered table always behaves as a separate copy there. Writing `.copy()` still works in both versions, and it makes your intention clear to anyone reading your code.
+
+<Note title="Check, then check again" variant="tip">
+  After every cleaning step, look at the result: <code>df.head()</code>, <code>df.info()</code>, <code>df.isna().sum()</code>, or <code>.value_counts()</code> on the column you changed. Most cleaning bugs are a step that quietly did nothing, or quietly did too much.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Work through three more tutorials from pandas' [getting started guide](https://pandas.pydata.org/docs/getting_started/intro_tutorials/index.html): [How to create new columns derived from existing columns](https://pandas.pydata.org/docs/getting_started/intro_tutorials/05_add_columns.html), [How to manipulate textual data](https://pandas.pydata.org/docs/getting_started/intro_tutorials/10_text_data.html) and [How to handle time series data with ease](https://pandas.pydata.org/docs/getting_started/intro_tutorials/09_timeseries.html). In the last one, stop before the section on resampling.
+  2. Read [Handling Missing Data](https://jakevdp.github.io/PythonDataScienceHandbook/03.04-missing-values.html) in the *Python Data Science Handbook*. The first part, on how missing values are stored, is optional.
+  3. Try W3Schools' short pages on [cleaning empty cells](https://www.w3schools.com/python/pandas/pandas_cleaning_empty_cells.asp), [wrong data](https://www.w3schools.com/python/pandas/pandas_cleaning_wrong_data.asp) and [removing duplicates](https://www.w3schools.com/python/pandas/pandas_cleaning_duplicates.asp).
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [How does pandas show a missing value, and how do you count the missing values in each column?](#missing-values)
+- [Why did `-999` need `na_values`, when `N/A` didn't?](#missing-values)
+- [When is it wrong to fill missing values with 0?](#missing-values)
+- [How do you remove the spaces from both ends of every value in a column?](#cleaning-text)
+- [What's the difference between `.replace` and `.str.replace`?](#cleaning-text)
+- [What does `errors="coerce"` do, and why should you count missing values before and after using it?](#numbers-and-dates)
+- [How would you get the month out of a date column?](#numbers-and-dates)
+- [How do you count and remove duplicate rows?](#new-columns-and-duplicates)
+- [What causes a `SettingWithCopyWarning`, and how do you avoid it?](#changing-a-filtered-table)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- [Working with text data](https://pandas.pydata.org/docs/user_guide/text.html) in the pandas user guide lists every `.str` method.
+- [Vectorized String Operations](https://jakevdp.github.io/PythonDataScienceHandbook/03.10-working-with-strings.html) in the *Python Data Science Handbook*, with a messy recipe database to practise on.

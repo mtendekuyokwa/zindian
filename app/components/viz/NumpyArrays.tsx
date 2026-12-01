@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 // The same operation on a Python list and on a NumPy array. Outputs are
-// exactly what print() shows (checked against NumPy 2.0).
+// exactly what print() shows (checked against NumPy 2.0 and 2.4, Colab in November 2026).
 
 const values = [450, 480, 520];
 

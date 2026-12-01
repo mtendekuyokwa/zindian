@@ -1,0 +1,163 @@
+import { Assignment, Note } from "~/components/lesson";
+import { MergeViz, SplitApplyCombine } from "~/components/viz/Pandas";
+
+## Introduction
+
+Most questions about a dataset are really about groups. Which crop costs most on average? Which market is cheapest? Which region had the best harvest? Each one means splitting the rows into groups, summarising each group, and putting the answers side by side. pandas does all of that in one line with `groupby`.
+
+The other everyday job is combining tables. Data rarely arrives as one tidy file. A Zindi competition might give you a training file with one row per farm, plus a separate file of weather per district, and the weather only helps your model once it's been joined onto the right farms. That's `merge`. Between them, `groupby` and `merge` are the tools you'll use most to build new features for models later in the course.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How `groupby` splits, applies and combines.
+- How to group by more than one column, and compute several summaries at once.
+- How to make a pivot table.
+- How to join two tables with `merge`, and what `how` does.
+- How to check that a join did what you meant, and how to stack tables with `concat`.
+
+## Grouping
+
+You already know how to get one crop's average: filter, then take the mean. To get every crop's average, you'd have to repeat that for each crop. `groupby` does it for all of them at once:
+
+```python
+df.groupby("crop")["price"].mean()
+```
+
+```text
+crop
+beans    2570.833333
+maize     816.666667
+rice     3016.666667
+Name: price, dtype: float64
+```
+
+Read it from left to right: group the rows by `crop`, take the `price` column, and find the mean of each group. Behind that one line are three steps, which together are called **split, apply, combine**. Try different groupings and functions on the January prices:
+
+<SplitApplyCombine />
+
+The result is a Series whose index is the group labels, sorted alphabetically. You can look up one group with `.loc["maize"]`, or sort the groups by their result with `.sort_values(ascending=False)`. Any summary works in place of `mean`: `sum`, `min`, `max`, `median`, `std`, `count` and more.
+
+## More groups, more summaries
+
+Pass a list to group by two columns at once. The result has one row for each combination, labelled by both:
+
+```python
+market_crop = df.groupby(["market", "crop"])["price"].mean()
+market_crop.head(6)
+```
+
+```text
+market    crop 
+Blantyre  beans    2691.666667
+          maize     873.333333
+          rice     3200.000000
+Lilongwe  beans    2541.666667
+          maize     825.000000
+          rice     3050.000000
+Name: price, dtype: float64
+```
+
+To look up one value, give both labels: `market_crop.loc[("Mzuzu", "maize")]` is `761.6666666666666`.
+
+To compute several summaries at once, use `.agg` with a list of their names. You get a DataFrame, with one column per summary:
+
+```python
+df.groupby("crop")["price"].agg(["min", "max", "mean"]).round(1)
+```
+
+```text
+        min   max    mean
+crop                     
+beans  2250  2850  2570.8
+maize   575  1080   816.7
+rice   2750  3300  3016.7
+```
+
+Two more that you'll use often:
+
+- `.size()` counts the **rows** in each group: `df.groupby("region").size()` shows 36 rows for the Southern region, because it has two markets. `.count()` is slightly different: it counts the values that **aren't missing**, column by column.
+- `.reset_index()` turns the group labels back into an ordinary column, so the result is a normal DataFrame again. You'll want this before saving a result or merging it onto another table.
+
+## Pivot tables
+
+When you group by two columns, it's often easier to read the result as a grid, with one group down the side and the other along the top. That's a **pivot table**, just like the ones in a spreadsheet:
+
+```python
+df.pivot_table(index="market", columns="crop", values="price", aggfunc="mean").round(1)
+```
+
+```text
+crop       beans  maize    rice
+market                         
+Blantyre  2691.7  873.3  3200.0
+Lilongwe  2541.7  825.0  3050.0
+Mzuzu     2408.3  761.7  2866.7
+Zomba     2641.7  806.7  2950.0
+```
+
+`index` is what goes down the side, `columns` is what goes along the top, `values` is the column to summarise and `aggfunc` is how. Now it's easy to see that Mzuzu is cheapest for every crop, and Blantyre dearest.
+
+## Joining tables
+
+`merge` joins two tables by matching the values in a column they share, called the **key**. Every row of one table is matched with the row of the other that has the same key, and their columns are put side by side. The question is what to do with rows that have no match, and that's what `how` decides. Here, the left table has maize prices for four markets and the right has the number of traders at four markets, but they only share three:
+
+<MergeViz />
+
+In practice you'll mostly use `how="left"`: keep every row of your main table, and add what you can from the other. With the full practice file:
+
+```python
+info = pd.read_csv("market-info.csv")
+merged = df.merge(info, on="market", how="left")
+print(len(df), len(merged))              # 72 72
+print(merged["traders"].isna().sum())    # 18: Zomba's rows found no match
+```
+
+If the key columns have different names in the two tables, use `left_on` and `right_on` instead of `on`. To match on several columns at once, say a district **and** a season, pass a list: `on=["district", "season"]`.
+
+## Checking a join
+
+A join can go wrong without any error, so always check it. Count the rows before and after, and count the missing values in the new columns.
+
+The most common surprise is a key that appears **more than once** in the right table. Every match is kept, so the left row is copied once for each one. If `info` listed Lilongwe twice by mistake, each of Lilongwe's 18 price rows would match twice, and the 72 rows would become 90. In a competition, that quietly gives some rows more weight than others, and can even change the number of rows you submit. You can ask pandas to check for you:
+
+```python
+df.merge(info, on="market", how="left", validate="many_to_one")
+# MergeError: Merge keys are not unique in right dataset; not a many-to-one merge
+```
+
+`"many_to_one"` means "many left rows may share a key, but each key appears only once on the right", which is exactly what a lookup table should be.
+
+<Note title="Stacking instead of joining">
+  <code>merge</code> puts tables side by side. To put tables with the same columns one under the other, like a file for each month, use <code>pd.concat([jan, feb, mar], ignore_index=True)</code>. <code>ignore_index=True</code> numbers the rows afresh from 0.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Work through three more tutorials from pandas' [getting started guide](https://pandas.pydata.org/docs/getting_started/intro_tutorials/index.html): [How to calculate summary statistics](https://pandas.pydata.org/docs/getting_started/intro_tutorials/06_calculate_statistics.html), [How to reshape the layout of tables](https://pandas.pydata.org/docs/getting_started/intro_tutorials/07_reshape_table_layout.html) and [How to combine data from multiple tables](https://pandas.pydata.org/docs/getting_started/intro_tutorials/08_combine_dataframes.html).
+  2. Read [Aggregation and Grouping](https://jakevdp.github.io/PythonDataScienceHandbook/03.08-aggregation-and-grouping.html) in the *Python Data Science Handbook*, up to the end of "GroupBy: Split, Apply, Combine". The rest of the page is optional.
+  3. Read [Combining Datasets: Merge and Join](https://jakevdp.github.io/PythonDataScienceHandbook/03.07-merge-and-join.html) in the same book. Its example with US states shows exactly the kind of checking this lesson describes.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What are the three steps behind every `groupby`?](#grouping)
+- [How would you find the highest price for each market?](#grouping)
+- [What does `df.groupby(["market", "crop"])["price"].mean()` give you, and how would you look up one value in it?](#more-groups-more-summaries)
+- [What's the difference between `.size()` and `.count()`?](#more-groups-more-summaries)
+- [In `pivot_table`, what do `index`, `columns`, `values` and `aggfunc` each do?](#pivot-tables)
+- [What's the difference between an inner join and a left join?](#joining-tables)
+- [After a left join, why might a column of whole numbers turn into decimals?](#joining-tables)
+- [Why might a merge give you more rows than you started with, and how can you catch it?](#checking-a-join)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- [Pivot Tables](https://jakevdp.github.io/PythonDataScienceHandbook/03.09-pivot-tables.html) in the *Python Data Science Handbook*, using the Titanic passenger data.
+- The pandas user guide on [merge, join and concatenate](https://pandas.pydata.org/docs/user_guide/merging.html), with a diagram for every kind of join.

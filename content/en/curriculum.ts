@@ -246,7 +246,40 @@ export const curriculum: LearningPath[] = [
             slug: "pandas",
             title: "pandas",
             description: "Tables of data: loading, cleaning, filtering, grouping and joining.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "dataframes-and-series",
+                title: "DataFrames and Series",
+                description:
+                  "Load a CSV file into a table, look around it, and pick out the columns, rows and values you need.",
+                type: "lesson",
+                notebook: "dataframes-and-series.ipynb",
+              },
+              {
+                slug: "cleaning-data-with-pandas",
+                title: "Cleaning data with pandas",
+                description:
+                  "Fix messy text, numbers, dates and missing values a whole column at a time, then filter and sort.",
+                type: "lesson",
+                notebook: "cleaning-data-with-pandas.ipynb",
+              },
+              {
+                slug: "grouping-and-joining",
+                title: "Grouping and joining",
+                description:
+                  "Summarise each group with groupby and pivot tables, and combine two tables with merge.",
+                type: "lesson",
+                notebook: "grouping-and-joining.ipynb",
+              },
+              {
+                slug: "project-farm-survey",
+                title: "Project: A farm survey",
+                description:
+                  "Clean a messy survey of maize harvests, join it to rainfall, and find out what goes with bigger yields.",
+                type: "project",
+                notebook: "farm-survey.ipynb",
+              },
+            ],
           },
           {
             slug: "visualising-data",

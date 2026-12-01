@@ -9,7 +9,7 @@ const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).repla
 type Axis = "none" | "0" | "1";
 type Op = "mean" | "max";
 
-// Exactly what print() shows for each, checked against NumPy 2.0.
+// Exactly what print() shows for each, checked against NumPy 2.0 and 2.4 (Colab, November 2026).
 const printed: Record<Op, Record<Axis, string>> = {
   mean: {
     none: "816.6666666666666",

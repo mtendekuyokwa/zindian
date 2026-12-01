@@ -1,0 +1,214 @@
+import { Assignment, Note } from "~/components/lesson";
+import { FrameSelector } from "~/components/viz/Pandas";
+
+## Introduction
+
+In the NumPy lessons, the market names had to live in a separate list, kept in the same order as the rows of numbers by hand. Real data is like that everywhere: a table with a name, a date, a category and a few numbers in every row. **pandas** is the library for tables like that. It keeps the labels and the values together, lets every column have its own type, and reads and writes CSV files in one line.
+
+pandas is the tool you'll use most in this course. Almost every Zindi notebook starts the same way, by loading the competition's training data with `pd.read_csv("Train.csv")`, and most of the work before any model is pandas: looking at the data, cleaning it, and building new columns from it.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to load a CSV file into a DataFrame.
+- How to get to know a new table quickly: its size, columns, types and summary statistics.
+- What a Series is, and how it relates to a DataFrame.
+- How to select columns, rows and single values, by label and by position.
+- How to filter rows, count values and sort.
+
+## Loading a CSV file
+
+pandas comes installed in Colab. By convention, everyone imports it as `pd`. The practice file for this lesson has the monthly price of maize, beans and rice at four markets, from January to June 2025. It's made up, and its maize prices are the same ones you used in the NumPy lessons:
+
+```python
+import pandas as pd
+
+df = pd.read_csv("market-prices.csv")
+df.head()
+```
+
+```text
+     market    region    month   crop  price
+0  Lilongwe   Central  2025-01  maize    955
+1  Lilongwe   Central  2025-01  beans   2600
+2  Lilongwe   Central  2025-01   rice   3100
+3  Blantyre  Southern  2025-01  maize   1010
+4  Blantyre  Southern  2025-01  beans   2750
+```
+
+That's a **DataFrame**: a table with named columns. `df` is the name almost everyone uses for one. Compare it with the Files and Libraries section: `read_csv` replaces opening the file, making a `csv.DictReader` and converting every number yourself. pandas noticed that `price` holds whole numbers and converted it for you.
+
+<Note title="Tables in Colab">
+  When a DataFrame is the last line of a Colab cell, Colab draws it as a neat table. <code>print(df.head())</code> shows the plain-text version above instead. Same data, two ways of displaying it.
+</Note>
+
+## Getting to know a table
+
+With any new dataset, before doing anything else, spend a few minutes looking at it. These are the first things to run:
+
+```python
+df.shape      # (72, 5): 72 rows and 5 columns
+df.columns    # the column names
+df.head()     # the first 5 rows; df.head(10) for 10
+df.tail()     # the last 5 rows
+df.info()     # each column's type, and how many values aren't missing
+df.describe() # summary statistics of the number columns
+```
+
+`info()` is the most useful of all. Here's what it says about this file:
+
+```text
+<class 'pandas.core.frame.DataFrame'>
+RangeIndex: 72 entries, 0 to 71
+Data columns (total 5 columns):
+ #   Column  Non-Null Count  Dtype 
+---  ------  --------------  ----- 
+ 0   market  72 non-null     object
+ 1   region  72 non-null     object
+ 2   month   72 non-null     object
+ 3   crop    72 non-null     object
+ 4   price   72 non-null     int64 
+dtypes: int64(1), object(4)
+memory usage: 2.9+ KB
+```
+
+Two things to look for. **Non-Null Count** says how many values each column actually has: if it's less than the number of rows, some are missing. **Dtype** is the type of each column: `int64` and `float64` are numbers, and `object` usually means text. A column you expected to be numbers showing up as `object` is the first sign of messy data, which is the subject of the next lesson.
+
+## Series and DataFrames
+
+A DataFrame is made of three parts:
+
+- the **columns**, each with a name,
+- the **values**,
+- the **index**: the labels down the left-hand side. When you load a file, they're just row numbers starting from 0.
+
+Each single column is a **Series**: a one-dimensional array of values with the index attached. Underneath, it's a NumPy array, so everything from the NumPy section works on it, value by value and without a loop:
+
+```python
+prices = df["price"]           # one column: a Series
+print(type(prices))            # <class 'pandas.core.series.Series'>
+print(prices.mean())           # 2134.722222222222
+print((prices / 1750).round(2).head(3))
+```
+
+```text
+0    0.55
+1    1.49
+2    1.77
+Name: price, dtype: float64
+```
+
+A Series always prints with its index on the left and its name and dtype underneath. If you ever need the plain NumPy array, `prices.to_numpy()` gives it to you.
+
+## Selecting columns, rows and values
+
+There are a handful of ways to pick part of a DataFrame. Click each one to see what it selects from a small table of January prices, and what you get back:
+
+<FrameSelector />
+
+Here they are in one place:
+
+| You want | Write | You get |
+| --- | --- | --- |
+| One column | `df["price"]` | a Series |
+| Several columns | `df[["market", "price"]]` | a DataFrame |
+| Rows by index label | `df.loc[2]` or `df.loc[0:2]` | a Series or a DataFrame |
+| Rows by position | `df.iloc[0]` or `df.iloc[0:3]` | a Series or a DataFrame |
+| Rows and columns | `df.loc[rows, columns]` | whatever's left |
+
+`.loc` works with **labels**: index labels for rows and names for columns. `.iloc` works with **positions**, counting from 0, exactly like NumPy. Right after loading a file the labels and the positions are the same numbers, which hides the difference. They stop matching as soon as you filter or sort, and then it matters which one you use.
+
+## Filtering rows
+
+Filtering works just like masks in NumPy. A comparison on a column gives a Series of `True` and `False`, and putting it inside `df[...]` keeps the rows where it's `True`:
+
+```python
+maize = df[df["crop"] == "maize"]
+print(len(maize))   # 24
+```
+
+Combine conditions with `&` (and), `|` (or) and `~` (not), with brackets around each one, exactly as in NumPy:
+
+```python
+dear_maize = df[(df["crop"] == "maize") & (df["price"] > 1000)]
+dear_maize
+```
+
+```text
+      market    region    month   crop  price
+3   Blantyre  Southern  2025-01  maize   1010
+12  Lilongwe   Central  2025-02  maize   1025
+15  Blantyre  Southern  2025-02  maize   1080
+```
+
+Notice the index on the left: the rows keep their original labels, 3, 12 and 15. That's what `.loc` uses. Here `dear_maize.loc[12]` and `dear_maize.iloc[1]` are the same row, Lilongwe in February, while `dear_maize.loc[1]` is a `KeyError`, because no row is labelled 1 any more.
+
+To match any of several values, use `.isin` instead of a long chain of `|`: `df[df["market"].isin(["Mzuzu", "Zomba"])]`.
+
+## Counting and sorting
+
+Three questions you'll ask about almost every column: what values does it have, how many of each, and which rows are the biggest or smallest?
+
+```python
+df["market"].unique()       # the distinct values: ['Lilongwe' 'Blantyre' 'Mzuzu' 'Zomba']
+df["market"].nunique()      # how many distinct values: 4
+df["crop"].value_counts()   # how many rows of each
+```
+
+```text
+crop
+maize    24
+beans    24
+rice     24
+Name: count, dtype: int64
+```
+
+`sort_values` sorts the rows by a column, smallest first. Pass `ascending=False` for biggest first:
+
+```python
+df.sort_values("price").head(3)   # the three cheapest rows
+```
+
+```text
+   market    region    month   crop  price
+66  Mzuzu  Northern  2025-06  maize    575
+54  Mzuzu  Northern  2025-05  maize    600
+69  Zomba  Southern  2025-06  maize    610
+```
+
+<Note title="Nothing changed" variant="tip">
+  Filtering and sorting give you a <strong>new</strong> DataFrame. <code>df</code> itself is untouched. To keep the result, give it a name: <code>cheapest = df.sort_values("price")</code>.
+</Note>
+
+<Note title="Which version of pandas?">
+  Colab currently comes with pandas 2.2, and everything in this course matches it. The pandas website documents the newer pandas 3, which shows text columns with the dtype <code>str</code> where Colab shows <code>object</code>. The ideas are the same. To see which version you have, run <code>pd.__version__</code>.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Work through these short tutorials from pandas' own [getting started guide](https://pandas.pydata.org/docs/getting_started/intro_tutorials/index.html), in order: [What kind of data does pandas handle?](https://pandas.pydata.org/docs/getting_started/intro_tutorials/01_table_oriented.html), [How do I read and write tabular data?](https://pandas.pydata.org/docs/getting_started/intro_tutorials/02_read_write.html) and [How do I select a subset of a DataFrame?](https://pandas.pydata.org/docs/getting_started/intro_tutorials/03_subset_data.html). They use a dataset of passengers on the Titanic, which you'll meet again in Zindi and Kaggle tutorials.
+  2. Read [Introducing Pandas Objects](https://jakevdp.github.io/PythonDataScienceHandbook/03.01-introducing-pandas-objects.html) in the *Python Data Science Handbook*, up to the end of "The Pandas DataFrame Object". Then read [Data Indexing and Selection](https://jakevdp.github.io/PythonDataScienceHandbook/03.02-data-indexing-and-selection.html), which goes deeper into `loc` and `iloc`.
+  3. Complete the [practice notebook](#notebook) for this lesson. Most exercises have a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Which line loads a CSV file into a DataFrame?](#loading-a-csv-file)
+- [What does `df.info()` tell you, and why is it worth running first?](#getting-to-know-a-table)
+- [A column of prices has the dtype `object`. What does that suggest?](#getting-to-know-a-table)
+- [What's the difference between a Series and a DataFrame?](#series-and-dataframes)
+- [What's the difference between `df["price"]` and `df[["price"]]`?](#selecting-columns-rows-and-values)
+- [What's the difference between `.loc` and `.iloc`?](#selecting-columns-rows-and-values)
+- [How do you keep only the rows where `crop` is `"beans"` and `price` is under 2500?](#filtering-rows)
+- [How do you count how many rows there are for each crop?](#counting-and-sorting)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- [10 minutes to pandas](https://pandas.pydata.org/docs/user_guide/10min.html), a quick tour of everything pandas does. Don't worry about the parts you haven't met yet.
+- Kaggle's free [Pandas course](https://www.kaggle.com/learn/pandas), with short exercises that run in the browser. It needs a free Kaggle account.

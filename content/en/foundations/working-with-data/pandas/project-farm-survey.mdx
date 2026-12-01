@@ -1,0 +1,108 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+Most Malawian farms grow maize, and how much a plot yields depends on many things: the rain, the seed, whether there was fertiliser, and the soil. Surveys of farm households try to measure all of that, and their data is the starting point for a lot of agricultural research, and for several Zindi challenges that ask you to predict crop yields.
+
+In this project you'll take a raw survey file through everything in this section: load it, clean it, compute each plot's yield, join it to a second table of rainfall, and summarise it by group. Then you'll do the most important part of any analysis: think hard about what the numbers do and don't show.
+
+<Note title="This data is made up" variant="critical">
+  The survey was generated with a simple formula and random noise, so that the patterns are clear. The districts and their regions are real; the farms, rainfall and harvests are not. Don't quote these numbers.
+</Note>
+
+## What the data looks like
+
+There are two files. `farm-survey.csv` has one row per farm per season, for eight districts and two seasons, 2023/24 and 2024/25:
+
+| farm_id | season | district | plot_ha | maize_kg | fertiliser | variety |
+| --- | --- | --- | --- | --- | --- | --- |
+| `F0001` | `2023/24` | `Mzimba` | `0.32` | `580` | `no` | `local` |
+| `F0007` | `2023/24` | `mzimba` | `0.76` | `880` | `no` | `local` |
+| `F0009` | `2023/24` | `Mzimba` | `0.89` | `1400` | `NO` | `local` |
+| `F0019` | `2023/24` | `"Mzimba "` | `1.42` | `2940` | `yes` | `hybrid` |
+| `F0024` | `2023/24` | `Mzimba` | `1.57` | `20000` | `No` | `local` |
+| `F0026` | `2023/24` | `Mzimba` | | `3600` | `yes` | `local` |
+| `F0041` | `2023/24` | `Kasungu` | `0.54` | `1670` | `yes` | `hybrid` |
+| `F0041` | `2023/24` | `Kasungu` | `0.54` | `1670` | `yes` | `hybrid` |
+| ... | ... | ... | ... | ... | ... | ... |
+
+These are real rows from the file, picked to show the problems: district names in different capitals and with stray spaces, yes/no answers written several ways, a missing plot size, a row entered twice, and a harvest of 20,000 kg from 1.57 hectares, which is someone typing an extra zero.
+
+`district-rain.csv` has each district's region and the made-up rainfall for each season, one row per district per season.
+
+The full cleaning rules are in the starter notebook. In short:
+
+- Drop rows that are **exact copies** of another row.
+- Tidy the **district** names, and turn **fertiliser** answers into `True` or `False`: anything starting with `y` means yes.
+- Drop rows with a missing `plot_ha` or `maize_kg`.
+- **Yield** is `maize_kg / plot_ha`, in kg per hectare. Yields above **8,000 kg/ha** are typing mistakes: look at them, then drop them.
+
+You can also download [the survey](/data/farm-survey-practice.csv) and [the rainfall table](/data/district-rain-practice.csv) as CSV files to look at in a spreadsheet.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which saves both files into Colab's Files panel. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Load and inspect.** Read both files. Print the survey's shape, look at its first rows, and use `.info()` to see the dtypes and the missing values.
+     <Revisit>[Getting to know a table](/lessons/dataframes-and-series#getting-to-know-a-table)</Revisit>
+  2. **Duplicates.** Print how many rows are exact duplicates, then drop them.
+     <Revisit>[New columns and duplicates](/lessons/cleaning-data-with-pandas#new-columns-and-duplicates)</Revisit>
+  3. **Clean the columns.** Clean `district` and check there are exactly 8 districts. Turn `fertiliser` into `True`/`False` and check it with `.value_counts()`.
+     <Revisit>[Cleaning text](/lessons/cleaning-data-with-pandas#cleaning-text), [Counting and sorting](/lessons/dataframes-and-series#counting-and-sorting)</Revisit>
+  4. **Yield.** Drop the rows with a missing plot size or harvest, add a `yield_kg_ha` column, show the rows with an impossible yield, then drop them.
+     <Revisit>[Missing values](/lessons/cleaning-data-with-pandas#missing-values), [Filtering rows](/lessons/dataframes-and-series#filtering-rows)</Revisit>
+  5. **Add the rainfall.** Merge in `district-rain.csv` on **both** `district` and `season`. Check that the number of rows didn't change and that no row is missing a `region`.
+     <Revisit>[Joining tables](/lessons/grouping-and-joining#joining-tables), [Checking a join](/lessons/grouping-and-joining#checking-a-join)</Revisit>
+  6. **Summarise.** Find the average yield with and without fertiliser, for each seed variety, for each region and for each season. Make a pivot table of district by season, and another of variety by fertiliser.
+     <Revisit>[Grouping](/lessons/grouping-and-joining#grouping), [Pivot tables](/lessons/grouping-and-joining#pivot-tables)</Revisit>
+  7. **Explain it.** In a text cell, write 4 to 6 sentences: how much the clean-up removed and why, and what the summaries suggest. Then answer the notebook's question: does this data prove that fertiliser **causes** bigger harvests?
+
+  #### Extra credit
+
+  - Save the clean table as `farm-survey-clean.csv`, without the index, and download it.
+  - For each district, work out the change in average yield from 2023/24 to 2024/25, next to the change in rainfall. Do they move together?
+  - Use `pd.cut` to put rainfall into three bands (low, medium and high) and compare the average yield in each band.
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 3: how do I turn the answers into True and False?">
+  Make every answer the same case first, so that <code>"Y"</code>, <code>"y"</code> and <code>"YES"</code> look alike. Then ask a question of each value that gives <code>True</code> or <code>False</code>. There's a <code>.str</code> method that checks how a string begins.
+</Hint>
+
+<Hint title="Requirement 4: I get a SettingWithCopyWarning">
+  You've probably filtered the table and then added a column to the result. Put <code>.copy()</code> on the end of the filtering line, or do the dropping with a method like <code>dropna</code> that returns a whole new table.
+</Hint>
+
+<Hint title="Requirement 4: how do I drop rows with either value missing?">
+  <code>dropna</code> takes a <code>subset</code>: a list of the columns to look at. A row is dropped if any of those columns is missing.
+</Hint>
+
+<Hint title="Requirement 5: my merge gave me NaN regions">
+  The district names must match exactly in both tables. Check that you cleaned <code>district</code> <strong>before</strong> merging, and compare <code>farms["district"].unique()</code> with the names in the rainfall table.
+</Hint>
+
+<Hint title="Requirement 7: what else could explain the difference?">
+  Look at the variety by fertiliser pivot table, and at <code>farms.groupby("variety")["fertiliser"].mean()</code>, which is the share of each group that used fertiliser. If farms that use fertiliser are also more likely to plant hybrid seed, which of the two is responsible for their bigger harvests?
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The survey starts with **488** rows. **8** are duplicates, leaving **480**.
+- There are **7** missing plot sizes and **6** missing harvests. Dropping them leaves **467** rows.
+- **5** rows have an impossible yield, leaving **462** clean rows, all with a region after the merge.
+- Average yields, to the nearest kg/ha: **2,489** with fertiliser and **1,330** without; **2,319** for hybrid seed and **1,468** for local; **1,789** in 2023/24 and **2,003** in 2024/25.
+- Chikwawa improved most between the seasons, from **1,240** to **1,951** kg/ha.
+- Your explanation says why the fertiliser comparison alone doesn't prove cause and effect.
+- You've posted your notebook in the chapter group and looked at one other person's.
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.africa/competitions). Search past challenges for "crop yield" to see real versions of this problem.
+- The World Bank's [Living Standards Measurement Study](https://www.worldbank.org/en/programs/lsms), which runs real household and farm surveys in Malawi and other countries. Its data is free to download after registering.

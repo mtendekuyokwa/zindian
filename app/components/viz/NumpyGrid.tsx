@@ -3,7 +3,7 @@ import { useState } from "react";
 import { markets, months, prices } from "./numpyData";
 
 // Click an expression to see which cells of the grid it selects.
-// Printed results and shapes were checked against NumPy 2.0.
+// Printed results and shapes were checked against NumPy 2.0 and 2.4 (Colab, November 2026).
 
 type Pick = {
   code: string;
