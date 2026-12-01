@@ -1,0 +1,101 @@
+# References
+
+Sources used to plan and write the course, grouped by where they are used.
+Every link was checked on 2026-12-01.
+
+## Course structure
+
+The site copies The Odin Project's model: curated external resources, short
+original framing, and a project after every 3–4 lessons. Its curriculum is open
+source at <https://github.com/TheOdinProject/curriculum> (licensed CC BY-NC-SA 4.0,
+so we follow its structure but write our own text).
+
+- The Odin Project: https://www.theodinproject.com/
+- How this course will work: https://www.theodinproject.com/lessons/foundations-how-this-course-will-work
+  (assigned in our lesson "How this course works")
+- Motivation and mindset: https://www.theodinproject.com/lessons/foundations-motivation-and-mindset
+  (assigned in "Motivation and mindset")
+- Asking for help: https://www.theodinproject.com/lessons/foundations-asking-for-help
+  (assigned in "Asking for help")
+
+How Odin works, in short:
+
+- **Hierarchy**: Path → Course → Section → Lesson/Project.
+- **Lesson layout**: Introduction → Lesson overview → custom sections →
+  Assignment → Knowledge check → Additional resources. Lesson bodies are
+  Markdown files in a Git repo; titles and order live separately.
+- **Projects** come after a few lessons, give requirements but no solution, and
+  learners share their work with the community.
+- **Philosophy**: aggregate the best free material instead of rewriting it;
+  learn by building; get stuck, research, then ask well-formed questions.
+
+## Other ML courses (for comparison and "additional resources")
+
+- r/learnmachinelearning course recommendations: https://www.reddit.com/r/learnmachinelearning/comments/1ueee3d/best_ml_courses_recommendation/
+- Google Machine Learning Crash Course: https://developers.google.com/machine-learning/crash-course
+- fast.ai Practical Deep Learning: https://course.fast.ai/
+- Kaggle Learn, Python: https://www.kaggle.com/learn/python (assigned across the Python section)
+- Kaggle Learn, Intro to Machine Learning: https://www.kaggle.com/learn/intro-to-machine-learning (for the Machine Learning path)
+- Neural Networks from Scratch (book + site): https://nnfs.io/ (the basis of the
+  "Neural Networks from Scratch" course; a copy of the book is in this folder for
+  the authors' reference only. Don't commit or redistribute it.)
+- Elements of AI: https://www.elementsofai.com/ (assigned in "Why AI matters here")
+
+## Zindi
+
+- Zindi (zindi.africa now redirects here): https://zindi.world
+- Beginner courses: https://zindi.world/courses?difficulties%5B%5D=beginner
+- Candidate capstone challenge: https://zindi.world/competitions/climate-risk-health-prediction-challenge
+
+## Talks by Prof. Vukosi Marivate
+
+He leads Data Science for Social Impact at the University of Pretoria. Titles
+and channels confirmed via YouTube.
+
+| Talk | Length | Where it's used |
+| --- | --- | --- |
+| [AI as Our Mirror (TEDxPretoria)](https://www.youtube.com/watch?v=TPr6_8frh08) | 11 min | "Why AI matters here": main assignment |
+| [Building AI in Africa and shaping global governance (BusinessTech)](https://www.youtube.com/watch?v=YuPbJJFSAp4) | 34 min | "Why AI matters here": choose one |
+| [Language AI as Critical Infrastructure for Africa's Digital Sovereignty (The Rundown)](https://www.youtube.com/watch?v=3rCllBmF5E8) | 29 min | "Why AI matters here": choose one |
+| [AfricanML: Where to next? (IndabaX South Africa 2022)](https://www.youtube.com/watch?v=Xnj_9Q5GoR8) | 57 min | Additional resources; good for the competitions path |
+| [CTRL+J Africa keynote](https://www.youtube.com/watch?v=k4AJ02qmTKI) | 11 min | Additional resources; good for a future NLP lesson |
+| [Governing AI in Africa (Deep Learning Indaba 2026)](https://www.youtube.com/watch?v=c9yquq1absw) | unknown | Additional resources; good for a future ethics lesson |
+| [Deep Learning Africa, 64th Conversation (ComputingUp)](https://www.youtube.com/watch?v=rTc1LoynpaU) | 56 min | Not used yet (careers) |
+| [Riendzo ri lehile: NLP for African languages (UP lecture)](https://www.youtube.com/watch?v=N2GCuzFu43c) | 65 min | Not used yet (advanced NLP) |
+| [Beyond the Symbols: inaugural lecture](https://www.youtube.com/watch?v=tpdS2UQNkD4) | 58 min | Not used yet (advanced NLP) |
+
+Also: DSFSI https://www.dsfsi.co.za/ and its channel https://www.youtube.com/@dsfsi_research
+
+Note: https://www.youtube.com/watch?v=PyKBjhOIIt0 is **not** a Vukosi talk. It is
+"Africa@COP28: Interview with Kate Kallot, CEO Amini AI" (African Development
+Bank, 2 min). It's used as a short "AI startups in Africa" clip.
+
+## African and Malawian AI (from the chapter's notes)
+
+- Chichewa speech-to-text research: https://dmatekenya.github.io/Chichewa-Speech2Text/
+- Chichewa transcriber demo: https://huggingface.co/spaces/dmatekenya/chichewa-transcriber
+- Llama 3.1 8B Chichewa text-to-SQL: https://huggingface.co/johneze/Llama-3.1-8B-Instruct-chichewa-text2sql
+- MasakhaNER: https://huggingface.co/datasets/masakhane/masakhaner
+- Chichewa dataset on Zenodo: https://zenodo.org/records/6595625
+- Google WaxalNLP dataset: https://huggingface.co/datasets/google/WaxalNLP
+- Mansa (African Languages Lab): https://www.africanlanguageslab.com/products/mansa (also the site's design reference)
+- Masakhane: https://www.masakhane.io/
+- Deep Learning Indaba: https://deeplearningindaba.com/
+- Black in AI community: https://www.blackinai.org/community
+- mwBTFreddy (Kuyesera AI Lab, MUBAS): pre/post Cyclone Freddy satellite images
+  of buildings in Blantyre; won Zindi's AI for Equity challenge. Add a link
+  once the public dataset page is confirmed.
+
+## Data
+
+- WFP food prices for Malawi (real prices, for after the Python project):
+  https://data.humdata.org/dataset/wfp-food-prices-for-malawi
+- `public/data/malawi-market-prices-practice.csv` is **synthetic** practice data
+  generated by `scripts/build_notebooks.py`. It is not real.
+
+## Design
+
+Colours, type and radii follow https://www.africanlanguageslab.com/products/mansa:
+warm paper `#fcf9f3`, brown ink `#211d16`, yellow accent `#ffc94a`, Clash Grotesk
+headings, General Sans body text, Fragment Mono labels. All tokens are in
+`app/app.css`.

@@ -5,3 +5,6 @@
 # React Router
 /.react-router/
 /build/
+
+# Reference books and other local-only files. Do not publish these.
+*.pdf

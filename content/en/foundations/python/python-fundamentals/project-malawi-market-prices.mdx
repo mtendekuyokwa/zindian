@@ -1,0 +1,100 @@
+import { Assignment, Revisit, Hint, Note } from "~/components/lesson";
+
+## Introduction
+
+Time to use everything from this section on a real-shaped problem. You have a year of monthly prices for maize, rice and beans from five markets: Lilongwe, Blantyre, Mzuzu, Zomba and Mangochi. Your job is to turn 180 rows of numbers into a few clear findings that a farmer or trader could use.
+
+You'll do it in plain Python: lists, dictionaries, loops, conditions and your own functions. No data libraries yet. Later you'll do the same thing in a few lines of pandas, and you'll understand exactly what those lines are doing because you've done it by hand.
+
+<Note title="The numbers are made up" variant="critical">
+  The prices are synthetic practice data. They follow a believable seasonal pattern but are **not real prices**, so don't quote them. Real Malawi market prices are published by the World Food Programme. See the additional resources.
+</Note>
+
+## What the data looks like
+
+The starter notebook loads the data for you into a list called `rows`. Each row is a dictionary:
+
+| market | crop | month | price_mwk_per_kg |
+| --- | --- | --- | --- |
+| Lilongwe | maize | 2025-01 | 955 |
+| Lilongwe | maize | 2025-02 | 1025 |
+| Lilongwe | maize | 2025-03 | 920 |
+| … | … | … | … |
+
+Two things to watch for, both very common in real data:
+
+- Prices are stored as **text** (`"955"`, not `955`).
+- A few months have **no price** recorded: the value is an empty string `""`.
+
+You can also [download the data as a CSV file](/data/malawi-market-prices-practice.csv) to look at in a spreadsheet.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and complete each requirement in its own cell. Under each requirement is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Clean the data.** Make a list `clean_rows` containing only rows that have a price, with the price converted to an `int`. Print how many rows you kept and how many you skipped.
+     <Revisit>[Decisions inside loops](/lessons/control-flow#decisions-inside-loops), [Converting between types](/lessons/variables-and-types#converting-between-types), [`continue`](https://docs.python.org/3/tutorial/controlflow.html#break-and-continue-statements)</Revisit>
+  2. **Write `average(numbers)`**, a function that returns the average of a list of numbers, without using any library.
+     <Revisit>[Functions](/lessons/lists-dicts-functions#functions), [Built-in helpers](/lessons/lists-dicts-functions#built-in-helpers)</Revisit>
+  3. **Maize by market.** Work out each market's average maize price over the year. Print the markets from cheapest to most expensive, with prices to 2 decimal places.
+     <Revisit>[Dictionaries](/lessons/lists-dicts-functions#dictionaries), [Putting values into text](/lessons/variables-and-types#putting-values-into-text)</Revisit>
+  4. **Lilongwe's best and worst months.** For maize in Lilongwe, find the month with the highest price and the month with the lowest.
+     <Revisit>[Decisions inside loops](/lessons/control-flow#decisions-inside-loops), [Combining conditions](/lessons/control-flow#combining-conditions)</Revisit>
+  5. **The seasonal swing.** For each crop, work out the average price across all markets for each month. How much more expensive is the dearest month than the cheapest, as a percentage? Which crop swings the most?
+     <Revisit>[Functions](/lessons/lists-dicts-functions#functions), [Dictionaries](/lessons/lists-dicts-functions#dictionaries), [Operators](/lessons/variables-and-types#operators)</Revisit>
+  6. **Explain it.** In a text cell, write 3 to 5 sentences for a farmer or trader: what patterns did you find, and when is the best time to buy maize, or to sell it?
+     <Revisit>[Cells](/lessons/your-first-notebook#cells) (text cells)</Revisit>
+
+  #### Extra credit
+
+  - Which market's maize price changed the most between January and December?
+  - Print a text bar chart of Lilongwe's monthly maize price, such as `"#" * (price // 50)`.
+  - Write a function `summary(crop, market)` that prints the average, cheapest month and dearest month for any crop and market.
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: how do I skip the empty prices?">
+  Loop over `rows`. Inside the loop, use an `if` to check whether the price is an empty string. If it is, add one to a "skipped" counter and use `continue` to jump to the next row.
+</Hint>
+
+<Hint title="Requirement 1: how do I store the converted price?">
+  You could change the dictionary directly, `row["price_mwk_per_kg"] = int(...)`, before appending it to `clean_rows`. Or you could build a new, smaller dictionary with just the keys you need.
+</Hint>
+
+<Hint title="Requirement 3: how do I group prices by market?">
+  Start with an empty dictionary. For each maize row, check whether its market is already a key. If not, add it with an empty list. Then append the price to that market's list. Afterwards, each key holds a list of twelve (or fewer) prices.
+</Hint>
+
+<Hint title="Requirement 3: how do I sort markets by their average?">
+  Build a list of `[average, market]` pairs and call `sorted()` on it. Lists of lists sort by their first item. (There's a neater way using `key=`, which you can look up once this works.)
+</Hint>
+
+<Hint title="Requirement 4: how do I find the month, not just the price?">
+  `max()` gives you the highest price but not which month it came from. Use the "biggest value" loop from the control flow practice notebook, and keep track of the month alongside the price whenever you find a new highest.
+</Hint>
+
+<Hint title="Requirement 5: this one is big. Where do I start?">
+  Break it into smaller steps and get each one working first. Do maize only: group prices by month (like requirement 3, but grouping by month), average each month, then find the biggest and smallest averages. When that works, wrap it in a function that takes the crop as a parameter, and call it three times.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Requirement 1 reports **176 rows kept and 4 skipped**. (If it doesn't, check your cleaning before going further.)
+- Requirement 3 lists all five markets in order.
+- You've written your own `average` function and used it for requirements 3 to 5.
+- Your text cell explains what you found in plain language.
+- You've posted your notebook in the chapter group and looked at one other person's. Different working is fine. Seeing how someone else approached it is one of the fastest ways to learn.
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- [WFP food prices for Malawi](https://data.humdata.org/dataset/wfp-food-prices-for-malawi) on the Humanitarian Data Exchange: real, regularly updated market prices. Try running your notebook on a small part of it once you've learned to read files.
+- Python's [csv module](https://docs.python.org/3/library/csv.html), which the starter notebook uses to load the data. You'll learn it properly in the next section.

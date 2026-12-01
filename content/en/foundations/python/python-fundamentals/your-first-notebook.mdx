@@ -1,0 +1,85 @@
+import { Assignment, Note } from "~/components/lesson";
+import { NotebookRunOrder } from "~/components/viz/NotebookRunOrder";
+
+## Introduction
+
+Python is the language almost all machine learning is done in. It reads close to English, it's free, and every library you'll use in this course (NumPy, pandas, scikit-learn, PyTorch) is written for it.
+
+You'll write Python in **notebooks**: documents that mix code you can run with notes you write. Data scientists use notebooks every day, and Zindi competitors share theirs. We use Google Colab, which runs notebooks on Google's computers, so nothing needs installing and an old laptop works fine.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a notebook is, and the difference between code cells and text cells.
+- How to run a cell and read its output.
+- Why the order you run cells in matters.
+- How to restart a notebook when things get confusing.
+
+## Cells
+
+A notebook is a list of **cells**. There are two kinds:
+
+- **Code cells** hold Python. Click the play button (or press **Shift + Enter**) and Colab runs it and shows any output underneath.
+- **Text cells** hold notes, written in a simple formatting language called Markdown. Use them to explain what your code does and why. Your future self will thank you.
+
+Here's a code cell and what it prints:
+
+```python
+print("Moni!")
+print(2 + 3)
+```
+
+```text
+Moni!
+5
+```
+
+`print` shows whatever you give it. Text goes inside quote marks; numbers don't.
+
+## Order matters
+
+This is the part that confuses everyone at first. A notebook remembers everything you've run, **in the order you ran it**, not in the order the cells appear on the page. Try it:
+
+<NotebookRunOrder />
+
+The number in square brackets beside each cell, like `[3]`, tells you the order it actually ran in. When something behaves strangely, check those numbers.
+
+<Note title="When in doubt, restart and run all" variant="tip">
+  In Colab, **Runtime → Restart session and run all** wipes the memory and runs every cell from top to bottom. If your notebook works after that, it really works. Do this before you share a notebook or submit a project.
+</Note>
+
+## Errors are normal
+
+You'll see a lot of red error messages. They aren't a sign you're doing badly. They're Python telling you exactly what it didn't understand. Read the **last line first**: it names the kind of error and usually the cause.
+
+```text
+NameError: name 'crop' is not defined
+```
+
+This one means you used the name `crop` before giving it a value, usually because you skipped a cell or typed it differently (`Crop` and `crop` are different names).
+
+## Assignment
+
+<Assignment>
+  1. Work through Colab's [Overview of Colaboratory features](https://colab.research.google.com/notebooks/basic_features_overview.ipynb). Run every code cell.
+  2. Skim Colab's [Markdown guide](https://colab.research.google.com/notebooks/markdown_guide.ipynb) and try a heading, a bullet list and some **bold** text in a text cell of your own.
+  3. Open the [practice notebook](#notebook) for this lesson (button at the top of the page) and complete every exercise.
+  4. Do the first lesson, "Hello, Python!", of Kaggle's free [Python course](https://www.kaggle.com/learn/python). You'll need a free Kaggle account. Kaggle uses notebooks too, so everything you just learned carries over.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What's the difference between a code cell and a text cell?](#cells)
+- [How do you run a cell from the keyboard?](#cells)
+- [What do the numbers in square brackets beside a cell tell you?](#order-matters)
+- [When should you use "Restart session and run all"?](#order-matters)
+- [Which line of an error message should you read first?](#errors-are-normal)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Colab's [frequently asked questions](https://research.google.com/colaboratory/faq.html), including what the free tier gives you and for how long.

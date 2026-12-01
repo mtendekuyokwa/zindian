@@ -1,0 +1,114 @@
+import { Assignment, Note } from "~/components/lesson";
+import { IfElseFlow, LoopStepper } from "~/components/viz/ControlFlow";
+
+## Introduction
+
+So far your code has run straight down, top to bottom, every line once. Real programs need to **make decisions** (do this if prices went up, that if they went down) and **repeat work** (do this for every market in the list). These two ideas, conditions and loops, are called **control flow**, and with them you can already write useful programs.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to choose what runs with `if`, `elif` and `else`.
+- How Python uses indentation to group code.
+- How to combine conditions with `and`, `or` and `not`.
+- How to repeat code with `for` loops and `range()`.
+- How to build up a result inside a loop.
+
+## Making decisions
+
+An `if` statement runs a block of code only when a condition is `True`. Add `elif` ("else if") for more conditions and `else` for everything else. Drag the slider to see which lines run:
+
+<IfElseFlow />
+
+Two rules to notice:
+
+1. Python checks the conditions **from the top** and runs only the **first** block whose condition is true. That's why the order matters: if we checked `>= 10` first, 30 mm of rain would say "Wait a few days".
+2. Each line ending in a colon (`:`) is followed by an **indented** block, four spaces. The indentation isn't decoration. It's how Python knows which lines belong to the `if`.
+
+<Note title="IndentationError" variant="critical">
+  If you mix spaces and tabs, or indent a line by a different amount, Python stops with an `IndentationError`. Colab indents for you after a colon. Let it.
+</Note>
+
+## Combining conditions
+
+```python
+price = 520
+month = "January"
+
+if price > 500 and month == "January":
+    print("Lean season prices")
+
+if month == "December" or month == "January":
+    print("Rainy season")
+
+if not price > 600:
+    print("Below 600")
+```
+
+All three conditions are true here, so all three lines print. `and` needs both sides true, `or` needs at least one, and `not` flips `True` to `False` and back.
+
+## Repeating with for loops
+
+A `for` loop runs the same block once for each item in a sequence. Step through this one, which adds up four prices:
+
+<LoopStepper />
+
+The pattern of starting with `total = 0` and adding to it inside the loop is called an **accumulator**. You'll use it all the time: to add things up, count things or find the biggest value. (`[450, 480, 520, 610]` is a **list**; you'll learn lists properly in the next lesson.)
+
+To repeat something a set number of times, use `range()`:
+
+```python
+for week in range(1, 5):
+    print(f"Week {week}")
+```
+
+```text
+Week 1
+Week 2
+Week 3
+Week 4
+```
+
+`range(1, 5)` counts from 1 up to **but not including** 5. `range(4)` counts 0, 1, 2, 3. Python almost always counts from 0 and stops just before the end.
+
+## Decisions inside loops
+
+Most real work combines the two. This counts how many prices were above 500:
+
+```python
+prices = [450, 480, 520, 610]
+count = 0
+for p in prices:
+    if p > 500:
+        count = count + 1
+print(count)    # 2
+```
+
+Notice the two levels of indentation: the `if` is inside the loop, and `count = count + 1` is inside the `if`.
+
+## Assignment
+
+<Assignment>
+  1. Read the W3Schools pages on [if…else](https://www.w3schools.com/python/python_conditions.asp) and [for loops](https://www.w3schools.com/python/python_for_loops.asp). Try every example.
+  2. Read sections 4.1 to 4.4 of the official Python tutorial's [More Control Flow Tools](https://docs.python.org/3/tutorial/controlflow.html): `if`, `for`, `range()`, and `break` and `continue`.
+  3. Do the "Loops and List Comprehensions" lesson of Kaggle's [Python course](https://www.kaggle.com/learn/python). Skip the list comprehension part if it's confusing for now; we'll come back to it.
+  4. Complete the [practice notebook](#notebook) for this lesson. Some exercises are followed by a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [If several conditions in an `if`/`elif` chain are true, which blocks run?](#making-decisions)
+- [How does Python know which lines belong inside an `if`?](#making-decisions)
+- [What's the difference between `and` and `or`?](#combining-conditions)
+- [What numbers does `range(1, 5)` produce?](#repeating-with-for-loops)
+- [What is an accumulator, and what value does it usually start at?](#repeating-with-for-loops)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Real Python's [Conditional statements in Python](https://realpython.com/python-conditional-statements/).
+- Real Python's [Python for loops](https://realpython.com/python-for-loop/), including looping over strings and dictionaries.

@@ -1,0 +1,95 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { AIScope, RulesVsLearning } from "~/components/viz/AIConcepts";
+
+## Introduction
+
+"AI" gets used for everything from chat assistants to washing machines. Before you spend months learning to build it, it helps to know what it actually is, which part of it this course teaches, and why it matters that people here learn to build it instead of only using it.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How AI, machine learning, deep learning and generative AI relate to each other.
+- The difference between writing rules and learning them from data.
+- Why AI built elsewhere often works badly here, and what African researchers are doing about it.
+- Who to follow and where the community is.
+
+## AI, machine learning and the rest
+
+These words are nested, not separate. Click each circle.
+
+<AIScope />
+
+This course is about the second circle, **machine learning**, and goes into deep learning in the Machine Learning path. Almost every Zindi competition is a machine learning problem.
+
+## Writing rules versus learning them
+
+Ordinary programming means writing rules by hand. Machine learning flips that around: you give the computer examples and the right answers, and it works out the rules itself. Switch between the two approaches below.
+
+<RulesVsLearning />
+
+That flip is the whole idea. The rest of the course is learning how to do it well: getting good data, choosing a model, and checking honestly whether it works.
+
+## Why it matters who builds it
+
+A model only knows what was in its training data. Most large AI systems are trained mainly on English text and on data from Europe, North America and East Asia. That's why speech recognition struggles with Chichewa, why translation tools mangle Tumbuka, and why a crop model trained on Iowa farms can be badly wrong in Kasungu.
+
+The fix isn't to wait for someone else. It's for people who know the languages, the crops, the markets and the problems to build the models. That's already happening:
+
+- Researchers at the Kuyesera AI Lab at the Malawi University of Business and Applied Sciences (MUBAS) built **mwBTFreddy**, a dataset of before-and-after satellite images for assessing flood damage to buildings in Blantyre after Cyclone Freddy in 2023. It won Zindi's AI for Equity challenge.
+- Malawian researchers have built [Chichewa speech-to-text](https://dmatekenya.github.io/Chichewa-Speech2Text/) models, and you can [try one in your browser](https://huggingface.co/spaces/dmatekenya/chichewa-transcriber).
+- [Masakhane](https://www.masakhane.io/) is a grassroots community doing language AI research for African languages, by Africans.
+- The [Deep Learning Indaba](https://deeplearningindaba.com/) is the yearly gathering of the African ML community, with local IndabaX events in many countries.
+
+<Note title="You don't need a PhD for this" variant="tip">
+  Many of the people behind these projects started exactly where you are now. Zindi exists so that anyone with a laptop can work on real African data problems and be noticed for it.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch Prof. Vukosi Marivate's TEDx talk. He leads the Data Science for Social Impact group at the University of Pretoria and is one of the people behind Masakhane. This is the one to watch if you only watch one.
+
+     <Watch href="https://www.youtube.com/watch?v=TPr6_8frh08" title="AI as Our Mirror: Exploring Ourselves Through AI Empowerment" by="Vukosi Marivate, TEDxPretoria" length="11 min">
+       How he got into AI for African languages, and why AI has to reflect the people it serves.
+     </Watch>
+
+  2. Watch one of these longer conversations with him. Pick whichever sounds more interesting.
+
+     <Watch href="https://www.youtube.com/watch?v=YuPbJJFSAp4" title="Prof Vukosi Marivate on building AI in Africa and shaping global governance" by="BusinessTech" length="34 min">
+       A general-audience interview on Africa's place in AI.
+     </Watch>
+
+     <Watch href="https://www.youtube.com/watch?v=3rCllBmF5E8" title="Language AI as Critical Infrastructure for Africa's Digital Sovereignty" by="The Rundown, with Zain Verjee" length="29 min">
+       Why AI needs to work in African languages, and what's at stake if it doesn't.
+     </Watch>
+
+  3. Watch this short clip for a sense of the startups being built on the continent.
+
+     <Watch href="https://www.youtube.com/watch?v=PyKBjhOIIt0" title="Africa@COP28: Interview with Kate Kallot, CEO Amini AI" by="African Development Bank" length="2 min">
+       An African startup using AI and data for climate and environment.
+     </Watch>
+
+  4. Read the first chapter of the free online course [Elements of AI](https://www.elementsofai.com/). It's a clear, maths-free explanation of what AI is and isn't.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [How do AI, machine learning and deep learning relate to each other?](#ai-machine-learning-and-the-rest)
+- [What does a machine learning model need in order to learn a rule?](#writing-rules-versus-learning-them)
+- [Why do many AI tools work badly for Malawian languages and data?](#why-it-matters-who-builds-it)
+- [Name one African AI community or project.](#why-it-matters-who-builds-it)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- More talks from Prof. Marivate:
+  - [AfricanML: Where to next?](https://www.youtube.com/watch?v=Xnj_9Q5GoR8) at IndabaX South Africa 2022 (57 min) on how grassroots ML communities grew across Africa.
+  - [CTRL+J Africa keynote](https://www.youtube.com/watch?v=k4AJ02qmTKI) (11 min) on African languages, AI and journalism.
+  - [Governing AI in Africa](https://www.youtube.com/watch?v=c9yquq1absw) at the Deep Learning Indaba 2026.
+- [Data Science for Social Impact](https://www.dsfsi.co.za/), his research group, and its [YouTube channel](https://www.youtube.com/@dsfsi_research).
+- [Mansa](https://www.africanlanguageslab.com/products/mansa) by African Languages Lab, an AI assistant built for more than 30 African languages.
+- [MasakhaNER](https://huggingface.co/datasets/masakhane/masakhaner), a dataset for finding names of people, places and organisations in text in African languages. You'll understand what that means by the end of the course.

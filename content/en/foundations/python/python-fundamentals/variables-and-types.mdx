@@ -1,0 +1,132 @@
+import { Assignment, Note } from "~/components/lesson";
+import { VariableBoxes } from "~/components/viz/VariableBoxes";
+
+## Introduction
+
+Every program works with values: prices, names, dates, counts. **Variables** let you give a value a name so you can use it later. **Types** tell Python what kind of value it is, which decides what you can do with it. You can multiply two prices; you can't multiply "Lilongwe" by "Zomba".
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to create variables and change them.
+- The four basic types: `int`, `float`, `str` and `bool`.
+- How to do arithmetic, including the operators beginners get wrong.
+- How to convert between types, and why you'll need to.
+- How to put values into text with f-strings.
+
+## Variables
+
+You create a variable with `=`. The name goes on the left, the value on the right:
+
+```python
+price = 450
+crop = "maize"
+```
+
+Read `=` as "now refers to", not "equals". Step through this program and watch what happens in memory. Pay attention to the second-last line.
+
+<VariableBoxes />
+
+That last surprise is worth remembering: `total` was worked out once, using the value `price` had **at that moment**. Changing `price` later doesn't go back and change `total`.
+
+Variable names can contain letters, numbers and underscores, but can't start with a number. By convention Python uses lowercase words joined by underscores: `price_per_kg`, not `PricePerKg` or `ppk`. Choose names that say what the value is.
+
+## Types
+
+| Type | What it holds | Examples |
+| --- | --- | --- |
+| `int` | Whole numbers | `450`, `-3`, `0` |
+| `float` | Numbers with a decimal point | `450.5`, `0.25`, `3.0` |
+| `str` | Text, in quotes | `"maize"`, `'Zomba'`, `"450"` |
+| `bool` | True or false | `True`, `False` |
+
+Use `type()` to ask Python what type something is:
+
+```python
+print(type(450))      # <class 'int'>
+print(type("450"))    # <class 'str'>
+```
+
+Anything after `#` is a **comment**: Python ignores it. Notice that `"450"` in quotes is text, not a number. That difference causes more beginner bugs than anything else, and you'll meet it in the project.
+
+## Operators
+
+```python
+print(7 + 2)    # 9    addition
+print(7 - 2)    # 5    subtraction
+print(7 * 2)    # 14   multiplication
+print(7 / 2)    # 3.5  division: always gives a float
+print(7 // 2)   # 3    floor division: drops the remainder
+print(7 % 2)    # 1    remainder ("modulo")
+print(7 ** 2)   # 49   power
+```
+
+Comparisons give back a `bool`:
+
+```python
+print(520 > 450)        # True
+print(520 == 450)       # False: == compares, = assigns
+print("maize" != "rice")  # True: != means "not equal"
+```
+
+## Converting between types
+
+Data often arrives as text, even when it looks like numbers. Convert it with `int()`, `float()` or `str()`:
+
+```python
+price_text = "520"
+price = int(price_text)
+print(price + 30)    # 550
+```
+
+Without the conversion, `"520" + 30` would fail with a `TypeError`, because Python won't guess whether you meant to do maths or join text together.
+
+## Putting values into text
+
+An **f-string** is a string with an `f` before the quote. Anything inside `{}` is worked out and dropped in:
+
+```python
+crop = "maize"
+price = 520
+print(f"{crop} costs {price} kwacha per kg")
+# maize costs 520 kwacha per kg
+
+average = 483.3333
+print(f"Average: {average:.2f}")
+# Average: 483.33
+```
+
+The `:.2f` means "show as a float with 2 decimal places". You'll use this constantly to make results readable.
+
+<Note title="Type everything yourself" variant="tip">
+  Don't copy and paste the examples. Typing them, making typos and fixing them is how the rules get into your fingers.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read W3Schools' short pages on [variables](https://www.w3schools.com/python/python_variables.asp), [data types](https://www.w3schools.com/python/python_datatypes.asp), [operators](https://www.w3schools.com/python/python_operators.asp) and [casting](https://www.w3schools.com/python/python_casting.asp) (converting types). Try the "Try it Yourself" examples.
+  2. Read the first section, "Using Python as a Calculator", of the [official Python tutorial](https://docs.python.org/3/tutorial/introduction.html). It covers numbers and strings in more depth.
+  3. Do the "Functions and Getting Help" and "Booleans and Conditionals" lessons of Kaggle's [Python course](https://www.kaggle.com/learn/python), up to and including the exercises. Don't worry about functions yet; we'll cover them properly in two lessons.
+  4. Complete the [practice notebook](#notebook) for this lesson. Some exercises are followed by a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [After `total = price * quantity`, what happens to `total` if you change `price`?](#variables)
+- [What are the four basic types, and what does each hold?](#types)
+- [Is `"450"` a number?](#types)
+- [What's the difference between `/` and `//`?](#operators)
+- [What's the difference between `=` and `==`?](#operators)
+- [How do you turn the text `"520"` into a number you can do maths with?](#converting-between-types)
+- [How would you print a float with exactly 2 decimal places?](#putting-values-into-text)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Real Python's [Variables in Python](https://realpython.com/python-variables/), a longer explanation with more examples.
+- Real Python's [guide to f-strings](https://realpython.com/python-f-strings/).

@@ -1,0 +1,347 @@
+// The curriculum, in order. This file is the single source of truth for
+// titles, descriptions and ordering — the .mdx files only hold lesson bodies.
+//
+// A lesson's body lives at:
+//   content/en/<path slug>/<course slug>/<section slug>/<lesson slug>.mdx
+//
+// The build fails if a listed lesson has no .mdx file, if an .mdx file is not
+// listed here, or if two lessons share a slug. See CONTRIBUTING.md.
+
+export type LessonType = "lesson" | "project";
+
+export interface Lesson {
+  /** Unique across the whole site. Becomes the URL: /lessons/<slug> */
+  slug: string;
+  title: string;
+  /** One sentence, shown on course pages and in search results. */
+  description: string;
+  type: LessonType;
+  /** Optional starter notebook in public/notebooks/ */
+  notebook?: string;
+}
+
+export interface Section {
+  slug: string;
+  title: string;
+  description: string;
+  /** Empty means "coming soon". */
+  lessons: Lesson[];
+}
+
+export interface Course {
+  slug: string;
+  title: string;
+  description: string;
+  sections: Section[];
+}
+
+export interface LearningPath {
+  slug: string;
+  title: string;
+  description: string;
+  courses: Course[];
+}
+
+export const curriculum: LearningPath[] = [
+  {
+    slug: "foundations",
+    title: "Foundations",
+    description:
+      "Learn how this course works, write your first Python, handle real data and build the maths intuition that machine learning rests on.",
+    courses: [
+      {
+        slug: "getting-started",
+        title: "Getting Started",
+        description:
+          "How the course works, how to learn well, how to ask for help, and why AI matters for Malawi.",
+        sections: [
+          {
+            slug: "introduction",
+            title: "Introduction",
+            description:
+              "Read these before anything else. They will save you hours later.",
+            lessons: [
+              {
+                slug: "how-this-course-works",
+                title: "How this course works",
+                description:
+                  "Paths, courses, sections, lessons and projects, and how to move through them.",
+                type: "lesson",
+              },
+              {
+                slug: "motivation-and-mindset",
+                title: "Motivation and mindset",
+                description:
+                  "How learning actually happens, and what to do when you get stuck.",
+                type: "lesson",
+              },
+              {
+                slug: "asking-for-help",
+                title: "Asking for help",
+                description:
+                  "How to ask a question that someone can actually answer.",
+                type: "lesson",
+              },
+              {
+                slug: "why-ai-matters",
+                title: "Why AI matters here",
+                description:
+                  "What AI and machine learning are, and why African and Malawian voices need to build them.",
+                type: "lesson",
+              },
+              {
+                slug: "project-your-learning-setup",
+                title: "Project: Your learning setup",
+                description:
+                  "Create your accounts, open your first notebook and write down your learning plan.",
+                type: "project",
+                notebook: "learning-setup.ipynb",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "python",
+        title: "Python Basics",
+        description:
+          "The programming language used across data science and machine learning, taught from zero.",
+        sections: [
+          {
+            slug: "python-fundamentals",
+            title: "Python Fundamentals",
+            description:
+              "Values, decisions, repetition and collections — enough Python to analyse a small dataset.",
+            lessons: [
+              {
+                slug: "your-first-notebook",
+                title: "Your first notebook",
+                description:
+                  "Open Google Colab, run code cells and write notes alongside your code.",
+                type: "lesson",
+                notebook: "your-first-notebook.ipynb",
+              },
+              {
+                slug: "variables-and-types",
+                title: "Variables, types and operators",
+                description:
+                  "Store values with names, tell numbers from text, and do arithmetic.",
+                type: "lesson",
+                notebook: "variables-and-types.ipynb",
+              },
+              {
+                slug: "control-flow",
+                title: "Making decisions and repeating work",
+                description:
+                  "Use if, elif and else to choose, and for loops to repeat.",
+                type: "lesson",
+                notebook: "control-flow.ipynb",
+              },
+              {
+                slug: "lists-dicts-functions",
+                title: "Lists, dictionaries and functions",
+                description:
+                  "Keep many values together, look them up by name, and package code you reuse.",
+                type: "lesson",
+                notebook: "lists-dicts-functions.ipynb",
+              },
+              {
+                slug: "project-malawi-market-prices",
+                title: "Project: Malawi market prices",
+                description:
+                  "Use plain Python to summarise a year of crop prices from five Malawian markets.",
+                type: "project",
+                notebook: "malawi-market-prices.ipynb",
+              },
+            ],
+          },
+          {
+            slug: "files-and-libraries",
+            title: "Files and Libraries",
+            description:
+              "Reading files, importing libraries, and writing code that does not fall over on messy input.",
+            lessons: [],
+          },
+        ],
+      },
+      {
+        slug: "working-with-data",
+        title: "Working with Data",
+        description:
+          "NumPy, pandas and charts: the everyday tools of a data scientist.",
+        sections: [
+          {
+            slug: "numpy",
+            title: "NumPy",
+            description: "Fast arrays of numbers, and why ML libraries are built on them.",
+            lessons: [],
+          },
+          {
+            slug: "pandas",
+            title: "pandas",
+            description: "Tables of data: loading, cleaning, filtering, grouping and joining.",
+            lessons: [],
+          },
+          {
+            slug: "visualising-data",
+            title: "Visualising Data",
+            description: "Charts that help you understand a dataset before you model it.",
+            lessons: [],
+          },
+        ],
+      },
+      {
+        slug: "maths-for-ml",
+        title: "Maths Intuition for ML",
+        description:
+          "Just enough maths, built up with pictures and code rather than proofs.",
+        sections: [
+          {
+            slug: "vectors-and-matrices",
+            title: "Vectors and Matrices",
+            description: "How a model sees data: as lists and grids of numbers.",
+            lessons: [],
+          },
+          {
+            slug: "derivatives-and-gradients",
+            title: "Derivatives and Gradients",
+            description: "How a model knows which way to adjust itself.",
+            lessons: [],
+          },
+          {
+            slug: "probability-and-statistics",
+            title: "Probability and Statistics",
+            description: "Averages, spread, uncertainty and why your model is never 100% sure.",
+            lessons: [],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "machine-learning",
+    title: "Machine Learning",
+    description:
+      "Train classic models, build a neural network from scratch, then use PyTorch.",
+    courses: [
+      {
+        slug: "classic-ml",
+        title: "Classic ML with scikit-learn",
+        description:
+          "Regression, classification, trees and how to tell whether a model is any good.",
+        sections: [
+          {
+            slug: "first-models",
+            title: "Your First Models",
+            description: "Linear regression and classification, end to end.",
+            lessons: [],
+          },
+          {
+            slug: "evaluating-models",
+            title: "Evaluating Models",
+            description: "Train/test splits, cross-validation, metrics and overfitting.",
+            lessons: [],
+          },
+          {
+            slug: "trees-and-ensembles",
+            title: "Trees and Ensembles",
+            description: "Decision trees, random forests and gradient boosting.",
+            lessons: [],
+          },
+        ],
+      },
+      {
+        slug: "neural-networks-from-scratch",
+        title: "Neural Networks from Scratch",
+        description:
+          "Build a working neural network in plain Python and NumPy, following the book Neural Networks from Scratch.",
+        sections: [
+          {
+            slug: "neurons-and-layers",
+            title: "Neurons and Layers",
+            description: "A neuron is a weighted sum. A layer is many of them.",
+            lessons: [],
+          },
+          {
+            slug: "activations-and-loss",
+            title: "Activations and Loss",
+            description: "Adding non-linearity, and measuring how wrong the network is.",
+            lessons: [],
+          },
+          {
+            slug: "backpropagation-and-optimisers",
+            title: "Backpropagation and Optimisers",
+            description: "How the network learns from its mistakes.",
+            lessons: [],
+          },
+        ],
+      },
+      {
+        slug: "pytorch-basics",
+        title: "PyTorch Basics",
+        description: "Do what you built by hand, in a fraction of the code.",
+        sections: [
+          {
+            slug: "tensors-and-autograd",
+            title: "Tensors and Autograd",
+            description: "PyTorch's arrays, and gradients for free.",
+            lessons: [],
+          },
+          {
+            slug: "training-loops",
+            title: "Training Loops",
+            description: "Datasets, batches, epochs and a model that trains on a GPU.",
+            lessons: [],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    slug: "competing-on-zindi",
+    title: "Competing on Zindi",
+    description:
+      "Turn what you know into leaderboard scores on real African data problems.",
+    courses: [
+      {
+        slug: "how-competitions-work",
+        title: "How Competitions Work",
+        description:
+          "Reading a challenge, validating honestly and engineering features that matter.",
+        sections: [
+          {
+            slug: "anatomy-of-a-competition",
+            title: "Anatomy of a Competition",
+            description: "Data, metric, submission file, public and private leaderboards.",
+            lessons: [],
+          },
+          {
+            slug: "validation-and-leaderboards",
+            title: "Validation and Leaderboards",
+            description: "Why the public leaderboard lies, and how to trust your own scores.",
+            lessons: [],
+          },
+          {
+            slug: "feature-engineering",
+            title: "Feature Engineering",
+            description: "Turning raw columns into signals a model can use.",
+            lessons: [],
+          },
+        ],
+      },
+      {
+        slug: "capstone",
+        title: "Capstone",
+        description: "Enter a real Zindi challenge from start to final submission.",
+        sections: [
+          {
+            slug: "capstone-challenge",
+            title: "Capstone Challenge",
+            description: "Pick a live or past challenge and take it from data to submission.",
+            lessons: [],
+          },
+        ],
+      },
+    ],
+  },
+];

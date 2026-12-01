@@ -1,0 +1,134 @@
+import { Assignment, Note } from "~/components/lesson";
+import { DictLookup, ListExplorer } from "~/components/viz/ListExplorer";
+
+## Introduction
+
+One price in one variable is fine. A year of prices from five markets is not: you'd need sixty variables. **Lists** and **dictionaries** hold many values under one name. **Functions** let you name a piece of code and reuse it. With these three, plus what you already know, you can analyse a real dataset, which is exactly what the project after this lesson asks you to do.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to create lists, read items by position and take slices.
+- How to add to a list and loop over it.
+- Useful built-ins: `len()`, `sum()`, `min()`, `max()` and `sorted()`.
+- How to store and look up values by name with dictionaries.
+- How to write your own functions with `def` and `return`.
+
+## Lists
+
+A list is a sequence of values in square brackets, separated by commas:
+
+```python
+prices = [450, 480, 520, 610, 590]
+markets = ["Lilongwe", "Blantyre", "Mzuzu"]
+```
+
+Each item has a position, called its **index**, starting from **0**. Explore it:
+
+<ListExplorer />
+
+Lists can change. Add to the end with `.append()`, and change an item by assigning to its index:
+
+```python
+prices.append(575)
+prices[0] = 455
+print(prices)       # [455, 480, 520, 610, 590, 575]
+print(len(prices))  # 6
+```
+
+## Built-in helpers
+
+Python comes with functions that do common jobs on lists, so you don't have to write loops for them:
+
+```python
+prices = [450, 480, 520, 610, 590]
+print(len(prices))     # 5     how many items
+print(sum(prices))     # 2650  add them all up
+print(min(prices))     # 450   smallest
+print(max(prices))     # 610   largest
+print(sorted(prices))  # [450, 480, 520, 590, 610]  a new, sorted list
+
+average = sum(prices) / len(prices)
+print(average)         # 530.0
+```
+
+`sum()` only works on numbers. Remember the question from the "Asking for help" lesson? That error came from calling `sum()` on a list of strings.
+
+## Dictionaries
+
+A dictionary stores **key: value** pairs, so you can look values up by name instead of by position:
+
+<DictLookup />
+
+```python
+market = {"name": "Lilongwe", "crop": "maize", "price": 520}
+market["price"] = 535          # change a value
+market["season"] = "lean"      # add a new key
+print(market["price"])         # 535
+
+for key in market:
+    print(key, "→", market[key])
+```
+
+A very common pattern is a dictionary of lists, such as each market's prices:
+
+```python
+prices_by_market = {
+    "Lilongwe": [450, 480, 520],
+    "Mzuzu": [430, 455, 500],
+}
+print(prices_by_market["Mzuzu"][0])   # 430
+```
+
+## Functions
+
+A function is a named, reusable piece of code. You **define** it once with `def` and **call** it as many times as you like:
+
+```python
+def average(numbers):
+    total = sum(numbers)
+    return total / len(numbers)
+
+lilongwe = [450, 480, 520]
+mzuzu = [430, 455, 500]
+print(average(lilongwe))   # 483.3333333333333
+print(average(mzuzu))      # 461.6666666666667
+```
+
+- `numbers` is a **parameter**: a name for whatever value is passed in when the function is called.
+- `return` sends a value back to wherever the function was called. Without `return`, a function gives back `None`.
+- Variables created inside a function, like `total`, exist only inside it.
+
+<Note title="print is not return" variant="critical">
+  `print()` shows a value on screen. `return` hands it back so other code can use it. A function that prints its answer instead of returning it can't be used in a calculation. Most functions should `return`.
+</Note>
+
+Whenever you find yourself copying the same few lines and changing one value, that's a function waiting to be written.
+
+## Assignment
+
+<Assignment>
+  1. Read the W3Schools pages on [lists](https://www.w3schools.com/python/python_lists.asp), [dictionaries](https://www.w3schools.com/python/python_dictionaries.asp) and [functions](https://www.w3schools.com/python/python_functions.asp). Follow the sub-pages on accessing, changing, adding and looping.
+  2. Read section 5.1 ("More on Lists") of the official tutorial's [Data Structures](https://docs.python.org/3/tutorial/datastructures.html) page, and section 4.8, [Defining Functions](https://docs.python.org/3/tutorial/controlflow.html#defining-functions).
+  3. Do the "Lists" and "Strings and Dictionaries" lessons of Kaggle's [Python course](https://www.kaggle.com/learn/python), with their exercises. If you skipped "Functions and Getting Help" earlier, do it now.
+  4. Complete the [practice notebook](#notebook) for this lesson. Some exercises are followed by a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is the index of the first item in a list? And of the last?](#lists)
+- [What does `prices[1:3]` give you?](#lists)
+- [How do you add an item to the end of a list?](#lists)
+- [How do you find the average of a list of numbers?](#built-in-helpers)
+- [When would you use a dictionary instead of a list?](#dictionaries)
+- [What's the difference between `print` and `return` in a function?](#functions)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Real Python's [Lists and Tuples in Python](https://realpython.com/python-lists-tuples/) and [Dictionaries in Python](https://realpython.com/python-dicts/).
+- Real Python's [Defining your own Python function](https://realpython.com/defining-your-own-python-function/).
