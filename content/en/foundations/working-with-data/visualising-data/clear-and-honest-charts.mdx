@@ -1,0 +1,128 @@
+import { Assignment, Note } from "~/components/lesson";
+import { AxisTruth, HighlightOne } from "~/components/viz/Charts";
+
+## Introduction
+
+The charts you draw while exploring are for you. Sooner or later, though, you'll show one to someone else: a teammate, the chapter group, a funder, a Zindi discussion thread. That person will look at it for a few seconds, and in those seconds the chart has to say one thing clearly and say it honestly.
+
+Most bad charts aren't bad because someone set out to mislead. They're bad because the defaults were left alone: a title that says nothing, labels that overlap, eight colours that mean nothing, an axis that doesn't start at zero. This lesson is about fixing those, one at a time.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to make a chart say one thing, with its title and its colours.
+- How to label a chart so that it can be read without you there to explain it.
+- Why bar charts must start at zero.
+- How to use colour so that it means something, for every reader.
+- How to compare groups fairly, with small multiples.
+
+## Say one thing
+
+Before you draw a chart for someone else, write down the one sentence it should say. Then make the chart say it. Two tools do most of the work: a **title that states the finding**, and **colour that points to it**:
+
+<HighlightOne />
+
+Compare the two titles. "Change in average yield, 2023/24 to 2024/25" describes the chart; "Chikwawa's yields improved most in 2024/25" tells the reader what to see. In matplotlib, highlighting is just a list of colours, one per bar:
+
+```python
+colours = ["tab:blue" if d == "Chikwawa" else "lightgrey" for d in change.index]
+ax.bar(change.index, change.values, color=colours)
+ax.set_title("Chikwawa's yields improved most in 2024/25")
+```
+
+## Label everything
+
+A reader shouldn't have to guess anything. Every chart you share needs:
+
+- **Axis labels with units**: "Average yield (kg/ha)", not "yield_kg_ha". seaborn and pandas label axes with column names, which are written for code, not for people.
+- **Readable category labels.** If names overlap along the bottom, turn the chart on its side with `ax.barh`, so the names have room, or rotate them with `ax.tick_params(axis="x", labelrotation=45)`.
+- **A sensible order.** Sort bars by their value, not alphabetically, unless the categories have a natural order of their own, like months.
+- **A legend, or labels on the lines**, whenever colour or line style means something.
+
+```python
+by_district = by_district.sort_values()
+fig, ax = plt.subplots()
+ax.barh(by_district.index, by_district.values)
+ax.set_xlabel("Average yield (kg/ha)")
+ax.set_title("Kasungu and Thyolo had the highest yields in 2024/25")
+plt.show()
+```
+
+## Bars start at zero
+
+The eye compares bars by their **length**. So a bar chart whose axis starts anywhere but zero makes small differences look huge. Switch between the two versions of the same data:
+
+<AxisTruth />
+
+matplotlib chooses the axis limits for you, and for bar charts it already starts at zero. The trouble starts when someone sets the limits by hand, often to "zoom in" on the differences. If you need to show small differences, don't cut off the bars. Show the differences themselves, as in the chart of changes above, or use dots instead of bars.
+
+The rule is for bars, and for anything else where the eye reads length or area. A **line chart** doesn't have to start at zero, because the eye reads its slope, not its height. Zooming a line chart in on its range of values is fine, as long as the axis is labelled.
+
+## Use colour with care
+
+Colour is the strongest signal in a chart, so use it only when it means something:
+
+- **One colour** when there's one series. Giving every bar its own colour adds nothing the labels don't already say.
+- **A strong colour against grey** to pick out what matters.
+- **Different colours for different groups**, with a legend, and the same colour for the same group in every chart in a report.
+- **A light-to-dark range of one colour** for values that go from low to high, as in a heatmap.
+
+Some readers can't tell certain colours apart. Colour blindness is common, especially among men, and red against green is the pair that fails most often. Blue and orange, matplotlib's first two default colours, are a pair that most colour-blind readers can still tell apart. Whatever colours you use, don't make colour the only way to tell things apart: add labels, line styles or markers too.
+
+## Compare fairly
+
+To compare the same thing across groups, give each group its own small chart, side by side, on the **same axes**. These are called **small multiples**:
+
+```python
+fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharex=True, sharey=True)
+axes[0].hist(farms.loc[farms["fertiliser"], "yield_kg_ha"], bins=20)
+axes[0].set_title("With fertiliser")
+axes[1].hist(farms.loc[~farms["fertiliser"], "yield_kg_ha"], bins=20)
+axes[1].set_title("Without fertiliser")
+plt.show()
+```
+
+`sharex=True` and `sharey=True` matter. Without them each chart picks its own axis range, and two very different groups can end up looking alike.
+
+<Note title="Charts to avoid" variant="critical">
+  <strong>Two y axes on one chart</strong>: how the two scales line up is arbitrary, so the chart can suggest a link that isn't there. Draw two charts instead. <strong>3D effects</strong>: they distort lengths and angles and add nothing. <strong>Pie charts with many or similar slices</strong>: people compare angles badly. A sorted bar chart nearly always works better.
+</Note>
+
+## Before you share a chart
+
+Run through this list:
+
+1. Can you say what the chart shows in one sentence? Is that sentence the title?
+2. Are both axes labelled, with units?
+3. Can every label be read without tilting your head?
+4. Do bars start at zero?
+5. Does every colour mean something, and is it explained?
+6. Would it still make sense in black and white?
+
+## Assignment
+
+<Assignment>
+  1. From Claus Wilke's *Fundamentals of Data Visualization*, read [The principle of proportional ink](https://clauswilke.com/dataviz/proportional-ink.html), [Common pitfalls of color use](https://clauswilke.com/dataviz/color-pitfalls.html) and [Titles, captions, and tables](https://clauswilke.com/dataviz/figure-titles-captions.html).
+  2. Read [Telling a story and making a point](https://clauswilke.com/dataviz/telling-a-story.html), the book's last chapter, on turning exploratory charts into ones that make a point.
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What's the difference between a title that describes a chart and one that states a finding?](#say-one-thing)
+- [How can you make one bar stand out from the rest?](#say-one-thing)
+- [What can you do when category names overlap along the bottom of a chart?](#label-everything)
+- [Why must a bar chart start at zero, when a line chart doesn't have to?](#bars-start-at-zero)
+- [When should a chart use more than one colour?](#use-colour-with-care)
+- [Why shouldn't colour be the only way to tell groups apart?](#use-colour-with-care)
+- [What are small multiples, and why do they need shared axes?](#compare-fairly)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- matplotlib's guide to [choosing colormaps](https://matplotlib.org/stable/users/explain/colors/colormaps.html), for heatmaps and other charts coloured by value.
+- [Redundant coding](https://clauswilke.com/dataviz/redundant-coding.html) in *Fundamentals of Data Visualization*: how to make charts work for colour-blind readers.

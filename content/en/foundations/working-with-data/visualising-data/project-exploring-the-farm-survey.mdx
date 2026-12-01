@@ -1,0 +1,90 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+In the pandas project you cleaned a survey of maize harvests and summarised it in tables. In the next part of the course you'll start building models, and one of the first things you might try is predicting a farm's yield. Before anyone builds that model, someone has to look at the data properly and say what's in it.
+
+In this project, that's you. You'll explore the clean survey with charts, then pick the four that matter most and turn them into a short report for the person building the model. This is the exploratory data analysis, or EDA, that strong Zindi notebooks start with.
+
+<Note title="This data is made up" variant="critical">
+  It's the same made-up survey as the pandas project. The districts and their regions are real; the farms, rainfall and harvests are not. Don't quote these numbers.
+</Note>
+
+## What the data looks like
+
+`farm-survey-clean.csv` is the survey after the pandas project's cleaning rules, joined to the rainfall table: 462 rows, one per farm per season.
+
+| Column | Meaning |
+| --- | --- |
+| `farm_id`, `season`, `district`, `region` | Who and where |
+| `plot_ha` | Size of the maize plot, in hectares |
+| `maize_kg` | Maize harvested, in kg |
+| `fertiliser` | `True` if fertiliser was used on the plot |
+| `variety` | `hybrid` or `local` seed |
+| `rain_mm` | The district's rainfall that season, in mm |
+| `yield_kg_ha` | `maize_kg / plot_ha`, in kg per hectare: the number to predict |
+
+If your own cleaned file from the pandas project matches the checklist there, it's the same data. You can also [download the clean survey as a CSV file](/data/farm-survey-clean-practice.csv).
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which saves the clean survey and loads it as `farms`. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **The target.** Draw a histogram of `yield_kg_ha`, and mark the mean and the median on it. Describe the shape in a sentence.
+     <Revisit>[Histograms and bins](/lessons/distributions-and-relationships#histograms-and-bins), [Describing a distribution](/lessons/distributions-and-relationships#describing-a-distribution)</Revisit>
+  2. **One number against another.** Draw scatter plots of `rain_mm` and of `plot_ha` against `yield_kg_ha`, and print each correlation. Which might help predict yield?
+     <Revisit>[Relationships and correlation](/lessons/distributions-and-relationships#relationships-and-correlation)</Revisit>
+  3. **Groups.** Compare yields for the two seed varieties, with and without fertiliser, and across the three regions, with box plots.
+     <Revisit>[Comparing groups with box plots](/lessons/distributions-and-relationships#comparing-groups-with-box-plots)</Revisit>
+  4. **Two things at once.** Draw one chart that shows the effect of fertiliser within each seed variety. Does fertiliser still help when you compare like with like?
+     <Revisit>[seaborn in brief](/lessons/distributions-and-relationships#seaborn-in-brief), [Pivot tables](/lessons/grouping-and-joining#pivot-tables)</Revisit>
+  5. **Districts and seasons.** Draw each district's average yield in each season, sorted so it's easy to read, and make the district that improved most stand out.
+     <Revisit>[Label everything](/lessons/clear-and-honest-charts#label-everything), [Say one thing](/lessons/clear-and-honest-charts#say-one-thing)</Revisit>
+  6. **Your report.** Pick your four most useful charts and make each clear and honest. Under each, write one sentence on what it means for someone predicting yield. Finish with a short paragraph: which columns look most useful, and what would you warn the model-builder about?
+     <Revisit>[Before you share a chart](/lessons/clear-and-honest-charts#before-you-share-a-chart)</Revisit>
+
+  #### Extra credit
+
+  - Draw a correlation heatmap of the number columns with `sns.heatmap(..., annot=True)`, using a colour map that's centred on 0.
+  - Save your four report charts as PNG files and put them on one page or slide to share with the chapter.
+  - Try `sns.pairplot` on the number columns, coloured by `variety`. What does it show that your other charts didn't?
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: how do I mark the mean on a histogram?">
+  <code>ax.axvline(value)</code> draws a vertical line across the whole chart at <code>value</code>. Give the two lines different styles, such as <code>linestyle="--"</code>, and a <code>label=</code> each, then call <code>ax.legend()</code>.
+</Hint>
+
+<Hint title="Requirement 2: why do the rain dots line up in columns?">
+  Rainfall was measured once per district per season, so every farm in the same district and season has the same <code>rain_mm</code>. There are only 16 combinations of district and season, so there are at most 16 different values. That's normal for data joined from a coarser table, and worth mentioning in your report.
+</Hint>
+
+<Hint title="Requirement 4: how do I show two groupings in one chart?">
+  seaborn's box plot takes <code>hue=</code> as well as <code>x=</code>: one column picks the position along the bottom, the other the colour. Alternatively, make a pivot table with one grouping as rows and the other as columns, and call <code>.plot(kind="bar")</code> on it.
+</Hint>
+
+<Hint title="Requirement 5: the district names overlap">
+  Turn the chart on its side with horizontal bars, so the names run along the left where there's room. With pandas, that's <code>kind="barh"</code>.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Your histogram shows one peak with a longer tail to the right, a mean of about **1,897** kg/ha and a median of about **1,801**.
+- The correlations are about **0.26** between rainfall and yield and about **-0.07** between plot size and yield.
+- Your box plots show a median of about **2,262** kg/ha for hybrid seed and **1,333** for local seed, and the Southern region lowest of the three.
+- Your chart for requirement 4 shows that fertiliser goes with higher yields for **both** varieties.
+- Chikwawa stands out as the district that improved most, by about **711** kg/ha.
+- Every chart in your report has a title that says what it shows, labelled axes with units, and bars that start at zero.
+- You've posted your report in the chapter group and looked at one other person's.
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.world/competitions). Open any past competition's discussion board and look for notebooks shared by other competitors: most begin with an EDA like yours.
+- [Telling a story and making a point](https://clauswilke.com/dataviz/telling-a-story.html), from *Fundamentals of Data Visualization*, if you haven't read it yet.

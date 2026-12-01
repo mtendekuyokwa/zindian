@@ -1,0 +1,132 @@
+import { Assignment, Note } from "~/components/lesson";
+import { ChartChooser } from "~/components/viz/Charts";
+
+## Introduction
+
+A table of 462 farms can tell you a lot, but only if you already know what to ask it. A chart shows you things you didn't think to ask: a trend, a group that's different from the rest, a value that's clearly a typing mistake. That's why experienced data scientists draw charts before building any model. In Zindi, the notebooks that do well usually start with a careful look at the data, called **exploratory data analysis**, or EDA, and most of that look is charts.
+
+This section uses **matplotlib**, the library almost every Python chart is built on, and later **seaborn**, which makes common charts quicker. Both come installed in Colab.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How a matplotlib chart is put together: a figure, and axes to draw on.
+- How to draw a line chart, a bar chart, a histogram and a scatter plot.
+- Which question each of those four charts answers.
+- How to add titles, axis labels and a legend.
+- How to draw straight from pandas, and how to save a chart as an image.
+
+## A chart in one cell
+
+Here's a complete chart of Lilongwe's maize price, from the practice data you used in the pandas lessons:
+
+```python
+import matplotlib.pyplot as plt
+
+lilongwe = prices[(prices["market"] == "Lilongwe") & (prices["crop"] == "maize")]
+
+fig, ax = plt.subplots()
+ax.plot(lilongwe["month"], lilongwe["price"])
+ax.set_title("Maize in Lilongwe, January to June 2025")
+ax.set_xlabel("Month")
+ax.set_ylabel("Price (MWK per kg)")
+plt.show()
+```
+
+`plt.subplots()` makes two things. The **figure**, `fig`, is the whole image: think of it as the sheet of paper. The **axes**, `ax`, is one chart on that paper, with its own x and y axes. You draw on the axes with methods like `ax.plot`, then describe it with `ax.set_title` and friends. `plt.show()` displays the result. In Colab the chart appears under the cell.
+
+<Note title="Two ways to write matplotlib">
+  Many tutorials write <code>plt.plot(...)</code> and <code>plt.title(...)</code> instead of using <code>ax</code>. That draws on "the current axes", and it's fine for a quick look. This course uses <code>fig, ax = plt.subplots()</code> because it stays clear once a figure has more than one chart. When a tutorial uses <code>plt.xlabel</code>, the <code>ax</code> version is usually <code>ax.set_xlabel</code>.
+</Note>
+
+## Four questions, four charts
+
+Most charts you'll ever need answer one of four questions. Pick a question to see the chart that answers it, drawn from the practice data, and the matplotlib line that draws it:
+
+<ChartChooser />
+
+| The question is about... | Chart | matplotlib |
+| --- | --- | --- |
+| Change over time | Line chart | `ax.plot(x, y)` |
+| Comparing groups | Bar chart | `ax.bar(names, values)` |
+| The spread of one number | Histogram | `ax.hist(values, bins=20)` |
+| How two numbers relate | Scatter plot | `ax.scatter(x, y)` |
+
+Choosing the chart starts with the question, not the data. "How did prices change?" wants a line; "which crop is dearest?" wants bars. If you can't say the question in one sentence, you're not ready to draw the chart yet.
+
+## Labels, legends and size
+
+A chart someone else can read needs a few more lines:
+
+```python
+fig, ax = plt.subplots(figsize=(8, 4))        # width and height, in inches
+for market in ["Lilongwe", "Mzuzu"]:
+    rows = prices[(prices["market"] == market) & (prices["crop"] == "maize")]
+    ax.plot(rows["month"], rows["price"], label=market, marker="o")
+ax.set_title("Maize prices peaked in February in both markets")
+ax.set_xlabel("Month")
+ax.set_ylabel("Price (MWK per kg)")
+ax.legend()
+plt.show()
+```
+
+- **A title** that says what the chart shows. Even better, one that says what you found.
+- **Axis labels with units.** "Price" isn't enough: per kg? In kwacha or dollars?
+- **`label=` and `ax.legend()`** whenever there's more than one line or colour, so the reader knows which is which.
+- **`figsize`** when the default size is too cramped.
+
+For several charts side by side, ask for more axes: `fig, axes = plt.subplots(1, 2)` gives a row of two, `axes[0]` and `axes[1]`.
+
+## The pandas shortcut
+
+A Series or DataFrame can draw itself with `.plot()`, which calls matplotlib for you and returns the axes:
+
+```python
+ax = prices.groupby("crop")["price"].mean().plot(kind="bar")
+ax.set_ylabel("Average price (MWK per kg)")
+```
+
+`kind` can be `"line"` (the default), `"bar"`, `"barh"` for horizontal bars, `"hist"`, `"scatter"` and more. It's the quickest way to look at something while you're exploring. You can still pass `ax=ax` to draw on axes you made yourself.
+
+## Saving a chart
+
+To use a chart outside Colab, in a report, a slide or the chapter group, save it from its figure:
+
+```python
+fig.savefig("maize-prices.png", dpi=150, bbox_inches="tight")
+```
+
+`dpi` sets the sharpness and `bbox_inches="tight"` trims the empty border. The file appears in the Files panel, where you can download it. Save before `plt.show()`, or keep the `fig` variable and save it afterwards.
+
+## Assignment
+
+<Assignment>
+  1. Read matplotlib's own [Quick start guide](https://matplotlib.org/stable/users/explain/quick_start.html), up to and including "Styling Artists". It explains figures and axes in more depth.
+  2. Read [Simple Line Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.01-simple-line-plots.html) and [Simple Scatter Plots](https://jakevdp.github.io/PythonDataScienceHandbook/04.02-simple-scatter-plots.html) in the *Python Data Science Handbook*. See the note below before you run its code.
+  3. Read [Directory of visualizations](https://clauswilke.com/dataviz/directory-of-visualizations.html) in Claus Wilke's free book *Fundamentals of Data Visualization*. It's a picture gallery of chart types, grouped by the question they answer. Its figures were made in another language, R, but the ideas are the same in Python.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+<Note title="Old code in the handbook" variant="critical">
+  The handbook was written for older versions of matplotlib. If you run its line <code>plt.style.use('seaborn-whitegrid')</code> in Colab today, it fails with an <code>OSError</code>, because that style has been renamed. Use <code>plt.style.use('seaborn-v0_8-whitegrid')</code> instead, or just leave the line out.
+</Note>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What's the difference between a figure and an axes?](#a-chart-in-one-cell)
+- [Which chart would you use to show how rainfall changed over a season?](#four-questions-four-charts)
+- [Which chart shows the spread of one column, and which shows how two columns relate?](#four-questions-four-charts)
+- [What should every axis label include?](#labels-legends-and-size)
+- [What do you need to add when a chart has more than one line?](#labels-legends-and-size)
+- [How do you draw a bar chart straight from a pandas Series?](#the-pandas-shortcut)
+- [How do you save a chart as an image file?](#saving-a-chart)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- matplotlib's [plot types gallery](https://matplotlib.org/stable/plot_types/index.html): every basic chart type, each with a few lines of code.
+- [From Data to Viz](https://www.data-to-viz.com/), which helps you choose a chart from the kind of data you have.

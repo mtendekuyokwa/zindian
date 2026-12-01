@@ -285,7 +285,40 @@ export const curriculum: LearningPath[] = [
             slug: "visualising-data",
             title: "Visualising Data",
             description: "Charts that help you understand a dataset before you model it.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "your-first-charts",
+                title: "Your first charts",
+                description:
+                  "Draw line, bar, histogram and scatter charts with matplotlib, and match each to the question it answers.",
+                type: "lesson",
+                notebook: "your-first-charts.ipynb",
+              },
+              {
+                slug: "distributions-and-relationships",
+                title: "Distributions and relationships",
+                description:
+                  "See the shape of a column, compare groups with box plots, and measure how two columns move together.",
+                type: "lesson",
+                notebook: "distributions-and-relationships.ipynb",
+              },
+              {
+                slug: "clear-and-honest-charts",
+                title: "Clear and honest charts",
+                description:
+                  "Make charts that say one thing clearly, and avoid the tricks that make charts mislead.",
+                type: "lesson",
+                notebook: "clear-and-honest-charts.ipynb",
+              },
+              {
+                slug: "project-exploring-the-farm-survey",
+                title: "Project: Exploring the farm survey",
+                description:
+                  "Explore the clean farm survey with charts, and report what someone predicting yields should know.",
+                type: "project",
+                notebook: "exploring-the-farm-survey.ipynb",
+              },
+            ],
           },
         ],
       },

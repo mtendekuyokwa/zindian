@@ -34,6 +34,12 @@
   --radius-xs: 6px;
 
   --measure: 42rem;
+  /* Chart colours. series-1/2 validated as a pair (colour-blind safe) on --surface. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-muted: #d3cbbb;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600;
+  --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
   color-scheme: light;
 }
 
@@ -54,6 +60,11 @@
     --alert: #ff6b6b;
     --alert-soft: #3a1d1b;
     --done: #ffd978;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-muted: #4a4337;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+    --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
     color-scheme: dark;
   }
 }
@@ -2897,4 +2908,155 @@ samp,
 }
 .mg-result {
   margin-top: 16px;
+}
+
+/* ---------- Charts (Visualising Data) ---------- */
+.chart-box {
+  margin-top: 8px;
+}
+.viz svg.chart text {
+  fill: var(--ink-2);
+}
+.viz svg.chart .chart-tick {
+  font-size: 12px;
+  fill: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.viz svg.chart .chart-label {
+  font-size: 12.5px;
+  fill: var(--ink-2);
+}
+.viz svg.chart .chart-direct {
+  font-size: 12.5px;
+  fill: var(--ink);
+  font-weight: 500;
+}
+.viz svg.chart .chart-direct.small {
+  font-size: 11.5px;
+  fill: var(--ink-2);
+  font-weight: 400;
+}
+.viz svg.chart .chart-value {
+  font-size: 12.5px;
+  fill: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.chart-grid {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+.chart-axis {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+.chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chart-line.s1 { stroke: var(--series-1); }
+.chart-line.s2 { stroke: var(--series-2); }
+.chart-dot,
+.chart-point {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.s1.chart-dot, .s1.chart-point, .chart-bar.s1 { fill: var(--series-1); }
+.s2.chart-dot, .s2.chart-point, .chart-bar.s2 { fill: var(--series-2); }
+.chart-point {
+  fill-opacity: 0.7;
+  stroke-width: 0.75;
+}
+.chart-point.is-faint {
+  fill-opacity: 0.35;
+  stroke: none;
+}
+.chart-bar.muted { fill: var(--series-muted); }
+.chart-bar.c1 { fill: var(--c1); } .chart-bar.c2 { fill: var(--c2); }
+.chart-bar.c3 { fill: var(--c3); } .chart-bar.c4 { fill: var(--c4); }
+.chart-bar.c5 { fill: var(--c5); } .chart-bar.c6 { fill: var(--c6); }
+.chart-bar.c7 { fill: var(--c7); } .chart-bar.c8 { fill: var(--c8); }
+.chart-mark {
+  stroke-width: 2;
+  stroke: var(--ink);
+}
+.chart-mark.mark-median {
+  stroke-dasharray: 5 4;
+}
+.box-body {
+  fill: var(--accent-soft);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.box-median {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.box-whisker {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.box-outlier {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.chart-legend {
+  list-style: none;
+  padding: 0 !important;
+  margin: 10px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.viz .chart-legend li + li {
+  margin-top: 0;
+}
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-key.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+.chart-key.line {
+  width: 18px;
+  height: 0;
+  border-top: 2px solid;
+}
+.chart-key.dot.s1 { background: var(--series-1); }
+.chart-key.dot.s2 { background: var(--series-2); }
+.chart-key.line.s1 { border-color: var(--series-1); }
+.chart-key.line.s2 { border-color: var(--series-2); }
+.chart-key.line.mark-mean { border-color: var(--ink); }
+.chart-key.line.mark-median { border-top-style: dashed; border-color: var(--ink); }
+.chart-kind {
+  margin-top: 14px;
+  font-size: 15px;
+}
+.viz .charts .ng-picks button,
+.charts .ng-picks button {
+  text-align: left;
+}
+.chart-code {
+  margin-top: 10px !important;
+  white-space: pre !important;
+  overflow-x: auto;
+}
+.chart-stat {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.chart-compare {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.viz .small-btn[aria-pressed="true"] {
+  background: var(--sunken);
 }

@@ -166,10 +166,14 @@ calls. The helpers (`md`, `code`, `write`, `write_data`) are in
   lesson, such as a project checklist, must come from the same cleaning rules
   the notebook states.
 - Mark made-up data as made up, in both the lesson and the notebook.
+- If a lesson's diagram needs the same data as its notebook, generate it from
+  the notebook module (as `nb_visualising.py` writes
+  `app/components/viz/farmData.ts`) rather than copying numbers by hand.
 - Test with the library versions Colab actually has, not the newest ones.
   Colab publishes its installed packages in
   [googlecolab/backend-info](https://github.com/googlecolab/backend-info/blob/main/pip-freeze.txt).
-  In November 2026 that was Python 3.13, pandas 2.2.3 and NumPy 2.4.6. The
+  In November 2026 that was Python 3.13, NumPy 2.4.6, pandas 2.2.3,
+  matplotlib 3.10.0 and seaborn 0.13.2. The
   pandas website documents pandas 3, which prints some things differently
   (text columns show as `str`, not `object`), so copy outputs from a real
   run, not from the docs.

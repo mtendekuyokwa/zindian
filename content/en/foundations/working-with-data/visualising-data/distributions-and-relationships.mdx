@@ -1,0 +1,143 @@
+import { Assignment, Note } from "~/components/lesson";
+import { BinsExplorer, BoxPlotExplained, ScatterGroups } from "~/components/viz/Charts";
+
+## Introduction
+
+Before you predict something, you need to know what it looks like. What's a typical value? How spread out are the values? Are there strange ones? And which other columns move with it? These questions have a name, **distributions and relationships**, and three charts answer most of them: the histogram, the box plot and the scatter plot.
+
+This lesson uses the clean farm survey from the pandas project. Imagine you're about to build a model that predicts each farm's maize yield. Everything here is what you'd want to know first.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to read a histogram, and how the number of bins changes what you see.
+- How to describe a distribution: its centre, its spread, its shape and its outliers.
+- How to read and draw box plots to compare groups.
+- What correlation measures, and what it can't tell you.
+- How to draw all of these quickly with seaborn.
+
+## Histograms and bins
+
+A histogram splits the range of a column into equal-width **bins** and draws a bar for how many values fall into each. The number of bins is your choice, and it changes the picture:
+
+<BinsExplorer />
+
+There's no perfect number. Too few bins hide the shape; too many show you noise. Start with 20 to 30 for a few hundred values, then try a couple of others to check that what you see isn't caused by the bins:
+
+```python
+fig, ax = plt.subplots()
+ax.hist(farms["yield_kg_ha"], bins=25)
+ax.set_xlabel("Yield (kg per hectare)")
+ax.set_ylabel("Number of farms")
+plt.show()
+```
+
+## Describing a distribution
+
+When you describe a distribution, say four things:
+
+- **Centre:** a typical value. The **mean** is the ordinary average. The **median** is the middle value when they're sorted, so half are above it and half below.
+- **Spread:** how far the values range. The standard deviation, `std`, measures it, and so does the distance between the quartiles (see box plots, below).
+- **Shape:** one peak or more? Symmetrical, or **skewed**, with a longer tail on one side?
+- **Outliers:** values far from the rest. Each one is either a mistake to fix or something real and interesting, and you need to find out which.
+
+`describe()` gives you most of these as numbers:
+
+```python
+farms["yield_kg_ha"].describe()
+```
+
+```text
+count     462.000000
+mean     1897.111472
+std       813.405331
+min       572.600000
+25%      1234.600000
+50%      1801.000000
+75%      2426.175000
+max      4220.000000
+Name: yield_kg_ha, dtype: float64
+```
+
+The `50%` row is the median, 1,801 kg/ha. The mean, 1,897, is higher, because a few farms with very high yields pull it up while the median doesn't move. A mean noticeably above the median is the sign of a **right-skewed** distribution: most values are bunched lower down, with a long tail to the right. That's typical of harvests, incomes and prices. When data is skewed, the median is usually the better "typical value".
+
+## Comparing groups with box plots
+
+To compare a number across groups, such as yield for hybrid and local seed, you could draw a histogram for each. A **box plot** squeezes each distribution into a small summary, so that several fit side by side:
+
+<BoxPlotExplained />
+
+seaborn draws one in a line. Give it the DataFrame, the column for the groups and the column to summarise:
+
+```python
+import seaborn as sns
+
+ax = sns.boxplot(data=farms, x="variety", y="yield_kg_ha")
+```
+
+Read a box plot by comparing the boxes: here, the whole middle half of hybrid farms sits above the median of local farms, so the difference between the groups is much bigger than the variation within them. Box plots hide how many values each box stands for, though. If a group is small, add the points themselves with `sns.stripplot(..., ax=ax)`.
+
+## Relationships and correlation
+
+A scatter plot shows how two numbers relate, one dot per row. Colouring the dots by a third column often explains what you see:
+
+<ScatterGroups />
+
+**Correlation** puts a number on how closely two columns move together in a straight line. It's always between -1 and 1:
+
+- close to **1**: as one goes up, the other goes up, almost in a line;
+- close to **-1**: as one goes up, the other goes down;
+- close to **0**: no straight-line relationship.
+
+```python
+farms["plot_ha"].corr(farms["maize_kg"])                          # 0.69
+farms[["plot_ha", "maize_kg", "rain_mm", "yield_kg_ha"]].corr()   # every pair at once
+```
+
+Two warnings come with it. First, correlation only measures **straight-line** relationships. A curve, or two groups pulling in different directions, can have a correlation near 0 and still be a strong pattern, which is why you always look at the scatter plot too. Second, **correlation is not causation**. In the farm survey, farms that used fertiliser also planted hybrid seed more often, so part of what looks like the effect of fertiliser is really the seed. You found that in the pandas project; a scatter plot coloured by group is often how you spot it.
+
+<Note title="Correlation and models" variant="tip">
+  A column that correlates with the thing you're predicting is a promising <strong>feature</strong> for a model. But a column that correlates <em>too</em> perfectly is suspicious: here, <code>maize_kg</code> correlates with yield because yield was calculated from it. In a competition, a column that gives the answer away like that is called a <strong>leak</strong>.
+</Note>
+
+## seaborn in brief
+
+seaborn is built on matplotlib and understands DataFrames. Most of its functions take the same arguments: `data=` for the DataFrame, `x=` and `y=` for column names, and `hue=` for a column to colour by. Each returns the matplotlib axes, so you can still add a title with `ax.set_title`:
+
+```python
+sns.histplot(data=farms, x="yield_kg_ha", hue="variety")       # two histograms, overlaid
+sns.boxplot(data=farms, x="region", y="yield_kg_ha")            # one box per region
+sns.scatterplot(data=farms, x="plot_ha", y="maize_kg", hue="fertiliser")
+```
+
+It also labels the axes with the column names for you. Replace those with proper labels, with units, before you show the chart to anyone else.
+
+## Assignment
+
+<Assignment>
+  1. Work through Kaggle's free [Data Visualization](https://www.kaggle.com/learn/data-visualization) course, which teaches seaborn in short lessons with exercises that run in the browser. It needs a free Kaggle account. Do at least the lessons on scatter plots, distributions and choosing plot types.
+  2. Read seaborn's own tutorial on [visualizing distributions of data](https://seaborn.pydata.org/tutorial/distributions.html), up to the end of the section on histograms.
+  3. From Claus Wilke's *Fundamentals of Data Visualization*, read [Visualizing distributions: Histograms and density plots](https://clauswilke.com/dataviz/histograms-density-plots.html) and the first part of [Visualizing many distributions at once](https://clauswilke.com/dataviz/boxplots-violins.html), on box plots.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What happens to a histogram if you use far too few, or far too many, bins?](#histograms-and-bins)
+- [What four things should you say when you describe a distribution?](#describing-a-distribution)
+- [The mean is well above the median. What does that tell you about the shape?](#describing-a-distribution)
+- [In a box plot, what do the box, the line inside it and the whiskers show?](#comparing-groups-with-box-plots)
+- [What does a correlation of -0.8 mean?](#relationships-and-correlation)
+- [Why should you look at a scatter plot as well as the correlation?](#relationships-and-correlation)
+- [Why doesn't a strong correlation prove that one thing causes another?](#relationships-and-correlation)
+- [What do seaborn's `data=`, `x=`, `y=` and `hue=` arguments do?](#seaborn-in-brief)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- seaborn's [example gallery](https://seaborn.pydata.org/examples/index.html), with the code for every chart.
+- [Visualizing associations among two or more quantitative variables](https://clauswilke.com/dataviz/visualizing-associations.html) in *Fundamentals of Data Visualization*, on scatter plots and correlation.
