@@ -332,7 +332,40 @@ export const curriculum: LearningPath[] = [
             slug: "vectors-and-matrices",
             title: "Vectors and Matrices",
             description: "How a model sees data: as lists and grids of numbers.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "vectors",
+                title: "Vectors",
+                description:
+                  "See each row of data as a vector: add and scale vectors, and measure how far apart two rows are.",
+                type: "lesson",
+                notebook: "vectors.ipynb",
+              },
+              {
+                slug: "the-dot-product",
+                title: "The dot product",
+                description:
+                  "Multiply and add: the one calculation behind every linear model and every neuron.",
+                type: "lesson",
+                notebook: "the-dot-product.ipynb",
+              },
+              {
+                slug: "matrices",
+                title: "Matrices",
+                description:
+                  "Treat a whole dataset as a matrix, and make every prediction at once with matrix multiplication.",
+                type: "lesson",
+                notebook: "matrices.ipynb",
+              },
+              {
+                slug: "project-predicting-yields-by-hand",
+                title: "Project: Predicting yields by hand",
+                description:
+                  "Build a linear model from vectors and matrices, tune it by hand, then let NumPy find the best weights.",
+                type: "project",
+                notebook: "predicting-yields-by-hand.ipynb",
+              },
+            ],
           },
           {
             slug: "derivatives-and-gradients",

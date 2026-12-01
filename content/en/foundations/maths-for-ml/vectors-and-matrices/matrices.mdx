@@ -1,0 +1,113 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { MatMulStepper } from "~/components/viz/LinearAlgebra";
+
+## Introduction
+
+One farm is a vector. A whole survey of farms, one row each, is a **matrix**: a grid of numbers with rows and columns. You've been using matrices since the NumPy section; every 2D array is one.
+
+The reason matrices matter in machine learning is **matrix multiplication**. With one line, it does a dot product for every row of the data, and with one more step, for many sets of weights at once. That's how a model makes predictions for thousands of rows in a fraction of a second, and it's exactly what a layer of a neural network computes.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How a dataset becomes a matrix, and what its shape means.
+- How multiplying a matrix by a vector makes a prediction for every row at once.
+- How multiplying two matrices works, and why the shapes have to match.
+- What to do when the shapes don't match, using the transpose.
+
+## A dataset is a matrix
+
+By convention, a dataset's features are put in a matrix called `X`, with **one row per sample** (here, a farm) and **one column per feature**:
+
+```python
+X = farms[["rain_mm", "fertiliser", "hybrid"]].to_numpy(dtype=float)
+X.shape   # (462, 3): 462 farms, 3 features
+X[0]      # the first farm's feature vector: array([980.,   0.,   0.])
+```
+
+The thing to predict goes in a vector called `y`, with one value per row. You'll see `X` and `y` in almost every machine learning notebook, so it's worth getting used to the names now. The capital letter is a reminder that `X` is a matrix and `y` a vector.
+
+## A prediction for every row
+
+In the last lesson you predicted one farm's yield with a dot product: `farm @ weights + bias`. To predict every farm, you could loop over the rows. Or you can multiply the whole matrix by the weights:
+
+```python
+weights = np.array([1.0, 600, 400])
+bias = 500
+
+predictions = X @ weights + bias
+predictions.shape   # (462,): one prediction per farm
+predictions[:3]     # array([1480., 1480., 2080.])
+```
+
+`X @ weights` does the dot product of every row of `X` with `weights`, and gives back one number per row. The bias is then added to all of them by broadcasting. A matrix of shape `(462, 3)` times a vector of shape `(3,)` gives a vector of shape `(462,)`: the 3s match up and disappear.
+
+## Multiplying two matrices
+
+Now suppose you have several sets of weights, say several models to compare, or the several neurons in one layer of a network. Put each set of weights in a **column** of a matrix `W`, and one multiplication gives you every set's prediction for every row. Click a cell of the result to see where it comes from:
+
+<MatMulStepper />
+
+The rule for shapes is the one to remember: for `A @ B`, the number of **columns** of `A` must equal the number of **rows** of `B`. The result has the rows of `A` and the columns of `B`:
+
+| `A` | `B` | `A @ B` |
+| --- | --- | --- |
+| `(4, 3)` | `(3, 2)` | `(4, 2)` |
+| `(462, 3)` | `(3,)` | `(462,)` |
+| `(462, 3)` | `(3, 5)` | `(462, 5)` |
+| `(462, 3)` | `(2, 3)` | error: 3 and 2 don't match |
+
+The last row of the table, `(462, 3)` times `(3, 5)`, is a whole layer of a neural network: 5 neurons, each with 3 weights, applied to all 462 samples at once. Add a bias for each neuron, an array of shape `(5,)`, and broadcasting adds it to every row.
+
+## When the shapes don't fit
+
+Neural network code, including the *Neural Networks from Scratch* book, often stores weights the other way round, with **one row per neuron**. Two neurons with 3 weights each then make a matrix of shape `(2, 3)`, and multiplying fails:
+
+```python
+W_rows = np.array([[1.0, 600, 400],
+                   [0.0, 1000, 1000]])
+X @ W_rows
+# ValueError: matmul: Input operand 1 has a mismatch in its core dimension 0,
+# with gufunc signature (n?,k),(k,m?)->(n?,m?) (size 2 is different from 3)
+```
+
+The message is long, but the last part says it all: a size 2 where NumPy needed a 3. The fix is the **transpose**, `.T`, which swaps a matrix's rows and columns, so that `(2, 3)` becomes `(3, 2)`:
+
+```python
+X @ W_rows.T   # (462, 3) @ (3, 2) gives (462, 2)
+```
+
+<Note title="Order matters" variant="critical">
+  With ordinary numbers, 3 × 5 is the same as 5 × 3. With matrices, <code>A @ B</code> and <code>B @ A</code> are usually different, and often one of them isn't even possible. When a matrix multiplication fails, print the shapes of both sides and check which dimensions have to match.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Look at these animations from *Neural Networks from Scratch*: [how a matrix product is calculated](https://nnfs.io/jei/), [how a transpose works](https://nnfs.io/qut/), [why we need to transpose weights](https://nnfs.io/crq/) and [adding biases after the matrix product](https://nnfs.io/qty/).
+  2. Watch the video that goes with the end of the book's chapter 2, on batches of data and layers of neurons:
+     <Watch href="https://www.youtube.com/watch?v=TEWy9vZcxW4" title="Neural Networks from Scratch - P.4 Batches, Layers, and Objects" by="sentdex" length="34 min" />
+     The last part, on objects, uses Python classes, which this course hasn't covered. It's fine to stop when classes appear.
+  3. Optional, for the geometry: 3Blue1Brown's [Linear transformations and matrices](https://www.3blue1brown.com/lessons/linear-transformations) shows what a matrix does to space. It's a different way of seeing matrices from the one in this lesson, and a beautiful one.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [In a feature matrix `X`, what do the rows and the columns stand for?](#a-dataset-is-a-matrix)
+- [What does `X @ weights` give you, and what shape is it?](#a-prediction-for-every-row)
+- [How is one cell of `A @ B` worked out?](#multiplying-two-matrices)
+- [What shape is `(100, 4) @ (4, 8)`? Can you multiply `(100, 4) @ (8, 4)`?](#multiplying-two-matrices)
+- [How is a layer of neurons a matrix multiplication?](#multiplying-two-matrices)
+- [What does `.T` do, and when do you need it?](#when-the-shapes-dont-fit)
+- [Is `A @ B` the same as `B @ A`?](#when-the-shapes-dont-fit)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- NumPy's reference for [`numpy.matmul`](https://numpy.org/doc/stable/reference/generated/numpy.matmul.html), the function behind `@`, including how it handles arrays with more than two dimensions.
+- 3Blue1Brown's [Matrix multiplication as composition](https://www.3blue1brown.com/lessons/matrix-multiplication), the geometric meaning of multiplying two matrices.

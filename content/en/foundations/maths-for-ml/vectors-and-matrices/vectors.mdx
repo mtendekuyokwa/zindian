@@ -1,0 +1,103 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { VectorPlayground } from "~/components/viz/LinearAlgebra";
+
+## Introduction
+
+A model never sees a farm, a photo or a sentence. It sees numbers. Every row of a dataset reaches the model as a list of numbers, one per feature, and that list is called a **vector**. Most of the maths behind machine learning is about doing things to vectors: adding them, scaling them, comparing them and multiplying them together.
+
+You already know how to do all of that in NumPy. This section gives the ideas names and pictures, so that when you meet them in a model, and especially inside a neural network, they're already familiar. No proofs, and no maths beyond what you can check in a Colab cell.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a vector is, and how a row of data becomes one.
+- What adding and scaling vectors look like, as arrows.
+- How to measure a vector's length, and the distance between two vectors.
+- Why distance is a way of asking "how alike are these two rows?"
+- Why the features need to be on the same scale before you compare rows.
+
+## A row is a vector
+
+Take the first farm in the survey you explored in the last section. Its plot is 0.32 hectares, its district had 980 mm of rain that season, and it used neither fertiliser nor hybrid seed. Write those as numbers and you have a vector:
+
+```python
+farm = np.array([0.32, 980, 0, 0])   # plot_ha, rain_mm, fertiliser, hybrid
+```
+
+A vector is just an **ordered list of numbers**. Order matters: the second number is always the rainfall. The number of values is the vector's **dimension**, so this is a 4-dimensional vector. A whole Zindi dataset with 30 feature columns turns every row into a 30-dimensional vector. Machine learning people call it a **feature vector**.
+
+In NumPy a vector is a 1-dimensional array, so its shape is `(4,)`. Everything from the NumPy section works on it.
+
+## Vectors as arrows
+
+A vector with two numbers can be drawn as an arrow on a grid: the first number says how far across, the second how far up. Pictures stop at three dimensions, but everything you can see in two dimensions works the same way with 4 or 30 or 1,000. Try each operation:
+
+<VectorPlayground />
+
+Adding vectors and multiplying them by a number work value by value, exactly as NumPy arrays do. The pictures add one idea: a vector has a **direction** and a **length**. Scaling changes the length and keeps the direction; adding combines directions.
+
+## Length and distance
+
+The length of a vector, also called its **norm**, comes from Pythagoras' theorem: square each value, add them up, and take the square root. It works in any number of dimensions:
+
+```python
+a = np.array([3, 1])
+np.sqrt((a ** 2).sum())   # 3.1622776601683795
+np.linalg.norm(a)         # the same, in one call
+```
+
+The **distance** between two vectors is the length of their difference. For two rows of data, it measures how different they are: a small distance means similar rows, a large one means different rows.
+
+```python
+farm_1 = np.array([0.5, 980, 1, 0])
+farm_2 = np.array([1.5, 940, 0, 1])
+np.linalg.norm(farm_1 - farm_2)   # 40.0374824383352
+```
+
+This is the idea behind one of the simplest machine learning methods, **nearest neighbours**: to predict something about a new farm, find the farms in your data that are closest to it, and look at what happened to them.
+
+## Why scale matters
+
+Look at that distance again: 40.04. Almost all of it comes from rainfall, because a difference of 40 mm swamps a difference of 1 hectare, or of fertiliser against no fertiliser. Rainfall wins only because it's measured in bigger numbers.
+
+You can see the effect in the farm survey. Here is farm F0031, and the farm nearest to it with the raw numbers and with each column standardised first (as you did in the NumPy lessons: subtract the column's mean, divide by its standard deviation):
+
+| | plot_ha | rain_mm | fertiliser | seed |
+| --- | --- | --- | --- | --- |
+| F0031 | 1.15 | 760 | yes | local |
+| Nearest, raw numbers: F0050 | 1.16 | 760 | yes | **hybrid** |
+| Nearest, standardised: F0463 | 1.18 | 700 | yes | local |
+
+With raw numbers, the nearest farm is one with different seed, chosen because its rainfall matches exactly; a difference in seed counts for no more than one millimetre of rain. After standardising, every feature counts on the same scale, and the nearest farm has the same seed and fertiliser, a very similar plot, and a little less rain. Which one is more alike depends on what you care about, but the raw version only looks the way it does because of the units.
+
+<Note title="A rule for later" variant="tip">
+  Any method that compares rows by distance, including nearest neighbours and many others you'll meet later, needs the features on comparable scales first. scikit-learn's <code>StandardScaler</code> does the standardising for you.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read 3Blue1Brown's lesson [Vectors](https://www.3blue1brown.com/lessons/vectors), or watch the same lesson as a video:
+     <Watch href="https://www.youtube.com/watch?v=fNk_zzaMoSs" title="Vectors | Chapter 1, Essence of linear algebra" by="3Blue1Brown" length="10 min" />
+  2. Look at the [arrays and their shapes](https://nnfs.io/jps/) animation from *Neural Networks from Scratch*, the book this course's neural networks section follows. It shows how vectors, matrices and bigger arrays relate.
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is a vector, and what is its dimension?](#a-row-is-a-vector)
+- [How does one row of a dataset become a vector?](#a-row-is-a-vector)
+- [What happens to a vector's arrow when you multiply it by 2?](#vectors-as-arrows)
+- [How do you work out a vector's length?](#length-and-distance)
+- [How do you measure how alike two rows of data are?](#length-and-distance)
+- [Why can one feature dominate the distance between rows, and what can you do about it?](#why-scale-matters)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- 3Blue1Brown's [Essence of linear algebra](https://www.3blue1brown.com/topics/linear-algebra) series, all chapters, for the full geometric picture.
+- Chapter 2 of [*Mathematics for Machine Learning*](https://mml-book.github.io/), a free textbook by Deisenroth, Faisal and Ong. It's much more formal than this course, and worth having for later.

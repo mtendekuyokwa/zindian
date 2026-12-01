@@ -3060,3 +3060,218 @@ samp,
 .viz .small-btn[aria-pressed="true"] {
   background: var(--sunken);
 }
+
+/* ---------- Vectors and matrices ---------- */
+.la-grid {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+  align-items: start;
+}
+@media (min-width: 640px) {
+  .la-grid {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+.viz svg.la-svg {
+  max-width: 420px;
+}
+.la-gridline {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+.la-axis {
+  stroke: var(--ink-3);
+  stroke-width: 1.25;
+}
+.la-leg {
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.vec line {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.vec.va line { stroke: var(--series-1); }
+.vec.va path { fill: var(--series-1); }
+.vec.vb line { stroke: var(--series-2); }
+.vec.vb path { fill: var(--series-2); }
+.vec.vr line { stroke: var(--ink); }
+.vec.vr path { fill: var(--ink); }
+.viz svg .vec-label {
+  font: 600 14px var(--font-mono);
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+}
+.la-side .nb-out {
+  margin-top: 0 !important;
+  white-space: pre !important;
+}
+.la-side .lva-printed {
+  margin-top: 8px;
+}
+
+/* Dot product neuron */
+.dp .seg {
+  margin-bottom: 4px;
+}
+.dp-table {
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: 15px;
+  width: 100%;
+  min-width: 460px;
+}
+.viz .dp-table th,
+.viz .dp-table td {
+  padding: 6px 6px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: none;
+  white-space: nowrap;
+}
+.viz .dp-table thead th {
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: 13px;
+}
+.viz .dp-table tbody th {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.dp-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.viz .dp-table td.dp-num {
+  text-align: right;
+}
+.dp-weight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dp-weight input {
+  width: 110px;
+  accent-color: var(--ink);
+}
+.dp-weight output {
+  min-width: 3.2em;
+}
+.viz .dp-table tr.dp-sum th,
+.viz .dp-table tr.dp-sum td {
+  border-top: 1.5px solid var(--ink-3);
+}
+.viz .dp-table tr.dp-pred th,
+.viz .dp-table tr.dp-pred td {
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom: 0;
+}
+.viz .dp-table tr.dp-pred td {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 4px;
+}
+.dp-result {
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+/* Matrix product */
+.mm-shapes {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.mm-grid {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.mm-op {
+  font: 600 18px var(--font-mono);
+  color: var(--ink-3);
+}
+.viz .mm-mat {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  margin: 0;
+  width: auto;
+  border-left: 2px solid var(--ink-3);
+  border-right: 2px solid var(--ink-3);
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+.viz .mm-mat td {
+  border: 0;
+  padding: 0;
+  min-width: 2.4em;
+  height: 2.2em;
+  text-align: center;
+  background: var(--sunken);
+  border-radius: 4px;
+  color: var(--ink-2);
+}
+.viz .mm-mat td.is-on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.viz .mm-result td {
+  background: none;
+}
+.mm-result button {
+  width: 100%;
+  height: 100%;
+  min-width: 2.4em;
+  min-height: 2.2em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mm-result button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+.mm-sum {
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  /* Fit the whole neuron table on a phone: the prediction column must stay visible. */
+  .dp-table {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .viz .dp-table th,
+  .viz .dp-table td {
+    padding: 5px 3px;
+  }
+  .viz .dp-table code {
+    font-size: 12px;
+  }
+  .dp-weight {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .dp-weight input {
+    width: 76px;
+  }
+}

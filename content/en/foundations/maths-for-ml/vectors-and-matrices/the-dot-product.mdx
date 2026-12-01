@@ -1,0 +1,117 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { DotProductNeuron } from "~/components/viz/LinearAlgebra";
+
+## Introduction
+
+If you learn only one piece of maths for machine learning, make it the **dot product**. It's the calculation inside every linear model, and inside every neuron of every neural network: in a large network, almost all of the computer's work is dot products, billions of them. And it's simple: multiply two vectors value by value, then add up the results.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to work out a dot product, by hand and in NumPy.
+- How a dot product plus a bias makes a prediction, which is what one neuron does.
+- What a model's weights and bias mean.
+- What the dot product says about the directions of two vectors.
+
+## Multiply, then add
+
+You've already done a dot product if you've ever added up a shopping bill. Say you buy 10 kg of maize, 2 kg of beans and 5 kg of rice, at 820, 2,570 and 3,020 kwacha per kg:
+
+```text
+10 × 820 + 2 × 2570 + 5 × 3020 = 8200 + 5140 + 15100 = 28440
+```
+
+The quantities are one vector and the prices are another. Multiply the matching values, then add: that's the dot product. Both vectors must be the same length. NumPy has it built in, and `@` is a shorter way of writing it:
+
+```python
+quantities = np.array([10, 2, 5])
+prices = np.array([820, 2570, 3020])
+
+np.dot(quantities, prices)   # 28440
+quantities @ prices          # 28440, the same
+```
+
+Notice the difference from `quantities * prices`, which multiplies value by value and stops there, giving back a vector. The dot product goes one step further and adds them up, giving back a single number.
+
+## A neuron is a dot product
+
+Here's a simple model that predicts a farm's maize yield, in kg per hectare, from three features:
+
+```text
+yield = 1.0 × rain_mm  +  600 × fertiliser  +  400 × hybrid  +  500
+```
+
+`fertiliser` and `hybrid` are 1 for yes and 0 for no. The three numbers multiplying the features are the **weights**, and the number added at the end is the **bias**. Put the features in one vector and the weights in another, and the model is a dot product plus a bias:
+
+```python
+weights = np.array([1.0, 600, 400])
+bias = 500
+
+farm = np.array([800, 1, 1])   # 800 mm of rain, fertiliser, hybrid seed
+farm @ weights + bias          # 2300.0
+```
+
+That's also exactly what a single **neuron** in a neural network does: it takes its inputs, multiplies each by a weight, adds them up, and adds a bias. When you build neural networks later in the course, this line will be at the heart of all of it.
+
+Try it on three real farms from the survey. Pick a farm, then move the weights and watch the prediction and the error change:
+
+<DotProductNeuron />
+
+You'll find that weights that fix one farm's prediction make another's worse. Choosing the weights that work best for all the farms at once is what **training** a model means. You'll do it by hand in this section's project, and the next section is about how a computer does it automatically.
+
+## What the weights mean
+
+Each weight says how much the prediction changes when its feature goes up by one, with everything else kept the same:
+
+- **Rain, 1.0:** each extra millimetre of rain adds 1 kg/ha to the prediction.
+- **Fertiliser, 600:** a farm that used fertiliser is predicted 600 kg/ha more than an identical farm that didn't.
+- **Hybrid, 400:** hybrid seed adds 400 kg/ha.
+- **Bias, 500:** the prediction when every feature is 0. The bias lets the model shift all its predictions up or down.
+
+A weight near zero means the feature hardly matters to the model. A negative weight means the feature pushes the prediction down. Reading a model's weights like this is one of the main ways people check whether a model makes sense.
+
+## Dot products and direction
+
+The dot product also has a meaning for arrows. When two vectors point the same way, their dot product is large and positive. When they're at right angles, it's zero. When they point in opposite directions, it's negative:
+
+```python
+np.array([1, 0]) @ np.array([2, 0])    # 2: same direction
+np.array([1, 0]) @ np.array([0, 3])    # 0: at right angles
+np.array([1, 0]) @ np.array([-1, 0])   # -1: opposite directions
+```
+
+Divide the dot product by both vectors' lengths and you get the **cosine similarity**, a score from -1 to 1 that ignores length and measures only direction. It's how many search engines and language models compare two pieces of text: each text is turned into a long vector, and texts about similar things point in similar directions.
+
+<Note title="Dot products everywhere">
+  Linear regression, logistic regression, every layer of a neural network and the way language models compare words all come down to dot products. When something in machine learning looks complicated, it's often a lot of dot products, arranged cleverly.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Look at two short animations from *Neural Networks from Scratch*: a [single neuron with 3 inputs](https://nnfs.io/bkr/) and [using the dot product for a neuron's calculation](https://nnfs.io/blq/).
+  2. Watch the free video that goes with chapter 2 of the book, on the dot product and using it for a neuron:
+     <Watch href="https://www.youtube.com/watch?v=tMrbN67U9d4" title="Neural Networks from Scratch - P.3 The Dot Product" by="sentdex" length="25 min" />
+  3. Optional, for the geometry: read the sections "Numerical Method" and "Geometric Interpretation" of 3Blue1Brown's [Dot products and duality](https://www.3blue1brown.com/lessons/dot-products). The rest is beautiful, but you won't need it for this course.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is the dot product of `[1, 2, 3]` and `[4, 5, 6]`?](#multiply-then-add)
+- [What's the difference between `a * b` and `a @ b` for two NumPy vectors?](#multiply-then-add)
+- [What does one neuron calculate?](#a-neuron-is-a-dot-product)
+- [What does "training a model" mean, in terms of weights?](#a-neuron-is-a-dot-product)
+- [In the yield model, what does the weight 600 mean?](#what-the-weights-mean)
+- [What does the bias do?](#what-the-weights-mean)
+- [What's the dot product of two vectors at right angles?](#dot-products-and-direction)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The rest of 3Blue1Brown's [Dot products and duality](https://www.3blue1brown.com/lessons/dot-products), which explains why the multiply-and-add rule and the geometry are the same thing.
+- Google's Machine Learning Crash Course module on [linear regression](https://developers.google.com/machine-learning/crash-course/linear-regression), which uses the same kind of model.

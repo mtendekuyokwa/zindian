@@ -63,6 +63,17 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   https://www.kaggle.com/learn/data-visualization (Kaggle blocks automated link checks)
 - W3Schools NumPy and pandas pages, for short hands-on practice.
 - From Data to Viz (chart chooser): https://www.data-to-viz.com/
+- *Neural Networks from Scratch*: the book's free animations (nnfs.io/<code>, one per
+  figure, e.g. https://nnfs.io/jei/ for the matrix product) and sentdex's free video
+  series that follows the book (P.3 The Dot Product, P.4 Batches, Layers, and Objects)
+  are assigned in Maths Intuition for ML. The lessons on vectors and matrices follow
+  the order of the book's chapter 2; derivatives and gradients follow chapters 7–8.
+- 3Blue1Brown, Essence of linear algebra, as text lessons and videos:
+  https://www.3blue1brown.com/topics/linear-algebra
+- *Mathematics for Machine Learning*, Deisenroth, Faisal and Ong (free PDF):
+  https://mml-book.github.io/ (additional resource only: formal)
+- Google Machine Learning Crash Course, linear regression:
+  https://developers.google.com/machine-learning/crash-course/linear-regression
 - World Bank LSMS (real household and farm surveys, including Malawi): https://www.worldbank.org/en/programs/lsms
 
 ## Zindi

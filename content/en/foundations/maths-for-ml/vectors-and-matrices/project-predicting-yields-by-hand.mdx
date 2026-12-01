@@ -1,0 +1,94 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+You now know everything needed to build a real model: a feature matrix, a vector of weights, a bias, and one matrix multiplication to make every prediction at once. In this project you'll build a **linear model** that predicts each farm's maize yield, measure how wrong it is, improve it by hand, and then let NumPy find the best weights for you.
+
+That last step is a first look at what **training** means. And reading the weights at the end will answer a question the pandas project left open: how much of the fertiliser difference was really the fertiliser?
+
+<Note title="This data is made up" variant="critical">
+  It's the same made-up farm survey as the last two projects. The districts are real; the farms, rainfall and harvests are not. Don't quote these numbers.
+</Note>
+
+## The model
+
+The model predicts `yield_kg_ha` from three features:
+
+```text
+prediction = X @ weights + bias
+```
+
+`X` has one row per farm and three columns: `rain_mm`, `fertiliser` (1 or 0) and `hybrid` (1 for hybrid seed, 0 for local). To measure how good a set of weights is, you'll use the **mean absolute error** (MAE): the average distance between each prediction and the real yield, ignoring whether it's too high or too low. An MAE of 400 means the model is off by 400 kg/ha on a typical farm. Smaller is better.
+
+Three people have suggested weights:
+
+| Set | Weights (rain_mm, fertiliser, hybrid) | Bias |
+| --- | --- | --- |
+| A | `[1.0, 0.0, 0.0]` | `1000.0` |
+| B | `[0.0, 1000.0, 1000.0]` | `1000.0` |
+| C | `[1.0, 600.0, 400.0]` | `500.0` |
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which loads the survey as `farms` with a `hybrid` column. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **The matrix and the target.** Make `X`, a float array with the columns `rain_mm`, `fertiliser` and `hybrid`, and `y`, the array of yields. Print both shapes.
+     <Revisit>[A dataset is a matrix](/lessons/matrices#a-dataset-is-a-matrix)</Revisit>
+  2. **Two functions.** Write `predict(X, weights, bias)`, which returns a prediction for every row, and `mae(predictions, y)`.
+     <Revisit>[A prediction for every row](/lessons/matrices#a-prediction-for-every-row), [Functions](/lessons/lists-dicts-functions#functions)</Revisit>
+  3. **Score the suggestions.** Work out the MAE of sets A, B and C, and of the laziest possible model, which predicts the mean yield for every farm.
+     <Revisit>[Summarising an array](/lessons/array-maths-and-axes#summarising-an-array)</Revisit>
+  4. **Improve it by hand.** Change the weights and bias a little at a time and re-run. Try to get the MAE below **380** kg/ha, and keep a note of what you tried.
+     <Revisit>[What the weights mean](/lessons/the-dot-product#what-the-weights-mean)</Revisit>
+  5. **Let NumPy find the weights.** Use `np.linalg.lstsq`, as the notebook shows, to find the best weights and bias. Print them and their MAE.
+     <Revisit>[When the shapes don't fit](/lessons/matrices#when-the-shapes-dont-fit)</Revisit>
+  6. **Explain it.** In a text cell, compare the three suggestions, your weights and NumPy's. Say what each of NumPy's weights means in kg/ha, and explain why its fertiliser weight is smaller than the 1,159 kg/ha gap you found between farms with and without fertiliser in the pandas project.
+
+  #### Extra credit
+
+  - Draw a scatter plot of predicted against actual yield, with the line `y = x` for reference. Where is the model most wrong?
+  - Draw a histogram of the errors, `predictions - y`.
+  - Add `plot_ha` as a fourth feature and fit again. Does it help? Look back at its correlation with yield to see why.
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: my X has dtype object or bool">
+  <code>fertiliser</code> and <code>hybrid</code> are <code>True</code>/<code>False</code> columns. Pass <code>dtype=float</code> to <code>.to_numpy()</code> and they become 1.0 and 0.0.
+</Hint>
+
+<Hint title="Requirement 3: how do I score the lazy model?">
+  Its prediction is the same number for every farm. <code>np.full(len(y), y.mean())</code> makes an array of that number, the right length to pass to your <code>mae</code>.
+</Hint>
+
+<Hint title="Requirement 4: which weight should I change?">
+  Change one thing at a time. Start with the bias: if most predictions are too low, raise it. Then look at farms with fertiliser only, and see whether the model under- or over-predicts them on average.
+</Hint>
+
+<Hint title="Requirement 5: NumPy's MAE isn't the smallest I've seen">
+  That can happen. <code>lstsq</code> makes the <strong>squared</strong> errors as small as possible, not the absolute errors. Squaring punishes big mistakes more, so it settles on slightly different weights. You'll meet this choice, of what exactly to make small, again when you train models.
+</Hint>
+
+<Hint title="Requirement 6: why is the fertiliser weight smaller?">
+  Fertiliser and hybrid seed went together: farms that used one often used the other. A single comparison of fertiliser against no fertiliser mixes up the two. The model has a separate weight for each, so each weight measures one feature with the others held the same.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- `X` has shape `(462, 3)` and `y` has shape `(462,)`.
+- The MAEs are about **646.6** for set A, **467.4** for B and **399.7** for C, and **671.1** for the lazy model.
+- Your hand-tuned weights get the MAE below **380**.
+- NumPy's weights are about **1.23** for rain, **988** for fertiliser and **493** for hybrid seed, with a bias of about **165**, and an MAE of about **368.6**.
+- Your explanation says why the fertiliser weight, about 988, is smaller than the 1,159 kg/ha gap from the pandas project.
+- You've posted your notebook in the chapter group and looked at one other person's.
+
+## Additional resources
+
+- Google's Machine Learning Crash Course module on [linear regression](https://developers.google.com/machine-learning/crash-course/linear-regression). It explains the same model, and starts on how a computer finds the weights by itself, which is the next section of this course.
+- NumPy's reference for [`numpy.linalg.lstsq`](https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html).
