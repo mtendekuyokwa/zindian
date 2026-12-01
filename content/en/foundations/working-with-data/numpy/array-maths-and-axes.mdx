@@ -1,0 +1,114 @@
+import { Assignment, Note } from "~/components/lesson";
+import { AxisExplorer, BroadcastViz } from "~/components/viz/NumpyAxes";
+
+## Introduction
+
+Once your data is in an array, you'll want to summarise it: the average price, the highest rainfall, the total per market. NumPy has a function for each, and every one of them takes an `axis` argument that decides **which direction** to summarise in. Then there's **broadcasting**, NumPy's rule for combining arrays of different shapes. Together, these two ideas make up a large share of the lines in any machine learning notebook, from scaling features to computing a model's error.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to summarise an array with `sum`, `mean`, `min`, `max`, `std` and `argmax`.
+- What `axis=0` and `axis=1` mean, and how to remember which is which.
+- How broadcasting combines arrays of different shapes.
+- How to standardise data, the first step in preparing features for a model.
+- How to change an array's shape with `reshape`.
+
+## Summarising an array
+
+Each of these works on the whole array by default:
+
+```python
+prices.sum()     # total of every value
+prices.mean()    # average: 816.6666666666666
+prices.min()     # smallest
+prices.max()     # largest: 1080
+prices.std()     # standard deviation: how spread out the values are
+prices.argmax()  # the POSITION of the largest value, not the value
+```
+
+`argmax` and `argmin` are easy to overlook but used constantly. A classification model gives a score for each possible answer, and `argmax` picks the one with the highest score. Combined with a list of names, they turn "position 2" into an answer:
+
+```python
+market_means = prices.mean(axis=1)
+print(markets[market_means.argmin()])   # Mzuzu, the cheapest market
+```
+
+## Axes
+
+Most of the time you don't want one number for the whole table. You want one per market, or one per month. That's what `axis` is for. Try both:
+
+<AxisExplorer />
+
+A way to remember it: **the axis you name is the one that disappears**. The shape `(4, 6)` has axis 0 (the 4 rows) and axis 1 (the 6 columns). `axis=0` removes the rows and leaves 6 values; `axis=1` removes the columns and leaves 4. If you're ever unsure, check the shape of the answer.
+
+## Broadcasting
+
+You've already been broadcasting: `prices * 1.1` multiplies a whole array by one number. NumPy treats the single number as if it were copied into every position. The same idea works with arrays, as long as their shapes fit together:
+
+<BroadcastViz />
+
+The rule NumPy follows: line the two shapes up **from the right**. Each pair of sizes must either be equal, or one of them must be 1 (or missing), in which case it's stretched. So:
+
+- `(4, 6)` with `(6,)`: the 6s match, and the missing dimension is stretched to 4. ✓
+- `(4, 6)` with `(4, 1)`: the 4s match, and 1 is stretched to 6. ✓
+- `(4, 6)` with `(4,)`: lined up from the right, 6 and 4 don't match. ✗ This fails with `ValueError: operands could not be broadcast together`.
+
+That third case is the classic mistake: `prices[:, 0]` has shape `(4,)`, which won't broadcast against `(4, 6)`. Slice with `prices[:, 0:1]`, or add `.reshape(4, 1)`, to get a column of shape `(4, 1)` instead.
+
+## Standardising data
+
+Here's broadcasting doing real machine learning work. Many models struggle when features are on very different scales, say rainfall in millimetres beside temperature in degrees. So before training, each feature is usually **standardised**: shifted so its mean is 0 and scaled so its standard deviation is 1:
+
+```python
+rain = np.array([12.0, 0.0, 30.5, 8.2, 0.0, 45.1, 3.3])
+rain_std = (rain - rain.mean()) / rain.std()
+print(np.isclose(rain_std.mean(), 0))   # True: the mean is 0 (give or take rounding)
+print(rain_std.std())                    # 1.0
+```
+
+The result says how unusual each value is: a standardised value of 2 means "two standard deviations above average". For a whole table of features, one per column, it's the same line with `axis=0`: `(X - X.mean(axis=0)) / X.std(axis=0)`, broadcasting each column's mean and spread down its rows. scikit-learn's `StandardScaler`, which you'll meet later, does exactly this.
+
+## Changing shape
+
+`reshape` gives the same values a new shape, as long as the total number of values stays the same:
+
+```python
+monthly_rain = np.array([210, 180, 120, 40, 5, 0, 0, 0, 2, 15, 70, 190])
+by_quarter = monthly_rain.reshape(4, 3)   # 4 rows (quarters) of 3 months
+print(by_quarter.sum(axis=1))              # [510  45   2 275]
+```
+
+Values fill the new shape row by row. You can write `-1` for one dimension and NumPy works it out: `reshape(4, -1)` means "4 rows, however many columns that takes". Two related tools: `.flatten()` turns any array back into one long row, and `.T` swaps rows and columns.
+
+<Note title="Shapes are your debugger" variant="tip">
+  Most errors in numerical code are shape errors. When something fails, or gives a strange answer, print the <code>.shape</code> of everything involved before anything else.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read [Aggregations: Min, Max, and Everything in Between](https://jakevdp.github.io/PythonDataScienceHandbook/02.04-computation-on-arrays-aggregates.html) in the *Python Data Science Handbook*.
+  2. Read [Computation on Arrays: Broadcasting](https://jakevdp.github.io/PythonDataScienceHandbook/02.05-computation-on-arrays-broadcasting.html) in the same book, including its three worked examples of the rules. The section on plotting a two-dimensional function is optional.
+  3. Read the [broadcasting](https://numpy.org/doc/stable/user/absolute_beginners.html#broadcasting) and [more useful array operations](https://numpy.org/doc/stable/user/absolute_beginners.html#more-useful-array-operations) parts of NumPy's beginners' guide, then try W3Schools' page on [reshaping](https://www.w3schools.com/python/numpy/numpy_array_reshape.asp).
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What's the difference between `max()` and `argmax()`?](#summarising-an-array)
+- [For `prices` with shape `(4, 6)`, what shape does `prices.mean(axis=0)` have, and what does each value mean?](#axes)
+- [How can you remember what `axis=1` does?](#axes)
+- [Why does `prices - prices[:, 0]` fail, and how do you fix it?](#broadcasting)
+- [What does it mean to standardise a feature, and why do it?](#standardising-data)
+- [What does `reshape(4, -1)` do?](#changing-shape)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- NumPy's full guide to [broadcasting](https://numpy.org/doc/stable/user/basics.broadcasting.html), with diagrams.
+- [Computation on NumPy Arrays: Universal Functions](https://jakevdp.github.io/PythonDataScienceHandbook/02.03-computation-on-arrays-ufuncs.html) in the *Python Data Science Handbook*, on the many maths functions that work value by value.

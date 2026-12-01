@@ -2452,3 +2452,264 @@ samp,
 .viz .cp-val.is-new .cp-arrow {
   color: var(--accent-ink);
 }
+
+/* ---------- NumPy diagrams ---------- */
+
+/* List vs array */
+.lva-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+@media (min-width: 640px) {
+  .lva-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.lva-side {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.lva-side.is-err {
+  border-color: color-mix(in srgb, var(--alert) 45%, transparent);
+  background: var(--alert-soft);
+}
+.viz .lva-code {
+  font-size: 13px;
+  justify-self: start;
+}
+.lva-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lva-cell {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  min-width: 3.4em;
+  text-align: center;
+  padding: 6px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.lva-cell.is-faded {
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  outline: 1px dashed var(--line);
+}
+.lva-error {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--alert);
+}
+.lva-printed {
+  font-size: 13px;
+}
+.viz .lva-printed code {
+  white-space: pre;
+}
+
+/* Grid selector and shared grid table */
+.ng-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ng-picks button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--ink-2);
+}
+.ng-picks button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.viz .ng-picks code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  color: inherit;
+}
+.ng-scroll {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.viz .ng-table {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  margin: 0;
+  width: auto;
+}
+.viz .ng-table th,
+.viz .ng-table td {
+  padding: 6px 8px;
+  border: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.viz .ng-table thead th {
+  color: var(--ink-3);
+  font-weight: 400;
+  background: none;
+}
+.viz .ng-table tbody th {
+  color: var(--ink-2);
+  font-weight: 400;
+  text-align: left;
+  background: none;
+}
+.viz .ng-table td {
+  background: var(--sunken);
+  border-radius: 4px;
+  color: var(--ink-3);
+  min-width: 3.6em;
+}
+.viz .ng-table td.is-on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.ng-idx {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.viz .ng-table tbody th .ng-idx {
+  display: inline-block;
+  width: 1.4em;
+}
+.ng-result {
+  margin-top: 12px;
+}
+.ng-result .nb-out {
+  margin-top: 4px !important;
+  overflow-x: auto;
+  white-space: pre !important;
+}
+.ng-shape {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+/* Axis explorer */
+.ax .controls {
+  gap: 10px;
+}
+.viz .ax-table td {
+  color: var(--ink-2);
+}
+.viz .ax-table td.ax-res {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.viz .ax-table .ax-res-head,
+.viz .ax-table .ax-res-row th {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ax-single {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+/* Broadcasting */
+.bc-shapes {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.bc-grids {
+  display: grid;
+  gap: 16px;
+  margin-top: 10px;
+}
+@media (min-width: 640px) {
+  .bc-grids {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.bc-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 6px;
+}
+.bc-cell {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+  padding: 5px 4px;
+  border-radius: 4px;
+  background: var(--sunken);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: clip;
+}
+.bc-cell.is-orig {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.bc-cell.is-copy {
+  background: var(--accent-soft);
+  color: var(--ink-3);
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
+}
+
+/* Project page: enlarged pixel images */
+.leaf-figure {
+  margin-top: 1.2em;
+}
+.leaf-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.leaf-pair figure {
+  margin: 0;
+  text-align: center;
+}
+.leaf-pair img {
+  width: 192px;
+  height: 192px;
+  image-rendering: pixelated;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  display: block;
+}
+.leaf-figure figcaption {
+  font-size: 15px;
+  color: var(--ink-2);
+  margin-top: 6px;
+}
+.lva-printed .mono-label {
+  display: block;
+  margin-bottom: 2px;
+}
+@media (max-width: 520px) {
+  .viz .ng-table {
+    font-size: 12px;
+    border-spacing: 2px;
+  }
+  .viz .ng-table th,
+  .viz .ng-table td {
+    padding: 5px 5px;
+  }
+  .viz .ng-table td {
+    min-width: 0;
+  }
+}

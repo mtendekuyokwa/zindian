@@ -59,6 +59,15 @@ for (const file of pages) {
     }
   }
 
+  // Images on this site must exist, and need alt text for screen readers.
+  for (const m of html.matchAll(/<img\b[^>]*>/g)) {
+    const tag = m[0];
+    const src = decode(tag.match(/\ssrc="([^"]+)"/)?.[1] ?? "");
+    if (src.startsWith("/") && !src.startsWith("//") && !targetExists(src))
+      problems.push(`${page}: image ${src} does not exist`);
+    if (!/\salt="[^"]+"/.test(tag)) problems.push(`${page}: image ${src} has no alt text`);
+  }
+
   if (page.startsWith("/lessons/")) {
     if (!html.includes("<h1")) problems.push(`${page}: no <h1>`);
     if (!/<h2[^>]*>Assignment<\/h2>/.test(html))
@@ -71,4 +80,4 @@ if (problems.length) {
   for (const p of problems) console.error("  - " + p);
   process.exit(1);
 }
-console.log(`Checked ${pages.length} pages: all internal links and anchors resolve.`);
+console.log(`Checked ${pages.length} pages: all internal links, anchors and images resolve.`);

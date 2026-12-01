@@ -93,6 +93,7 @@ How links behave, so you don't have to do anything special:
   and additional resources, the site's name is shown too (`kaggle.com`). When
   several links in a row go to the same site, only the last one shows it.
 - **`#notebook`** jumps to the notebook download box at the top of the lesson.
+- **Images** go in `public/images/` and are referenced as `/images/name.png`. Keep them small (people study on mobile data), and give every image `alt` text describing what it shows. The build fails if an image is missing or has no alt text.
 - **Links to other lessons** (`/lessons/control-flow#decisions-inside-loops`)
   load instantly without a page reload, and the build checks those anchors too.
 

@@ -207,7 +207,40 @@ export const curriculum: LearningPath[] = [
             slug: "numpy",
             title: "NumPy",
             description: "Fast arrays of numbers, and why ML libraries are built on them.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "numpy-arrays",
+                title: "NumPy arrays",
+                description:
+                  "Create arrays, check their shape and type, and do arithmetic on every value at once.",
+                type: "lesson",
+                notebook: "numpy-arrays.ipynb",
+              },
+              {
+                slug: "indexing-and-filtering-arrays",
+                title: "Indexing and filtering arrays",
+                description:
+                  "Pick out rows, columns and blocks of a table, and filter it with true/false masks.",
+                type: "lesson",
+                notebook: "indexing-and-filtering-arrays.ipynb",
+              },
+              {
+                slug: "array-maths-and-axes",
+                title: "Array maths and axes",
+                description:
+                  "Summarise along rows or columns, and let NumPy stretch smaller arrays to fit bigger ones.",
+                type: "lesson",
+                notebook: "array-maths-and-axes.ipynb",
+              },
+              {
+                slug: "project-leaf-images",
+                title: "Project: Leaves as arrays",
+                description:
+                  "Treat photos of leaves as grids of numbers: crop, brighten and mask them to score disease.",
+                type: "project",
+                notebook: "leaf-images.ipynb",
+              },
+            ],
           },
           {
             slug: "pandas",

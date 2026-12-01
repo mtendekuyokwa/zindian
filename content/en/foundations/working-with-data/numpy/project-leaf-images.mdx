@@ -1,0 +1,102 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+To a computer, a photo is just an array of numbers. A greyscale image is a 2D array with one number per pixel, from 0 for black to 255 for white. Everything you've learned in this section works on it directly: slicing crops it, flipping is a slice with a negative step, arithmetic changes its brightness, and a mask picks out the pixels that matter.
+
+That's not a toy idea. Several Zindi challenges ask you to spot crop diseases from photos of leaves, and every model built for them starts by turning the photos into arrays like these. In this project you'll measure how diseased two leaves are, using nothing but NumPy.
+
+<Note title="These images are made up" variant="critical">
+  The two leaves were drawn with code, not photographed, so that each part has a predictable brightness. Real leaf photos are much harder, which is the point of the last requirement.
+</Note>
+
+## What the data looks like
+
+<figure className="leaf-figure">
+  <div className="leaf-pair">
+    <figure>
+      <img src="/images/leaf-a.png" width="64" height="64" alt="leaf_a: an oval leaf with a light vein and three small dark spots, on a pale background" />
+      <figcaption><code>leaf_a</code></figcaption>
+    </figure>
+    <figure>
+      <img src="/images/leaf-b.png" width="64" height="64" alt="leaf_b: an oval leaf with seven larger dark spots, on a pale background" />
+      <figcaption><code>leaf_b</code></figcaption>
+    </figure>
+  </div>
+  <figcaption>The two leaves, enlarged. Each is 64 × 64 pixels.</figcaption>
+</figure>
+
+Each image is a NumPy array of shape `(64, 64)` and dtype `uint8`: unsigned 8-bit integers, which can only hold whole numbers from 0 to 255. The images were drawn so that the three parts never overlap in brightness:
+
+| Part | Brightness |
+| --- | --- |
+| Background | above 200 |
+| Healthy leaf, including the lighter vein | from 80 to 200 |
+| Disease spots | below 80 |
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell. It loads both images and defines `show()`, which draws one or more images side by side. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Explore.** Print the shape, dtype, smallest value, largest value and mean brightness of `leaf_a`.
+     <Revisit>[Shape and dtype](/lessons/numpy-arrays#shape-and-dtype), [Summarising an array](/lessons/array-maths-and-axes#summarising-an-array)</Revisit>
+  2. **Look at the numbers.** Print the centre pixel, then the whole of row 32. Find where the background ends and the leaf begins, just from the numbers.
+     <Revisit>[Indexing and slicing](/lessons/indexing-and-filtering-arrays#indexing-and-slicing)</Revisit>
+  3. **Crop and flip.** Using slicing only, crop the middle 32 × 32 pixels, flip the leaf left to right, and flip it upside down. Show all three.
+     <Revisit>[Indexing and slicing](/lessons/indexing-and-filtering-arrays#indexing-and-slicing)</Revisit>
+  4. **Brighten, carefully.** See what happens when you add 60 to `uint8` pixels, then make a brighter copy that doesn't wrap round, using `.astype`, `np.clip` and `.astype` again.
+     <Revisit>[Shape and dtype](/lessons/numpy-arrays#shape-and-dtype), [`np.clip`](https://numpy.org/doc/stable/reference/generated/numpy.clip.html)</Revisit>
+  5. **Masks.** Make masks for the background, the whole leaf and the spots. Print how many pixels each contains, and show them.
+     <Revisit>[Filtering with masks](/lessons/indexing-and-filtering-arrays#filtering-with-masks)</Revisit>
+  6. **A disease score.** Write `disease_percent(img)`, which returns the percentage of the leaf's area covered by spots. Use it on both leaves. Which is more diseased, and by how much?
+     <Revisit>[Functions](/lessons/lists-dicts-functions#functions), [Filtering with masks](/lessons/indexing-and-filtering-arrays#filtering-with-masks)</Revisit>
+  7. **Explain it.** In a text cell, give both scores, then explain why fixed brightness thresholds would fail on real photos taken in a field.
+
+  #### Extra credit
+
+  - Colour the spots red in an RGB version of the leaf, using `np.stack`.
+  - Find the leaf's bounding box: the first and last rows and columns that contain any leaf.
+  - Shrink a leaf to 32 × 32 by keeping every second pixel in each direction.
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 2: how do I see where the leaf starts?">
+  Print `leaf_a[32]` and read along it. Background values are all above 200. Look for the first value that drops well below that. To find its position with code instead, make a mask of row 32 and look up `np.argmax` on a boolean array: it gives the position of the first `True`.
+</Hint>
+
+<Hint title="Requirement 3: how do I flip with a slice?">
+  A slice can have a third number, the step: `a[start:stop:step]`. A step of `-1` walks backwards. Leave out start and stop to mean "everything". You need it on the columns to flip left to right, and on the rows to flip upside down.
+</Hint>
+
+<Hint title="Requirement 4: my brighter image looks wrong">
+  If the background has turned dark, the values wrapped past 255. Convert to a type that can hold bigger numbers **before** adding: `leaf_a.astype(int)`. After `np.clip(..., 0, 255)`, convert back with `.astype(np.uint8)` so `show` draws it correctly.
+</Hint>
+
+<Hint title="Requirement 5: how do I get &quot;everything that isn't background&quot;?">
+  `~` flips a boolean mask: every `True` becomes `False` and the reverse. Alternatively, write the opposite condition directly.
+</Hint>
+
+<Hint title="Requirement 6: the percentage looks far too small">
+  Check what you're dividing by. The score is spots as a share of the **leaf**, not of the whole image. Most of the image is background, so dividing by 64 × 64 = 4,096 pixels makes every leaf look healthier than it is.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Requirement 1 shows shape `(64, 64)`, dtype `uint8`, values from **31 to 245**, and a mean of about **200**.
+- The centre pixel, `leaf_a[32, 32]`, is **151**: it's on the lighter vein.
+- Your brightened leaf has a white background and a lighter leaf, not a dark background.
+- For `leaf_a`, the masks contain **2,953** background pixels, **1,143** leaf pixels and **43** spot pixels.
+- The disease scores are **3.8%** for `leaf_a` and **20.6%** for `leaf_b`, to 1 decimal place.
+- You've posted your notebook in the chapter group and looked at one other person's.
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.africa/competitions). Search past challenges for "crop disease" or "leaf" to see real versions of this problem, and the photos they use.
+- The [scikit-image](https://scikit-image.org/docs/stable/user_guide/numpy_images.html) guide to images as NumPy arrays, including colour images with a third dimension.

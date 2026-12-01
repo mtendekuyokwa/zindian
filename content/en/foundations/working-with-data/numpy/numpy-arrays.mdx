@@ -1,0 +1,126 @@
+import { Assignment, Note } from "~/components/lesson";
+import { ListVsArray } from "~/components/viz/NumpyArrays";
+
+## Introduction
+
+Machine learning is arithmetic on a lot of numbers. A small Zindi dataset might have 50,000 rows and 30 columns: one and a half million values. A photo is hundreds of thousands of pixel values. Python lists, looping one value at a time, are far too slow for that. **NumPy** is the library that fixes it. It stores numbers in **arrays** and does arithmetic on the whole array at once, in fast compiled code.
+
+You'll use NumPy directly for images and models, but it matters even when you don't see it: pandas, scikit-learn and PyTorch are all built on NumPy-style arrays. Every idea in this section comes back later.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What an array is, and how it differs from a list.
+- How to create arrays, from lists and from scratch.
+- What an array's `shape` and `dtype` tell you.
+- How to do arithmetic on every value at once, without a loop.
+- Why that's so much faster.
+
+## Your first array
+
+NumPy comes installed in Colab. By convention, everyone imports it as `np`:
+
+```python
+import numpy as np
+
+prices = np.array([450, 480, 520, 610, 590])
+print(prices)         # [450 480 520 610 590]
+print(type(prices))   # <class 'numpy.ndarray'>
+```
+
+An array looks like a list without the commas, and you can index, slice and loop over it in the same way. The difference is what happens when you do arithmetic. Try the same operator on both:
+
+<ListVsArray />
+
+Doing an operation to every value at once, with no loop, is called **vectorisation**. It's the main idea of this whole section: if you find yourself writing a `for` loop over an array, there's usually a NumPy way that's shorter and much faster.
+
+## Shape and dtype
+
+Every array knows two important things about itself:
+
+```python
+prices = np.array([450, 480, 520, 610, 590])
+print(prices.shape)   # (5,)     5 values in one dimension
+print(prices.size)    # 5        how many values in total
+print(prices.dtype)   # int64    the type of every value
+```
+
+**Shape** is the size in each direction. `(5,)` is a row of five values. A table with 4 rows and 6 columns has shape `(4, 6)`, and you'll work with those in the next lesson. When code fails with an error about shapes, printing `.shape` is always the first thing to do.
+
+**Dtype** is the type of the values. Unlike a list, **every value in an array has the same type**:
+
+```python
+print(np.array([1, 2, 3]).dtype)       # int64: whole numbers
+print(np.array([1, 2, 3.5]).dtype)     # float64: one decimal makes them all floats
+print(np.array([1, 2, "3"]).dtype)     # <U21: one string makes them ALL strings
+```
+
+That last one catches people out. A single text value, often a stray `"N/A"` in a file, turns a whole array of numbers into text, and arithmetic stops working. Convert with `.astype()`:
+
+```python
+mixed = np.array([1, 2, "3"])
+fixed = mixed.astype(int)
+print(fixed.sum())   # 6
+```
+
+## Making arrays from scratch
+
+You often need an array before you have the data, or a regular sequence of numbers:
+
+```python
+np.arange(1, 13)        # [ 1  2  3 ... 12]   like range(), but an array
+np.zeros(5)             # [0. 0. 0. 0. 0.]    a place to fill in later
+np.ones(3)              # [1. 1. 1.]
+np.linspace(0, 1, 5)    # [0.   0.25 0.5  0.75 1.  ]  5 evenly spaced values
+```
+
+`np.arange` leaves out its stop value, just like `range`. `np.linspace` includes both ends, and you choose how many values you want rather than the step between them.
+
+## Arithmetic on whole arrays
+
+Every arithmetic and comparison operator works value by value:
+
+```python
+prices = np.array([450, 480, 520, 610, 590])
+
+print(prices * 1.1)         # a 10% rise:  [495. 528. 572. 671. 649.]
+print(prices / 1750)        # in dollars, if 1 dollar were 1,750 kwacha
+print(prices > 500)         # [False False  True  True  True]
+print(np.diff(prices))      # change from each value to the next: [ 30  40  90 -20]
+```
+
+Two arrays of the same shape combine value by value too, so `a + b` adds the first values together, then the second values, and so on.
+
+How much faster is it? In the practice notebook you'll add up a million numbers both ways. On Colab, NumPy is typically a few hundred times faster than a Python loop. On a real dataset, that's the difference between a second and several minutes.
+
+<Note title="Printing arrays">
+  <code>print(prices)</code> shows <code>[450 480 520]</code>. If you leave an array as the last line of a Colab cell instead, Colab shows <code>array([450, 480, 520])</code>. Same array, two ways of displaying it.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read NumPy's own guide, [NumPy: the absolute basics for beginners](https://numpy.org/doc/stable/user/absolute_beginners.html), from the start up to and including [basic array operations](https://numpy.org/doc/stable/user/absolute_beginners.html#basic-array-operations). Skip the parts on adding and removing elements and on adding new axes.
+  2. Read [Understanding Data Types in Python](https://jakevdp.github.io/PythonDataScienceHandbook/02.01-understanding-data-types.html), from Jake VanderPlas's free *Python Data Science Handbook*. It explains why arrays are faster than lists. The first half, about how Python stores integers, is optional.
+  3. Work through W3Schools' NumPy pages on [creating arrays](https://www.w3schools.com/python/numpy/numpy_creating_arrays.asp), [data types](https://www.w3schools.com/python/numpy/numpy_data_types.asp) and [shape](https://www.w3schools.com/python/numpy/numpy_array_shape.asp), trying the examples.
+  4. Complete the [practice notebook](#notebook) for this lesson. Most exercises have a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does `[1, 2, 3] * 2` give, and what does `np.array([1, 2, 3]) * 2` give?](#your-first-array)
+- [What is vectorisation, and why does it matter?](#your-first-array)
+- [What does an array's shape `(4, 6)` mean?](#shape-and-dtype)
+- [Why might an array of prices have the dtype `<U21`, and how would you fix it?](#shape-and-dtype)
+- [What's the difference between `np.arange(0, 1, 0.25)` and `np.linspace(0, 1, 5)`?](#making-arrays-from-scratch)
+- [What does `np.array([450, 480, 520]) > 500` give you?](#arithmetic-on-whole-arrays)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Stanford CS231n's [Python and NumPy tutorial](https://cs231n.github.io/python-numpy-tutorial/), a fast-paced refresher written for a deep learning course.
+- The NumPy project's [learning page](https://numpy.org/learn/), which lists tutorials, books and videos at every level.

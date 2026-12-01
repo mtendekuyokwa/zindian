@@ -1,0 +1,123 @@
+import { Assignment, Note } from "~/components/lesson";
+import { GridSelector } from "~/components/viz/NumpyGrid";
+
+## Introduction
+
+Real data comes as tables: rows of observations, columns of measurements. In NumPy a table is a **2D array**, and most of the work is picking out the part you need: one market, one month, every price above a threshold. This lesson covers the two ways to do that: **indexing** by position, and **filtering** with true/false **masks**. Masks especially are everywhere in data science. In pandas, in the next section, almost every filter you write will be a mask.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to make a 2D array, and what its shape means.
+- How to pick out rows, columns, single values and blocks.
+- How to build a mask from a condition, and use it to filter.
+- How to combine conditions with `&` and `|`.
+- Why changing a slice can change the original array, and how to avoid it.
+
+## Arrays with rows and columns
+
+Pass a list of lists to `np.array` and you get a 2D array. Each inner list becomes a row:
+
+```python
+import numpy as np
+
+markets = ["Lilongwe", "Blantyre", "Mzuzu", "Zomba"]
+prices = np.array([
+    [955, 1025, 920, 780, 650, 620],   # Lilongwe, January to June
+    [1010, 1080, 975, 830, 690, 655],  # Blantyre
+    [870, 945, 860, 720, 600, 575],    # Mzuzu
+    [925, 1000, 905, 760, 640, 610],   # Zomba
+])
+print(prices.shape)   # (4, 6): 4 rows, 6 columns
+```
+
+The shape always lists rows first, then columns. Notice that the array itself holds only numbers. The market names live in a separate list, in the same order as the rows. Keeping labels and numbers in step like this by hand gets fiddly, and it's one of the problems pandas solves.
+
+## Indexing and slicing
+
+You index a 2D array with two positions inside one pair of brackets, `[row, column]`, each counting from 0. A colon on its own means "everything along this direction". Click each expression to see what it picks out:
+
+<GridSelector />
+
+The pattern to remember is `prices[rows, columns]`, where each part can be a single index, a slice like `1:3`, or `:` for all of them. Leave the columns part out entirely and you get whole rows: `prices[1]` is the same as `prices[1, :]`.
+
+<Note title="np.int64(945)?">
+  If a single value is the last line of a Colab cell, you'll see something like <code>np.int64(945)</code>. That's NumPy's own integer type. It works exactly like a normal number; <code>print</code> shows it as plain <code>945</code>.
+</Note>
+
+## Filtering with masks
+
+A comparison on an array gives a **mask**: an array of the same shape, holding `True` or `False` for each value. Put a mask inside the brackets and you keep only the values where it's `True`:
+
+```python
+expensive = prices > 1000       # a (4, 6) array of True/False
+print(prices[expensive])        # [1025 1010 1080]
+print(prices[prices < 650])     # [620 600 575 640 610]
+```
+
+Because `True` counts as 1 and `False` as 0, masks also answer "how many?" and "what share?":
+
+```python
+print((prices > 900).sum())      # 10 prices above 900
+print((prices[0] > 900).mean())  # 0.5: half of Lilongwe's months
+```
+
+To combine conditions, use `&` for "and", `|` for "or" and `~` for "not", and **put brackets around each condition**:
+
+```python
+middle = (prices >= 700) & (prices <= 900)
+print(middle.sum())   # 6
+```
+
+<Note title="Not and/or" variant="critical">
+  Python's <code>and</code> and <code>or</code> don't work on arrays: they raise a <code>ValueError</code> saying "the truth value of an array is ambiguous". Use <code>&</code> and <code>|</code>. And without the brackets, Python works out <code>700 &amp; prices</code> first, which isn't what you meant.
+</Note>
+
+## Slices share memory
+
+One NumPy behaviour surprises everyone once. A slice of an array is not a copy. It's a **view** onto the same numbers, so changing it changes the original:
+
+```python
+row = prices[0]      # a view of Lilongwe's row
+row[0] = 0
+print(prices[0, 0])  # 0: the original changed too!
+```
+
+NumPy does this on purpose: copying millions of values every time you take a slice would be slow. When you want a separate copy that you can change safely, ask for one:
+
+```python
+row = prices[0].copy()
+row[0] = 0
+print(prices[0, 0])  # 955: untouched
+```
+
+Filtering with a mask, like `prices[prices > 900]`, always makes a copy, so this only bites with slices and plain indexes.
+
+## Assignment
+
+<Assignment>
+  1. Read [The Basics of NumPy Arrays](https://jakevdp.github.io/PythonDataScienceHandbook/02.02-the-basics-of-numpy-arrays.html) in the *Python Data Science Handbook*, up to and including "Subarrays as no-copy views" and "Creating copies of arrays". Skip "Reshaping" and "Concatenation and splitting" for now.
+  2. Read [Comparisons, Masks, and Boolean Logic](https://jakevdp.github.io/PythonDataScienceHandbook/02.06-boolean-arrays-and-masks.html) in the same book. Its example uses a year of rainfall data, which suits this course nicely.
+  3. Try W3Schools' NumPy pages on [indexing](https://www.w3schools.com/python/numpy/numpy_array_indexing.asp), [slicing](https://www.w3schools.com/python/numpy/numpy_array_slicing.asp) and [filtering](https://www.w3schools.com/python/numpy/numpy_array_filter.asp).
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [In an array with shape `(4, 6)`, which number is the rows and which the columns?](#arrays-with-rows-and-columns)
+- [How would you get every market's March price from `prices`?](#indexing-and-slicing)
+- [What's the difference between `prices[1]` and `prices[:, 1]`?](#indexing-and-slicing)
+- [What does `prices > 900` give you, and what does `prices[prices > 900]` give you?](#filtering-with-masks)
+- [How do you count how many values meet a condition?](#filtering-with-masks)
+- [Why does `(prices > 700) and (prices < 900)` fail, and what should you write instead?](#filtering-with-masks)
+- [After `row = prices[0]`, why does `row[0] = 0` change `prices`?](#slices-share-memory)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- NumPy's own guide to [indexing on arrays](https://numpy.org/doc/stable/user/basics.indexing.html), which covers every kind of indexing in depth.
+- [Fancy Indexing](https://jakevdp.github.io/PythonDataScienceHandbook/02.07-fancy-indexing.html) in the *Python Data Science Handbook*: indexing with lists of positions.
