@@ -10,9 +10,9 @@ import { prices as maizeGrid } from "./numpyData";
 
 /* ---------------------------------------------------------------- helpers */
 
-const H = 280;
-const M = { top: 16, right: 16, bottom: 42, left: 68 };
-const IH = H - M.top - M.bottom;
+export const H = 280;
+export const M = { top: 16, right: 16, bottom: 42, left: 68 };
+export const IH = H - M.top - M.bottom;
 
 // Each chart is laid out at the width it's shown at, so its text stays
 // readable on a phone instead of shrinking with the drawing.
@@ -22,9 +22,9 @@ const dimsFor = (w: number): Dims => {
   return { W, IW: W - M.left - M.right };
 };
 const DimsContext = createContext<Dims>(dimsFor(460));
-const useDims = () => useContext(DimsContext);
+export const useDims = () => useContext(DimsContext);
 
-function useChartBox() {
+export function useChartBox() {
   const ref = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState(() => dimsFor(460));
   useEffect(() => {
@@ -40,7 +40,7 @@ function useChartBox() {
   return [ref, dims] as const;
 }
 
-function ChartBox({ box, children }: { box: ReturnType<typeof useChartBox>; children: ReactNode }) {
+export function ChartBox({ box, children }: { box: ReturnType<typeof useChartBox>; children: ReactNode }) {
   return (
     <div className="chart-box" ref={box[0]}>
       <DimsContext.Provider value={box[1]}>{children}</DimsContext.Provider>
@@ -51,10 +51,10 @@ function ChartBox({ box, children }: { box: ReturnType<typeof useChartBox>; chil
 /** District names shortened to fit the space each bar has. */
 const shortName = (name: string, band: number) => (band < 44 ? name.slice(0, 3) : name.slice(0, 4) + ".");
 
-const lin = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
+export const lin = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
   r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
 
-function niceTicks(lo: number, hi: number, count = 5) {
+export function niceTicks(lo: number, hi: number, count = 5) {
   const span = hi - lo;
   const raw = span / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
@@ -104,7 +104,7 @@ function correlation(xs: number[], ys: number[]) {
 }
 
 /** Axes, gridlines and labels around a plot area. Children draw the data. */
-function Frame({
+export function Frame({
   x,
   y,
   xTicks,

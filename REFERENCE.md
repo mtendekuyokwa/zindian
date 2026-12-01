@@ -74,6 +74,15 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   https://mml-book.github.io/ (additional resource only: formal)
 - Google Machine Learning Crash Course, linear regression:
   https://developers.google.com/machine-learning/crash-course/linear-regression
+  (and its Loss, Gradient descent and Hyperparameters pages, assigned in Gradient descent)
+- 3Blue1Brown, Essence of calculus and the neural network lessons (text versions):
+  https://www.3blue1brown.com/topics/calculus,
+  https://www.3blue1brown.com/lessons/gradient-descent,
+  https://www.3blue1brown.com/lessons/backpropagation-calculus
+- Additional resources for optimisation: Sebastian Ruder's overview of gradient descent
+  algorithms (https://www.ruder.io/optimizing-gradient-descent/), Distill's "Why Momentum
+  Really Works" (https://distill.pub/2017/momentum/), Karpathy's micrograd
+  (https://github.com/karpathy/micrograd)
 - World Bank LSMS (real household and farm surveys, including Malawi): https://www.worldbank.org/en/programs/lsms
 
 ## Zindi

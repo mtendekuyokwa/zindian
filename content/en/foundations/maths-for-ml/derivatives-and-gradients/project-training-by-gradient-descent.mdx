@@ -1,0 +1,80 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+In the last project, `np.linalg.lstsq` found the best weights for the yield model in one call. That shortcut only exists for linear models. For everything else, including every neural network, models are trained with the loop you met in the last lesson: work out the loss, work out the gradient, take a step, repeat.
+
+In this project you'll write that loop yourself, train the yield model with it, and check that it arrives at exactly the same answer as `lstsq`. When it does, you'll have built, from scratch, the training method used for almost every model in the rest of the course.
+
+<Note title="This data is made up" variant="critical">
+  It's the same made-up farm survey as the earlier projects. The districts are real; the farms, rainfall and harvests are not.
+</Note>
+
+## The plan
+
+- **Features:** `rain_mm`, `fertiliser` and `hybrid`, **standardised** so that one learning rate suits all three.
+- **Model:** `Xs @ w + b`, starting with every weight and the bias at 0.
+- **Loss:** the mean squared error.
+- **Gradients:** `2 * Xs.T @ errors / n` for the weights and `2 * errors.mean()` for the bias, where `errors = predictions - y`.
+- **Training:** 500 steps with a learning rate of 0.1.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which loads `X` and `y`. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Standardise.** Store each column's mean and standard deviation in `means` and `stds`, and the standardised features in `Xs`. Check every column now has mean 0 and standard deviation 1.
+     <Revisit>[Standardising data](/lessons/array-maths-and-axes#standardising-data)</Revisit>
+  2. **Loss and gradients.** Write `mse(w, b)` and `gradients(w, b)`. Check one of your gradients against a numerical estimate.
+     <Revisit>[Many weights](/lessons/gradient-descent#many-weights), [Check with a tiny step](/lessons/gradients-and-the-chain-rule#the-chain-rule-in-a-neuron)</Revisit>
+  3. **The training loop.** Train for 500 steps with a learning rate of 0.1, recording the loss before each step. Plot the loss history and print the starting, first-step and final loss.
+     <Revisit>[Downhill, one step at a time](/lessons/gradient-descent#downhill-one-step-at-a-time)</Revisit>
+  4. **Check against lstsq.** Fit the same standardised features with `np.linalg.lstsq`. Compare the weights, the bias and the loss.
+     <Revisit>[Project: Predicting yields by hand](/lessons/project-predicting-yields-by-hand)</Revisit>
+  5. **Learning rates.** Train again with learning rates of 0.001 and 1.0, and plot all three loss histories on one chart with a log scale.
+     <Revisit>[The learning rate](/lessons/gradient-descent#the-learning-rate)</Revisit>
+  6. **Explain it.** In a text cell, describe how the loss changed, how your weights compare with `lstsq`, what the learning rate did, and why standardising mattered.
+
+  #### Extra credit
+
+  - Turn your weights back into the original units and compare them with the last project's weights. The notebook gives the formula.
+  - Use a random mini-batch of 32 farms for each step instead of all of them. How does the loss history change?
+  - Train on the raw, unstandardised features. What's the largest learning rate that doesn't blow up, and how many steps does it need?
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: how do I standardise every column at once?">
+  <code>X.mean(axis=0)</code> and <code>X.std(axis=0)</code> give one value per column, and broadcasting does the rest: <code>(X - means) / stds</code>.
+</Hint>
+
+<Hint title="Requirement 2: how do I check a gradient numerically?">
+  Pick any weights, say <code>w = np.array([100.0, 200.0, 50.0])</code> and <code>b = 1000.0</code>. Work out <code>mse</code>, then again with only the first weight increased by a tiny <code>h</code>. The change divided by <code>h</code> should be very close to the first value of your weight gradient.
+</Hint>
+
+<Hint title="Requirement 3: my loss goes up, or becomes nan">
+  Check the sign: the step is <code>w = w - rate * gradient</code>, with a minus. Check that you used <code>Xs</code>, not <code>X</code>. And check that the errors are <code>predictions - y</code>, not the other way round; the other way round flips the gradient's sign.
+</Hint>
+
+<Hint title="Requirement 4: lstsq's first number doesn't match any weight">
+  With a column of ones added at the front, <code>lstsq</code>'s first number is the bias and the rest are the weights, in the same order as the columns.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Your numerical check agrees with your gradient to several decimal places.
+- The loss starts at about **4,259,228**, falls to about **2,768,309** after one step, and ends at about **223,469.4**.
+- Your trained weights are about **214.29**, **494.04** and **246.64**, with a bias of about **1,897.11**, the same as `lstsq` on the standardised features, with the same loss.
+- With a learning rate of 0.001, the loss is still about **745,907** after 500 steps; with 1.0, it explodes.
+- Your explanation says why standardising the features mattered.
+- You've posted your notebook in the chapter group and looked at one other person's.
+
+## Additional resources
+
+- [Why Momentum Really Works](https://distill.pub/2017/momentum/), an interactive article on one of the most useful improvements to gradient descent.
+- Chapter 10 of *Neural Networks from Scratch* covers optimizers like momentum and Adam. The neural networks course in this site follows it.

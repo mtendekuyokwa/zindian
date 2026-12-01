@@ -3275,3 +3275,108 @@ samp,
     width: 76px;
   }
 }
+
+/* ---------- Derivatives and gradients ---------- */
+.calc-tangent {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+.calc-secant {
+  stroke: var(--series-2);
+  stroke-width: 2;
+}
+.calc-pt {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.calc-pt2 {
+  fill: var(--series-2);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.chart-key.line.calc-key-secant { border-color: var(--series-2); }
+.chart-key.line.calc-key-tangent { border-top-style: dashed; border-color: var(--ink); }
+.calc-out {
+  margin-top: 10px !important;
+  white-space: pre-wrap !important;
+}
+.calc-best {
+  stroke: var(--ink-3);
+  stroke-dasharray: 4 4;
+}
+.gd-jump {
+  stroke: var(--series-2);
+  stroke-width: 1.5;
+}
+.gd-past {
+  fill: var(--series-2);
+  fill-opacity: 0.55;
+}
+.gd-now {
+  fill: var(--series-2);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.gd-status {
+  margin-top: 10px;
+  font-size: 15px;
+}
+
+/* Chain rule */
+.chain-nodes {
+  list-style: none;
+  padding: 0 !important;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+}
+.viz .chain-nodes li + li {
+  margin-top: 0;
+}
+.chain-node {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface);
+  transition: opacity 0.2s;
+}
+.chain-node.is-hidden {
+  opacity: 0.45;
+}
+.chain-node.is-focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.chain-label {
+  font: 500 13px var(--font-mono);
+  color: var(--ink-2);
+}
+.chain-value {
+  font: 600 20px var(--font-mono);
+  color: var(--ink);
+}
+.chain-grad {
+  font: 13px var(--font-mono);
+  color: var(--ink-3);
+}
+.chain-grad.is-on {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  align-self: flex-start;
+  font-weight: 600;
+}
+.chain-formula {
+  margin-top: 12px;
+  font: 14px var(--font-mono);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chain-node { transition: none; }
+}

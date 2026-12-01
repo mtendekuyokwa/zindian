@@ -1,0 +1,110 @@
+import { Assignment, Note } from "~/components/lesson";
+import { ChainRuleGraph } from "~/components/viz/Calculus";
+
+## Introduction
+
+The last lesson handled one input and one output. A real model's error depends on many weights at once, three in your yield model and millions in a big neural network, and it's built from functions inside functions: a weighted sum inside a subtraction inside a square. This lesson adds the two ideas that handle both: **partial derivatives and the gradient**, for many inputs, and the **chain rule**, for functions inside functions.
+
+These are the last two pieces of maths needed to train a neural network. Chapter 8 of *Neural Networks from Scratch* covers the same ground, and the book's next chapter turns them into **backpropagation**, the method every neural network library uses.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a partial derivative is: the slope when only one input changes.
+- What the gradient is, and why stepping against it goes downhill.
+- How the chain rule finds the derivative of a function inside a function.
+- How the chain rule, used backwards through a neuron, gives the gradient of its error.
+
+## Partial derivatives
+
+Take a function with two inputs, `f(x, y) = x ** 2 + 3 * y`. To ask how `f` changes, you have to say which input is changing. A **partial derivative** changes one input and keeps all the others fixed:
+
+- With `y` fixed, `3 * y` is just a constant, so the partial derivative with respect to `x` is `2 * x`.
+- With `x` fixed, `x ** 2` is a constant, so the partial derivative with respect to `y` is `3`.
+
+They're written `∂f/∂x` and `∂f/∂y`, with a curly ∂ to show that the other inputs are held still. You already know the idea from reading a model's weights: "with everything else the same, a farm with fertiliser is predicted 600 kg/ha more".
+
+Two results come up constantly in neural networks, so they're worth knowing by heart:
+
+| Function | ∂/∂x | ∂/∂y |
+| --- | --- | --- |
+| `x + y` | `1` | `1` |
+| `x * y` | `y` | `x` |
+
+For a sum, each input changes the output one for one. For a product, each input's effect is scaled by the other input. So for a neuron's `w * x`, the partial derivative with respect to the weight `w` is the input `x`.
+
+## The gradient
+
+Put all of a function's partial derivatives in a vector and you have its **gradient**, written `∇f` and pronounced "grad f". For `f(x, y) = x ** 2 + 3 * y` at the point `(1, 2)`:
+
+```python
+grad = np.array([2 * 1, 3])   # [∂f/∂x, ∂f/∂y] at (1, 2): array([2, 3])
+```
+
+The gradient points in the direction in which `f` goes **up** fastest. So a small step in the **opposite** direction makes `f` go down:
+
+```python
+point = np.array([1, 2])
+f(*point)                    # 7
+f(*(point - 0.1 * grad))     # 5.74: lower
+```
+
+That's true for any number of inputs. For a model, the inputs are its weights, the function is its error, and stepping against the gradient adjusts every weight at once in the direction that reduces the error. That's the next lesson.
+
+## The chain rule
+
+Many functions are one function inside another. `h(x) = (2 * x + 1) ** 2` works out `u = 2 * x + 1` first, then squares it. The **chain rule** says how to find its derivative:
+
+> the derivative of the outside function, at the inside value, times the derivative of the inside function
+
+Here, the outside is `u ** 2`, with derivative `2 * u`, and the inside is `2 * x + 1`, with derivative `2`. So:
+
+```python
+def d_h(x):
+    u = 2 * x + 1
+    return 2 * u * 2   # outside's derivative, times inside's derivative
+
+d_h(1)   # 12
+```
+
+One way to remember it: if `u` changes twice as fast as `x`, and `h` changes six times as fast as `u`, then `h` changes 2 × 6 = 12 times as fast as `x`. The rates multiply. A chain can be as long as you like: multiply the derivatives of every link.
+
+## The chain rule in a neuron
+
+Here is one neuron and its error, broken into small steps: multiply the input by the weight, add the bias, subtract the right answer, square. First step forward to compute the loss. Then step backward, using the chain rule at each link to find how the loss depends on every number before it:
+
+<ChainRuleGraph />
+
+Going backwards like this, reusing each derivative for the next link, is called **backpropagation**. It finds the gradient for every weight in a network in one backward pass, however many layers it has. You'll build it yourself, following *Neural Networks from Scratch*, in the neural networks course.
+
+<Note title="Check with a tiny step" variant="tip">
+  Whenever you work out a derivative by hand, check it against the numerical derivative from the last lesson: nudge one input by a tiny amount and see whether the output changes by about the amount your derivative predicts. This is called <strong>gradient checking</strong>, and it catches most mistakes.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read the sections "Sum rule", "Product rule" and "Chain rule" of 3Blue1Brown's [Visualizing the chain rule and product rule](https://www.3blue1brown.com/lessons/chain-rule-and-product-rule).
+  2. Read the sections "Beyond Slope: Using The Gradient" and "Another Way to Think About The Gradient" in 3Blue1Brown's [Gradient descent, how neural networks learn](https://www.3blue1brown.com/lessons/gradient-descent). You'll read the rest of it in the next lesson.
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does a partial derivative keep fixed?](#partial-derivatives)
+- [What is the partial derivative of `w * x` with respect to `w`?](#partial-derivatives)
+- [What is the gradient, and which way does it point?](#the-gradient)
+- [Why does a small step against the gradient make a function smaller?](#the-gradient)
+- [What is the derivative of `(3 * x - 1) ** 2`?](#the-chain-rule)
+- [What does backpropagation do, and why does it go backwards?](#the-chain-rule-in-a-neuron)
+- [How can you check a derivative you worked out by hand?](#the-chain-rule-in-a-neuron)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- 3Blue1Brown's [Backpropagation calculus](https://www.3blue1brown.com/lessons/backpropagation-calculus), which works through the chain rule for a whole network. It makes most sense after the neural networks course has started.
+- Andrej Karpathy's [micrograd](https://github.com/karpathy/micrograd), a tiny library of about 150 lines that does backpropagation automatically. Read its code once you've built a network yourself.

@@ -1,0 +1,116 @@
+import { Assignment, Note } from "~/components/lesson";
+import { DescentPlayground } from "~/components/viz/Calculus";
+
+## Introduction
+
+You now have every piece needed for a model to improve itself. Measure how wrong it is with one number, the **loss**. Find which way each weight should move with the **gradient**. Move every weight a small step that way. Repeat. That loop is **gradient descent**, and it trains almost everything in modern machine learning, from the linear model you built by hand to the largest neural networks.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a loss function is, and why mean squared error is a common choice.
+- How gradient descent uses the gradient to step downhill, one step at a time.
+- What the learning rate does, and what happens when it's too small or too big.
+- How the same loop works for a model with many weights.
+
+## The loss
+
+To improve a model, a computer needs one number that says how wrong it is, a number to make smaller. That's the **loss**, also called the cost or the error. You've already used one, the mean absolute error. For training, the most common choice for predicting numbers is the **mean squared error** (MSE): square each prediction's error, then take the mean.
+
+Here's a small made-up dataset, and a model with a single weight, `prediction = w * x`:
+
+```python
+x = np.array([1.0, 2.0, 3.0, 4.0])
+y = np.array([2.1, 3.9, 6.2, 7.8])
+
+def loss(w):
+    return ((w * x - y) ** 2).mean()
+
+loss(0)   # 29.725: predicting 0 for everything is bad
+loss(2)   # 0.025000000000000043: much better
+```
+
+Squaring makes every error positive, punishes big errors much more than small ones, and gives a smooth curve with an easy derivative. Plot the loss for every possible `w` and you get a U-shaped valley. Training means finding the bottom of it.
+
+## Downhill, one step at a time
+
+The derivative of the loss says which way is uphill. By the chain rule, for this model it's the mean of `2 * (w * x - y) * x`. Gradient descent starts anywhere and repeatedly takes a small step the other way:
+
+```python
+def gradient(w):
+    return (2 * (w * x - y) * x).mean()
+
+w = 0.0
+learning_rate = 0.05
+for step in range(50):
+    w = w - learning_rate * gradient(w)
+
+print(w)   # 1.99
+```
+
+At `w = 0` the gradient is -29.85: steeply downhill to the right, so `w` increases. As `w` nears the bottom the slope flattens, the gradient shrinks, and so do the steps, without anyone telling them to. After 50 steps, `w` is 1.99, the best possible weight for this data. Try it, step by step, with different learning rates:
+
+<DescentPlayground />
+
+## The learning rate
+
+The **learning rate** decides how big each step is. It's a **hyperparameter**: a setting you choose, rather than something the model learns. With this data, after 50 steps from `w = 0`:
+
+| Learning rate | What happens | `w` after 50 steps |
+| --- | --- | --- |
+| 0.005 | Too small: safe, but slow | 1.9496 |
+| 0.05 | About right | 1.99 |
+| 0.12 | Too big: jumps past the bottom each time, zigzagging in | 1.98997 |
+| 0.14 | Far too big: each jump lands higher, and it blows up | -231.6 |
+
+There's no single right value. It depends on the data and the model, and choosing it is part of the job. If your loss goes up instead of down, or turns into `nan` or `inf`, the learning rate is the first thing to make smaller.
+
+## Many weights
+
+Nothing changes when a model has many weights, except that the derivative becomes a gradient: one partial derivative per weight. For a linear model `X @ w + b` with mean squared error, the chain rule gives:
+
+```python
+errors = X @ w + b - y
+gradient_w = 2 * X.T @ errors / len(y)   # one value per weight
+gradient_b = 2 * errors.mean()
+w = w - learning_rate * gradient_w
+b = b - learning_rate * gradient_b
+```
+
+Two practical points come with it:
+
+- **Standardise the features.** If one feature is in hundreds and another is 0 or 1, their gradients are on very different scales, and no single learning rate suits both: small enough for one is far too slow for the other. Standardising puts them on an equal footing.
+- **Use batches for big datasets.** Working out the gradient over a million rows for every step is slow. **Mini-batch** gradient descent uses a random few dozen rows per step instead. Each step is a bit noisier, but there are far more of them. One pass through all the data is called an **epoch**.
+
+<Note title="Valleys with more than one bottom">
+  A linear model's loss is a single bowl, so gradient descent always reaches the bottom. A neural network's loss has many dips and flat stretches, and gradient descent finds a good place rather than the best one. In practice, that turns out to work remarkably well.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read the first part of 3Blue1Brown's [Gradient descent, how neural networks learn](https://www.3blue1brown.com/lessons/gradient-descent), from the start up to and including "Minimizing the Cost Function". It describes the same loop for a neural network that reads handwritten digits.
+  2. Read three short pages from Google's Machine Learning Crash Course: [Loss](https://developers.google.com/machine-learning/crash-course/linear-regression/loss), [Gradient descent](https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent) and [Hyperparameters](https://developers.google.com/machine-learning/crash-course/linear-regression/hyperparameters), which covers learning rates and batch sizes.
+  3. Complete the [practice notebook](#notebook) for this lesson. Most exercises have a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is a loss function for?](#the-loss)
+- [Why square the errors in the mean squared error?](#the-loss)
+- [What does one step of gradient descent do to a weight?](#downhill-one-step-at-a-time)
+- [Why do the steps get smaller near the bottom, even with the same learning rate?](#downhill-one-step-at-a-time)
+- [What happens if the learning rate is too small? Too big?](#the-learning-rate)
+- [What is a hyperparameter?](#the-learning-rate)
+- [Why should features be standardised before gradient descent?](#many-weights)
+- [What are a mini-batch and an epoch?](#many-weights)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Sebastian Ruder's [An overview of gradient descent optimization algorithms](https://www.ruder.io/optimizing-gradient-descent/), on the improved versions of gradient descent, like Adam, that neural networks use. Come back to it during the neural networks course.
+- [Why Momentum Really Works](https://distill.pub/2017/momentum/), an interactive article with sliders for the learning rate and more.

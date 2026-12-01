@@ -371,7 +371,40 @@ export const curriculum: LearningPath[] = [
             slug: "derivatives-and-gradients",
             title: "Derivatives and Gradients",
             description: "How a model knows which way to adjust itself.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "slopes-and-derivatives",
+                title: "Slopes and derivatives",
+                description:
+                  "Measure how much an output changes when an input changes, with a tiny step and with a few simple rules.",
+                type: "lesson",
+                notebook: "slopes-and-derivatives.ipynb",
+              },
+              {
+                slug: "gradients-and-the-chain-rule",
+                title: "Gradients and the chain rule",
+                description:
+                  "Handle many inputs with partial derivatives, and functions inside functions with the chain rule.",
+                type: "lesson",
+                notebook: "gradients-and-the-chain-rule.ipynb",
+              },
+              {
+                slug: "gradient-descent",
+                title: "Gradient descent",
+                description:
+                  "Turn a loss and its gradient into a model that improves itself, one small step at a time.",
+                type: "lesson",
+                notebook: "gradient-descent.ipynb",
+              },
+              {
+                slug: "project-training-by-gradient-descent",
+                title: "Project: Training a model by gradient descent",
+                description:
+                  "Write the training loop yourself, and check that it finds the same weights as last project's lstsq.",
+                type: "project",
+                notebook: "training-by-gradient-descent.ipynb",
+              },
+            ],
           },
           {
             slug: "probability-and-statistics",

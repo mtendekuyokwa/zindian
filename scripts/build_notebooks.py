@@ -22,6 +22,7 @@ import nb_numpy
 import nb_pandas
 import nb_visualising
 import nb_vectors
+import nb_gradients
 
 
 # ---------------------------------------------------------------- practice data
@@ -429,6 +430,7 @@ def main():
     nb_pandas.build()
     nb_visualising.build()
     nb_vectors.build()
+    nb_gradients.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / "malawi-market-prices-practice.csv"
