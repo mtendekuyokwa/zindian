@@ -175,8 +175,10 @@ calls. The helpers (`md`, `code`, `write`, `write_data`) are in
   In November 2026 that was Python 3.13, NumPy 2.4.6, pandas 2.2.3,
   matplotlib 3.10.0, seaborn 0.13.2 and scikit-learn 1.6.1. scikit-learn
   results can't be worked out in plain Python, so record them in the
-  section module (see `EXPECTED` in `nb_first_models.py`) and have the
-  notebook tests confirm them. The
+  section module (see `EXPECTED` in `nb_first_models.py`), or compute them
+  with `scripts/sklearn_results.py`, which writes `scripts/sklearn_results.json`
+  for the builder to read, and have the notebook tests confirm them. The
+  builder itself must keep running without scikit-learn. The
   pandas website documents pandas 3, which prints some things differently
   (text columns show as `str`, not `object`), so copy outputs from a real
   run, not from the docs.

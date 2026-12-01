@@ -1,0 +1,134 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { ThresholdMatrix } from "~/components/viz/Evaluation";
+
+## Introduction
+
+Accuracy is the obvious way to score a classifier, and you've already seen its weakness: when one class is rare, a model can be very accurate and completely useless. Real problems are usually like that. Diseased fields, fraudulent payments and failing machines are all rarer than their healthy counterparts, and they're the ones you care about.
+
+So classification has a family of metrics, each answering a slightly different question. Every Zindi classification competition names one of them, and knowing what it rewards changes how you build your model.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to read a confusion matrix.
+- What precision, recall and F1 measure, and how the threshold trades them off.
+- What ROC AUC and log loss measure, and why they use probabilities instead of yes-or-no answers.
+- How to think about which metric fits a problem.
+
+## The confusion matrix
+
+Every yes-or-no prediction is one of four kinds:
+
+- **true positive**: predicted diseased, really diseased;
+- **false positive**: predicted diseased, really healthy (a false alarm);
+- **false negative**: predicted healthy, really diseased (a miss);
+- **true negative**: predicted healthy, really healthy.
+
+The **confusion matrix** counts each kind. For the logistic regression from the last two lessons, on 300 validation fields:
+
+```python
+from sklearn.metrics import confusion_matrix
+
+confusion_matrix(y_val, pred)
+```
+
+```text
+array([[183,  24],
+       [ 31,  62]])
+```
+
+Rows are the truth and columns the prediction, with healthy (0) first. So there are 183 true negatives, 24 false positives, 31 false negatives and 62 true positives. Accuracy is the diagonal, (183 + 62) / 300 = 81.7%, but the matrix shows what accuracy hides: the model missed 31 of the 93 diseased fields.
+
+Drag the threshold and watch all four numbers change:
+
+<ThresholdMatrix />
+
+## Precision, recall and F1
+
+Two questions about the diseased class sum up most of the matrix:
+
+- **Precision**: of the fields the model **flagged** as diseased, how many really were? 62 / (62 + 24) = **72.1%**.
+- **Recall**: of the fields that **really were** diseased, how many did the model flag? 62 / (62 + 31) = **66.7%**.
+
+They pull against each other. Lower the threshold and the model flags more fields: it catches more of the diseased ones (higher recall), but more of its flags are false alarms (lower precision). The **F1 score** combines them into one number, their harmonic mean, which is only high when both are:
+
+```text
+F1 = 2 × precision × recall / (precision + recall) = 0.693
+```
+
+```python
+from sklearn.metrics import precision_score, recall_score, f1_score
+
+precision_score(y_val, pred), recall_score(y_val, pred), f1_score(y_val, pred)
+# about 0.721, 0.667 and 0.693
+```
+
+Because F1 depends on the threshold, so does your score in a competition that uses it. On this validation set, the threshold with the best F1 is **0.25**, not 0.5, at F1 = 0.730. Choosing the threshold is part of building the model, and it should be chosen by cross-validation, never by the test set.
+
+## Metrics that use probabilities
+
+Two very common metrics skip the threshold entirely and score the probabilities themselves.
+
+**ROC AUC** asks: if you pick one diseased field and one healthy field at random, how often does the model give the diseased one the higher probability? 1.0 is perfect ranking and 0.5 is no better than a coin. Here it's **0.898**. It only cares about the order of the probabilities, not their size.
+
+**Log loss**, also called cross-entropy, asks how much probability the model gave to what actually happened, punishing confident mistakes hardest. Lower is better. Here it's **0.367**. Now take exactly the same yes-or-no predictions, but state them with total confidence, 0.999 or 0.001:
+
+```python
+from sklearn.metrics import roc_auc_score, log_loss
+
+roc_auc_score(y_val, probs)                                 # about 0.898
+log_loss(y_val, probs)                                      # about 0.367
+log_loss(y_val, np.where(pred == 1, 0.999, 0.001))          # about 1.267
+```
+
+The log loss more than triples. Every one of the 55 wrong answers is now a confident mistake, and each costs a lot. In a log loss competition, honest, well-calibrated probabilities beat bold ones, so you submit `predict_proba`, never `predict`.
+
+## Which metric?
+
+The metric should match what a mistake costs:
+
+| If... | Look at | Because |
+| --- | --- | --- |
+| a miss is expensive, like disease spreading | recall | it counts how many real cases you catch |
+| a false alarm is expensive, like a costly treatment | precision | it counts how many of your flags are right |
+| both matter, and the positive class is rare | F1 | it's only high when both are |
+| you need a ranking, like which fields to inspect first | ROC AUC | it scores the order of the probabilities |
+| the probabilities themselves will be used | log loss | it rewards honest, calibrated probabilities |
+| the classes are balanced and mistakes cost the same | accuracy | it's simple, and fine in this case |
+
+In a competition, the metric is chosen for you: it's on the competition's Evaluation page, and it's the first thing to read. For regression you already know the usual ones: MAE, RMSE and R².
+
+<Note title="Precision and recall for which class?" variant="tip">
+  scikit-learn's <code>precision_score</code>, <code>recall_score</code> and <code>f1_score</code> score class 1 by default. Make sure 1 is the class you care about, here "diseased". If it isn't, pass <code>pos_label</code>.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest on the confusion matrix, then on ROC and AUC:
+     <Watch href="https://www.youtube.com/watch?v=Kdsp6soqA7o" title="Machine Learning Fundamentals: The Confusion Matrix" by="StatQuest with Josh Starmer" length="7 min" />
+     <Watch href="https://www.youtube.com/watch?v=4jRBRDbJemM" title="ROC and AUC, Clearly Explained!" by="StatQuest with Josh Starmer" length="16 min" />
+  2. Read Google's Machine Learning Crash Course pages on [thresholds and the confusion matrix](https://developers.google.com/machine-learning/crash-course/classification/thresholding), [accuracy, recall and precision](https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall) and [ROC and AUC](https://developers.google.com/machine-learning/crash-course/classification/roc-and-auc).
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What are the four boxes of a confusion matrix?](#the-confusion-matrix)
+- [What do precision and recall each measure?](#precision-recall-and-f1)
+- [What happens to precision and recall when you lower the threshold?](#precision-recall-and-f1)
+- [Why should the threshold be chosen by cross-validation?](#precision-recall-and-f1)
+- [What does a ROC AUC of 0.5 mean?](#metrics-that-use-probabilities)
+- [Why does log loss punish overconfident predictions so heavily?](#metrics-that-use-probabilities)
+- [A competition is scored on log loss. Should you submit `predict` or `predict_proba`?](#metrics-that-use-probabilities)
+- [Which metric would you choose if missing a diseased field were very costly?](#which-metric)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's user guide on [metrics and scoring](https://scikit-learn.org/1.6/modules/model_evaluation.html), which lists every metric it offers.
+- StatQuest on [sensitivity and specificity](https://www.youtube.com/watch?v=vP06aMoz4v8), two more names you'll meet for recall and its partner.

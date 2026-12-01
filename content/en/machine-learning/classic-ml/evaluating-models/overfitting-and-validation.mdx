@@ -1,0 +1,92 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { OverfitCurve } from "~/components/viz/Evaluation";
+
+## Introduction
+
+The goal of a model isn't to describe the data you trained it on. You already have the answers for that data. The goal is to do well on data it has **never seen**: next season's fields, or a competition's test set. A model that does brilliantly on its training data and badly on new data has **overfitted**: it has learned the noise in its particular examples, not the pattern underneath.
+
+Spotting overfitting, and avoiding it, is the most important skill in practical machine learning, and in Zindi competitions it's the difference between a good leaderboard position and a disappointing one. This section is about measuring models honestly.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What overfitting and underfitting are, and how to see them.
+- How k-nearest neighbours works, and how its one setting moves it from one to the other.
+- Why you need a validation set, separate from both the training data and the final test.
+- What a hyperparameter is.
+
+## A model that memorises
+
+**k-nearest neighbours** (kNN) is the simplest model there is, and you met its idea in the vectors lesson: to predict a new field, find the `k` training fields closest to it, and let them vote. It doesn't really learn anything; it keeps all the training data and looks things up.
+
+With `k = 1`, each prediction just copies the single nearest training field. Fit it to 900 grey leaf spot fields and test it on the same 900, and it scores **99.9%**. (Not quite 100%: a few fields have identical features but different results, and kNN can't tell them apart.) Test it on 300 fields it hasn't seen, and it scores **75.3%**, barely better than always guessing "healthy" at 69%.
+
+```python
+from sklearn.neighbors import KNeighborsClassifier
+
+knn = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=1))
+knn.fit(X_train, y_train)
+knn.score(X_train, y_train)   # about 0.999
+knn.score(X_val, y_val)       # about 0.753
+```
+
+That gap between the two scores is overfitting. The `StandardScaler` puts every feature on the same scale first, because kNN measures distances, and you saw in the vectors lesson what happens to distances when one feature is in much bigger units than the rest.
+
+## Too complex, too simple
+
+`k` controls how complicated the model is. A small `k` follows every wiggle of the training data; a large `k` averages over so many fields that it smooths everything away. Choose a `k` and compare the two curves:
+
+<OverfitCurve />
+
+The picture has three regions, and you'll see the same shape for almost every kind of model:
+
+- **Overfitting**, on the left: training accuracy is high, validation accuracy is lower. The model has memorised details that don't carry over.
+- **Underfitting**, on the right: both are low. The model is too simple to capture the pattern, and with `k = 601` it does no better than always guessing "healthy".
+- **A good fit**, in between: validation accuracy peaks, here at about 83% with `k` around 9 to 15, and training accuracy isn't far above it.
+
+Notice that validation accuracy wobbles. With 300 validation fields, one field is worth a third of a percentage point, so small differences between settings can be chance. The next lesson deals with that.
+
+## Hyperparameters and the validation set
+
+`k` is a **hyperparameter**: a setting you choose before training, rather than something the model learns from the data, like a weight. Most models have several. Choosing them means trying values and keeping the best, and "best" has to be measured on data the model didn't train on.
+
+But if you try 14 values of `k` and keep whichever does best on the validation set, that score is a little flattering: you picked the luckiest one. So careful work uses three sets of data:
+
+- the **training set**, to fit the model;
+- the **validation set**, to compare models and choose hyperparameters;
+- the **test set**, touched once, at the very end, for an honest final score.
+
+In a Zindi competition, the competition's test set plays the last part. Everything you do to choose a model has to happen inside the training data.
+
+<Note title="Training scores aren't evidence" variant="critical">
+  A high score on the training data tells you almost nothing about how a model will do on new data. Always report scores on data the model didn't see. If a notebook only shows a training score, be suspicious.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Do the "Model Validation" and "Underfitting and Overfitting" lessons of Kaggle's [Intro to Machine Learning](https://www.kaggle.com/learn/intro-to-machine-learning). They show the same curve, using a decision tree's size (its maximum number of leaves) instead of `k`.
+  2. Read Google's Machine Learning Crash Course pages on [dividing a dataset](https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets) and [overfitting](https://developers.google.com/machine-learning/crash-course/overfitting/overfitting).
+  3. Watch StatQuest on the idea behind the curve:
+     <Watch href="https://www.youtube.com/watch?v=EuBBz3bI-aA" title="Machine Learning Fundamentals: Bias and Variance" by="StatQuest with Josh Starmer" length="7 min" />
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [How does k-nearest neighbours make a prediction?](#a-model-that-memorises)
+- [Why does kNN with `k = 1` score almost perfectly on its training data?](#a-model-that-memorises)
+- [What do overfitting and underfitting look like on a chart of training and validation scores?](#too-complex-too-simple)
+- [Why might a small difference in validation accuracy between two settings mean nothing?](#too-complex-too-simple)
+- [What is a hyperparameter? Give an example.](#hyperparameters-and-the-validation-set)
+- [Why use a separate validation set and test set?](#hyperparameters-and-the-validation-set)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's user guide on [nearest neighbours](https://scikit-learn.org/1.6/modules/neighbors.html).
+- Google's Machine Learning Crash Course module on [datasets, generalisation and overfitting](https://developers.google.com/machine-learning/crash-course/overfitting), all of it.

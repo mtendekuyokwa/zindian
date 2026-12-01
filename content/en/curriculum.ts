@@ -504,7 +504,40 @@ export const curriculum: LearningPath[] = [
             slug: "evaluating-models",
             title: "Evaluating Models",
             description: "Train/test splits, cross-validation, metrics and overfitting.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "overfitting-and-validation",
+                title: "Overfitting and validation",
+                description:
+                  "Why a model can be perfect on its training data and poor on new data, and how a validation set catches it.",
+                type: "lesson",
+                notebook: "overfitting-and-validation.ipynb",
+              },
+              {
+                slug: "cross-validation",
+                title: "Cross-validation",
+                description:
+                  "Get a steadier score by testing on every part of the data in turn, and choose settings without fooling yourself.",
+                type: "lesson",
+                notebook: "cross-validation.ipynb",
+              },
+              {
+                slug: "classification-metrics",
+                title: "Classification metrics",
+                description:
+                  "Confusion matrices, precision, recall, F1, ROC AUC and log loss, and how the threshold trades them off.",
+                type: "lesson",
+                notebook: "classification-metrics.ipynb",
+              },
+              {
+                slug: "project-public-and-private-leaderboards",
+                title: "Project: Public and private leaderboards",
+                description:
+                  "Choose a threshold by cross-validation or by the public leaderboard, then see which holds up on the private one.",
+                type: "project",
+                notebook: "public-and-private-leaderboards.ipynb",
+              },
+            ],
           },
           {
             slug: "trees-and-ensembles",

@@ -1,0 +1,74 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+Every Zindi competition has two leaderboards. While it runs, you see a **public** leaderboard, scored on part of the test set. When it ends, the final ranking comes from a **private** leaderboard, scored on the rest, which nobody has seen. Many competitions end with a "shake-up": some teams fall dozens of places, and others climb.
+
+The teams that fall usually made the same mistake: they tuned their model to the public leaderboard. Each submission is a small peek at the public test rows, and after enough peeks, the model fits those rows rather than the problem. This project lets you make that mistake safely, and see it happen.
+
+<Note title="This data is made up" variant="critical">
+  It's the same made-up grey leaf spot survey as the earlier lessons. Grey leaf spot is real; these fields are not.
+</Note>
+
+## The competition
+
+The files are the same as in Your First Models, with two changes:
+
+- The metric is **F1** for the diseased class.
+- The notebook has two scoring functions. `public_score` uses 30% of the test rows, and you may call it as often as you like. `private_score` uses the other 70%. Call it **only in the last requirement**, as if the competition had just ended.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Features and a baseline.** Prepare the features with a function, and score a baseline that predicts disease for every field on the public leaderboard.
+     <Revisit>[Precision, recall and F1](/lessons/classification-metrics#precision-recall-and-f1)</Revisit>
+  2. **Cross-validated probabilities.** Use `cross_val_predict(..., cv=5, method="predict_proba")` to get an honest probability of disease for every training field.
+     <Revisit>[Taking turns](/lessons/cross-validation#taking-turns)</Revisit>
+  3. **Choose a threshold by cross-validation.** Work out the F1 of those probabilities for thresholds from 0.2 to 0.7, plot it, and choose.
+     <Revisit>[Precision, recall and F1](/lessons/classification-metrics#precision-recall-and-f1)</Revisit>
+  4. **Compare two kinds of model.** Do the same for k-nearest neighbours with a few values of `k`. Which does cross-validation prefer?
+     <Revisit>[Choosing hyperparameters fairly](/lessons/cross-validation#choosing-hyperparameters-fairly)</Revisit>
+  5. **The public leaderboard.** Fit your chosen model on all the training data, make a submission for every threshold, and score each on the public leaderboard. Which would you pick if you trusted it?
+     <Revisit>[Hyperparameters and the validation set](/lessons/overfitting-and-validation#hyperparameters-and-the-validation-set)</Revisit>
+  6. **The end of the competition.** Now score the same submissions on the private leaderboard. Which held up better: the public leaderboard's favourite, or cross-validation's choice? Explain why in a text cell, and what you'd do in a real competition.
+     <Revisit>[Uncertainty in model scores](/lessons/samples-and-uncertainty#uncertainty-in-model-scores)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: why predict disease for every field?">
+  F1 for the diseased class is 0 if you never predict disease, because recall is 0. Predicting disease everywhere gets perfect recall and poor precision: a weak score, but a real one to beat.
+</Hint>
+
+<Hint title="Requirement 2: what does cross_val_predict give me?">
+  One prediction per training row, each made by a model trained on the other folds. With <code>method="predict_proba"</code> you get two columns; the second is the probability of disease. You can then try thresholds on them without refitting anything.
+</Hint>
+
+<Hint title="Requirement 3: how do I make the thresholds?">
+  <code>np.round(np.arange(0.2, 0.701, 0.05), 2)</code> gives 0.2, 0.25 and so on up to 0.7. The rounding stops tiny floating-point errors from creeping into the values.
+</Hint>
+
+<Hint title="Requirement 5: so many files">
+  Give each submission a file name that includes its threshold, such as <code>{'f"sub_{t}.csv"'}</code>, and keep the public scores in a dictionary keyed by threshold. You'll need both in requirement 6.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Your baseline of predicting disease everywhere scores about **0.43** on the public leaderboard.
+- Cross-validation picks a threshold of about **0.3** for logistic regression, with an F1 of about **0.70**.
+- On the public leaderboard, the highest-scoring threshold is about **0.6**.
+- On the private leaderboard, cross-validation's threshold scores about **0.715**, while the public leaderboard's favourite drops to about **0.644**.
+- Your explanation says why the public leaderboard misled, and what you'd trust instead.
+- You've posted your findings in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- Zindi's [competitions page](https://zindi.world/competitions). Open a finished competition's leaderboard and look for teams whose public and private ranks are very different.
+- scikit-learn's user guide on [cross-validation](https://scikit-learn.org/1.6/modules/cross_validation.html), including `cross_val_predict`.

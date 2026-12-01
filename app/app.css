@@ -3548,3 +3548,159 @@ samp,
 .mw-files > * {
   min-width: 0;
 }
+
+/* ---------- Evaluating models ---------- */
+.ev-k {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.kf-rows {
+  display: grid;
+  gap: 6px;
+}
+.kf-row {
+  display: grid;
+  grid-template-columns: 5.5em 1fr 3.6em;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  transition: opacity 0.2s;
+}
+.kf-row.is-later {
+  opacity: 0.4;
+}
+.kf-label {
+  color: var(--ink-2);
+}
+.kf-row.is-on .kf-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+.kf-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.kf-part {
+  background: var(--sunken);
+  border-radius: 4px;
+  padding: 4px 0;
+  text-align: center;
+  font: 11px var(--font-mono);
+  color: var(--ink-3);
+  overflow: hidden;
+}
+.kf-part.is-val {
+  background: var(--series-1);
+  color: #fff;
+  font-weight: 600;
+}
+.kf-score {
+  font: 600 14px var(--font-mono);
+  text-align: right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kf-row { transition: none; }
+}
+.tm-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+  max-width: 320px;
+}
+.tm-slider output {
+  font: 600 14px var(--font-mono);
+  color: var(--ink);
+}
+.tm-slider input {
+  accent-color: var(--ink);
+}
+.tm-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-top: 14px;
+  align-items: center;
+}
+.viz .tm-matrix {
+  border-collapse: separate;
+  border-spacing: 4px;
+  margin: 0;
+  width: auto;
+  font-size: 13px;
+}
+.viz .tm-matrix th,
+.viz .tm-matrix td {
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  font-weight: 400;
+  color: var(--ink-2);
+  text-align: center;
+}
+.viz .tm-matrix tbody th {
+  text-align: right;
+}
+.viz .tm-matrix td.tm-ok,
+.viz .tm-matrix td.tm-bad {
+  min-width: 7.5em;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+}
+.viz .tm-matrix td.tm-ok {
+  background: var(--accent-soft);
+}
+.viz .tm-matrix td.tm-bad {
+  background: var(--alert-soft);
+}
+.tm-matrix strong {
+  display: block;
+  font: 600 22px var(--font-mono);
+  color: var(--ink);
+}
+.tm-matrix span {
+  font-size: 12px;
+}
+.tm-scores {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 8px 24px;
+  margin: 0;
+}
+.tm-scores dt {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.tm-scores dd {
+  margin: 0;
+  font: 600 18px var(--font-mono);
+  color: var(--ink);
+}
+.kf-key {
+  margin: 0 0 10px;
+}
+.kf-swatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+}
+.kf-swatch.is-val {
+  background: var(--series-1);
+  border-color: var(--series-1);
+}
+@media (max-width: 560px) {
+  /* The fold blocks are too narrow for words on a phone: the colour key explains them. */
+  .kf-part {
+    font-size: 0;
+    min-height: 18px;
+  }
+  .kf-row {
+    grid-template-columns: 4.8em 1fr 3.4em;
+    gap: 6px;
+  }
+}

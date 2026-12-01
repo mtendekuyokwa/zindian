@@ -1,0 +1,108 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { KFoldViz } from "~/components/viz/Evaluation";
+
+## Introduction
+
+A single validation split has two problems. It wastes data: a quarter of your examples never get used for training. And it's noisy: the score depends on which rows happened to land in the validation set, as you saw in the Samples and Uncertainty lesson. **Cross-validation** fixes both, by taking turns. It's the standard way to evaluate models in competitions, and the main defence against fooling yourself.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How k-fold cross-validation works, and how to run it with `cross_val_score`.
+- How to read the spread of the fold scores.
+- How to choose hyperparameters with cross-validation, by hand and with `GridSearchCV`.
+- What data leakage is, and why pipelines help avoid one kind of it.
+
+## Taking turns
+
+**k-fold cross-validation** splits the data into `k` equal parts, called **folds**, usually 5. Then it trains the model 5 times. Each time, one fold is held back for validation and the model trains on the other four. Every row is used for validation exactly once, and for training four times. Step through it:
+
+<KFoldViz />
+
+In scikit-learn it's one line. `cross_val_score` does the splitting, fitting and scoring for you, and returns one score per fold:
+
+```python
+from sklearn.model_selection import cross_val_score
+
+model = make_pipeline(StandardScaler(), LogisticRegression())
+scores = cross_val_score(model, X, y, cv=5)
+scores.mean(), scores.std()   # about 0.807 and 0.024
+scores
+```
+
+```text
+array([0.8125    , 0.775     , 0.79166667, 0.80833333, 0.84583333])
+```
+
+Report both numbers: "80.7%, give or take 2.4". The spread is a warning label. When two models' cross-validated scores differ by much less than that, the difference may not be real. For classification, scikit-learn keeps the share of each class roughly the same in every fold (**stratified** folds), so no fold ends up with too few diseased fields.
+
+## Choosing hyperparameters fairly
+
+Cross-validation gives a steadier answer to "which `k` is best?" than one validation split. Score each candidate with `cross_val_score`, and keep the best mean:
+
+```python
+for k in [1, 3, 5, 9, 15, 25, 41, 65, 101, 151]:
+    knn = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=k))
+    print(k, cross_val_score(knn, X, y, cv=5).mean())
+```
+
+On the grey leaf spot data, the single split in the last lesson preferred `k` of 9 or 15. Five-fold cross-validation prefers `k = 101`, at 80.5%, though everything from 25 to 151 is within a percentage point. The single split was swayed by which 300 fields it happened to hold back. That's exactly the kind of mistake cross-validation protects you from.
+
+`GridSearchCV` runs the same loop for you, and then refits the best setting on all the data:
+
+```python
+from sklearn.model_selection import GridSearchCV
+
+grid = GridSearchCV(
+    make_pipeline(StandardScaler(), KNeighborsClassifier()),
+    {"kneighborsclassifier__n_neighbors": [1, 3, 5, 9, 15, 25, 41, 65, 101, 151]},
+    cv=5,
+)
+grid.fit(X, y)
+grid.best_params_, grid.best_score_   # {'kneighborsclassifier__n_neighbors': 101}, about 0.805
+```
+
+The odd parameter name is the step's name in the pipeline, two underscores, then the setting.
+
+## Data leakage
+
+**Data leakage** is when information that wouldn't be available at prediction time sneaks into training. Cross-validation can't catch it: the scores look wonderful, and the model fails in real use.
+
+The practice notebook has an example. Suppose the survey also recorded whether each field was **sprayed with fungicide**. It sounds like a useful feature, but the spraying happened **after** the inspection, mostly because disease was found. Add it, and cross-validated accuracy jumps from 81% to **94%**. The model has learned to read the answer off the spraying record. For a new field, before inspection, that column doesn't exist yet, so the 94% is fiction.
+
+Ask of every feature: **would I know this at the moment I need the prediction?** In competitions, watch for IDs, dates or other columns that happen to encode the answer.
+
+A quieter kind of leak comes from preparing data before splitting it. If you standardise using the mean of **all** the rows, the validation rows have influenced the training. Putting the preparation steps inside a **pipeline**, as every example here does, means `cross_val_score` refits them on the training folds only, every time.
+
+<Note title="Cross-validation in competitions" variant="tip">
+  Strong Zindi competitors trust their cross-validation score more than the public leaderboard, which is scored on a small part of the test data. If the two disagree, it's usually the leaderboard that's misleading. You'll see why in this section's project.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest on cross-validation:
+     <Watch href="https://www.youtube.com/watch?v=fSytzGwwBVw" title="Machine Learning Fundamentals: Cross Validation" by="StatQuest with Josh Starmer" length="6 min" />
+  2. Read the first parts of scikit-learn's user guide on [cross-validation](https://scikit-learn.org/1.6/modules/cross_validation.html), up to and including "Computing cross-validated metrics", and its section on [data leakage](https://scikit-learn.org/1.6/common_pitfalls.html#data-leakage).
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [How does 5-fold cross-validation use each row?](#taking-turns)
+- [Why report the standard deviation of the fold scores as well as the mean?](#taking-turns)
+- [What are stratified folds for?](#taking-turns)
+- [Why might a single validation split choose a different hyperparameter from cross-validation?](#choosing-hyperparameters-fairly)
+- [What does `GridSearchCV` do?](#choosing-hyperparameters-fairly)
+- [What is data leakage? Give an example.](#data-leakage)
+- [How does a pipeline prevent one kind of leakage?](#data-leakage)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The rest of scikit-learn's [cross-validation](https://scikit-learn.org/1.6/modules/cross_validation.html) guide, on other ways of splitting, including splits by group and by time.
+- scikit-learn's page of [common pitfalls](https://scikit-learn.org/1.6/common_pitfalls.html), including inconsistent preprocessing.

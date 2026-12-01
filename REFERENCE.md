@@ -95,7 +95,14 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
 - *Python Data Science Handbook* chapter 5: 05.01 and the "Simple Linear Regression"
   part of 05.06 are assigned. 05.02 uses `sklearn.cross_validation` and `GMM`, both
   removed from scikit-learn, so it is not assigned.
-- StatQuest: linear regression and logistic regression videos
+- StatQuest: linear regression, logistic regression, bias and variance, cross-validation,
+  the confusion matrix, ROC and AUC, and sensitivity and specificity videos
+- scikit-learn 1.6 user guide: cross-validation, metrics and scoring, common pitfalls
+  (data leakage), nearest neighbours (assigned in Evaluating Models)
+- Google Machine Learning Crash Course: dividing datasets, overfitting, thresholds and the
+  confusion matrix, accuracy/precision/recall, ROC and AUC
+- *Python Data Science Handbook* 05.03 (model validation) is **not** assigned: it imports
+  `sklearn.cross_validation`, `sklearn.grid_search` and `sklearn.learning_curve`, all removed.
 - Additional resources for optimisation: Sebastian Ruder's overview of gradient descent
   algorithms (https://www.ruder.io/optimizing-gradient-descent/), Distill's "Why Momentum
   Really Works" (https://distill.pub/2017/momentum/), Karpathy's micrograd
