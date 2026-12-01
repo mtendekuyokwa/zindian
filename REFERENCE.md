@@ -79,6 +79,13 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   https://www.3blue1brown.com/topics/calculus,
   https://www.3blue1brown.com/lessons/gradient-descent,
   https://www.3blue1brown.com/lessons/backpropagation-calculus
+- *Think Stats*, 3rd edition, Allen Downey (free online, Python, every chapter runs in Colab):
+  https://allendowney.github.io/ThinkStats/ (chapters 5, 8 and 9 assigned in Probability and Statistics)
+- *Seeing Theory*, Brown University's interactive visual introduction to probability and
+  statistics: https://seeing-theory.brown.edu/
+- *OpenIntro Statistics* (free textbook): https://www.openintro.org/book/os/
+- StatQuest with Josh Starmer (YouTube): the normal distribution, mean/variance/sd,
+  bootstrapping and p-values videos
 - Additional resources for optimisation: Sebastian Ruder's overview of gradient descent
   algorithms (https://www.ruder.io/optimizing-gradient-descent/), Distill's "Why Momentum
   Really Works" (https://distill.pub/2017/momentum/), Karpathy's micrograd

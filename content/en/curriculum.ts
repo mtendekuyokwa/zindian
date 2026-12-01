@@ -410,7 +410,40 @@ export const curriculum: LearningPath[] = [
             slug: "probability-and-statistics",
             title: "Probability and Statistics",
             description: "Averages, spread, uncertainty and why your model is never 100% sure.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "probability-basics",
+                title: "Probability basics",
+                description:
+                  "What a probability means, how to simulate one, and how to count conditional probabilities from data.",
+                type: "lesson",
+                notebook: "probability-basics.ipynb",
+              },
+              {
+                slug: "distributions-and-the-normal-curve",
+                title: "Distributions and the normal curve",
+                description:
+                  "Standard deviation, z-scores and the normal curve, and how to check whether data really follows it.",
+                type: "lesson",
+                notebook: "distributions-and-the-normal-curve.ipynb",
+              },
+              {
+                slug: "samples-and-uncertainty",
+                title: "Samples and uncertainty",
+                description:
+                  "Why every average from a sample is a little wrong, by how much, and what that means for leaderboards.",
+                type: "lesson",
+                notebook: "samples-and-uncertainty.ipynb",
+              },
+              {
+                slug: "project-is-the-difference-real",
+                title: "Project: Is the difference real?",
+                description:
+                  "Use the bootstrap and a permutation test to decide which differences in the farm survey are real and which are chance.",
+                type: "project",
+                notebook: "is-the-difference-real.ipynb",
+              },
+            ],
           },
         ],
       },

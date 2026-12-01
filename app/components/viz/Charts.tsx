@@ -157,7 +157,7 @@ export function Frame({
 }
 
 /** A bar with rounded top corners, anchored square to the baseline. */
-function Bar({ x, w, y0, y1, className, title }: { x: number; w: number; y0: number; y1: number; className: string; title: string }) {
+export function Bar({ x, w, y0, y1, className, title }: { x: number; w: number; y0: number; y1: number; className: string; title: string }) {
   const top = Math.min(y0, y1);
   const h = Math.abs(y1 - y0);
   const r = Math.min(4, w / 2, h);

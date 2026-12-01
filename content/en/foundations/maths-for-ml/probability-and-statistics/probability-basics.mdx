@@ -1,0 +1,107 @@
+import { Assignment, Note } from "~/components/lesson";
+import { LongRunFrequency } from "~/components/viz/Statistics";
+
+## Introduction
+
+A model is never certain. A crop disease classifier doesn't say "this leaf is diseased"; it says "there's an 80% chance this leaf is diseased". A weather model says "a 60% chance of rain tomorrow". Many Zindi competitions ask you to submit probabilities rather than yes-or-no answers, and score how good those probabilities are.
+
+So you need to know what a probability means, how to get one from data, and how probabilities change when you know something extra. That's this lesson. The next two use the same ideas to measure how much to trust an average, and a model's score.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a probability means, and how to simulate one with NumPy.
+- How to work out a probability from a dataset by counting.
+- What a conditional probability is, and how to calculate one with a filter.
+- What it means for two things to be independent.
+- Where probabilities show up in machine learning.
+
+## What a probability is
+
+A probability is a number from 0 to 1: 0 means it never happens, 1 means it always does, and 0.5 means half the time. One useful way to think of it is as a **long-run frequency**: if you could repeat the situation many times, the probability is the share of times it would happen. A fair coin's 0.5 chance of heads doesn't tell you what the next flip will be. It tells you what happens over thousands of flips:
+
+<LongRunFrequency />
+
+NumPy can simulate that. `rng.random(n)` gives `n` random numbers between 0 and 1, and a number below 0.5 happens with probability 0.5, so it works as a coin:
+
+```python
+rng = np.random.default_rng(42)          # a seed, so the results can be repeated
+(rng.random(10) < 0.5).mean()            # 0.4: 4 heads in 10 flips
+(rng.random(100_000) < 0.5).mean()       # 0.49741: very close to 0.5
+```
+
+Simulating like this is one of the most useful tools you'll have. When a probability question is hard to work out on paper, you can often just run it many times and count.
+
+<Note title="Seeds">
+  A random generator made with the same <strong>seed</strong> gives the same "random" numbers every time, so your results can be checked and repeated. Leave the seed out and every run is different. In competitions, people set seeds so their results can be reproduced.
+</Note>
+
+## Probabilities from data
+
+With data, you don't need to imagine repeating anything: count. The probability of something is the number of times it happened divided by the number of chances it had. In the rainfall log, 434 days have a recorded value, and the probability that a day had 1.0 mm or more of rain is:
+
+```python
+known = rain.dropna(subset=["rainfall_mm"])
+(known["rainfall_mm"] >= 1.0).mean()   # 0.518
+```
+
+The mean of a `True`/`False` column is the share of `True`s, which is why `.mean()` turns a condition into a probability. Notice that the missing days were left out: they're not chances for rain or no rain, just gaps.
+
+## Conditional probability
+
+Often you want a probability **given** something you already know. "What's the chance a farm used fertiliser, given that it planted hybrid seed?" is written P(fertiliser | hybrid), with the bar read as "given". To calculate it, **filter to the rows where the given part is true, then count**:
+
+```python
+farms["fertiliser"].mean()                           # 0.489: all farms
+farms.loc[farms["hybrid"], "fertiliser"].mean()      # 0.665: hybrid farms only
+farms.loc[~farms["hybrid"], "fertiliser"].mean()     # 0.31: local seed only
+```
+
+Knowing the seed changes the answer a lot: two thirds of hybrid farms used fertiliser, against under a third of local ones. That's the link between the two that kept appearing in earlier projects. Conditional probabilities also make the effect of fertiliser plain: a farm with fertiliser had a 0.748 chance of yielding over 2,000 kg/ha, and a farm without had 0.093.
+
+<Note title="The order matters" variant="critical">
+  P(A | B) and P(B | A) are different questions. The chance that a farm with a high yield used fertiliser is not the same as the chance that a farm with fertiliser got a high yield. Mixing them up is one of the commonest mistakes in reading statistics.
+</Note>
+
+## Independence
+
+Two things are **independent** if knowing one doesn't change the probability of the other: P(A | B) is the same as P(A). Coin flips are independent: after three heads, the next flip is still 0.5. For independent events, the probability that both happen is the two probabilities multiplied: two heads in a row is 0.5 × 0.5 = 0.25.
+
+Fertiliser and seed type are clearly **not** independent: 0.665 against 0.489. What about rain? In Lilongwe, a day had a 0.536 chance of being rainy, and a 0.561 chance if the day before was rainy. Those are close, and with only 41 rainy days to go on, the difference could easily be chance. But remember that this rainfall is made up, and each day was generated on its own. In real weather, rainy days come in spells, and that difference would be bigger. Which things are independent is a question about the world, and the data is how you check.
+
+## Probabilities in machine learning
+
+You'll meet probabilities everywhere in the rest of the course:
+
+- **Classifiers** output a probability for each possible answer. To get a yes-or-no answer, you choose a **threshold**, often 0.5, and that choice is a trade-off you'll study when evaluating models.
+- **Neural networks** turn their raw outputs into probabilities with a function called softmax, which you'll build following *Neural Networks from Scratch*.
+- **Loss functions** for classifiers, like log loss, reward confident correct answers and punish confident wrong ones much more than unsure ones.
+- **Random splits, shuffles and initial weights** are all random, which is why seeds matter for getting the same result twice.
+
+## Assignment
+
+<Assignment>
+  1. Work through the "Chance Events" section of *Seeing Theory*'s [Basic Probability](https://seeing-theory.brown.edu/basic-probability/index.html) chapter, an interactive visual introduction from Brown University. Flip its coins and roll its dice.
+  2. Then the "Conditional Probability" section of its [Compound Probability](https://seeing-theory.brown.edu/compound-probability/index.html) chapter.
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does it mean that a fair coin has a 0.5 probability of heads?](#what-a-probability-is)
+- [What does a seed do?](#what-a-probability-is)
+- [How do you work out a probability from a column of data?](#probabilities-from-data)
+- [How do you calculate P(fertiliser | hybrid) with pandas?](#conditional-probability)
+- [Why is P(A | B) not the same as P(B | A)?](#conditional-probability)
+- [What does it mean for two things to be independent, and how can you check?](#independence)
+- [What does a classifier's threshold do?](#probabilities-in-machine-learning)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The rest of [*Seeing Theory*](https://seeing-theory.brown.edu/), especially its chapter on Bayesian inference.
+- *OpenIntro Statistics*, a free textbook, [chapter 3 on probability](https://www.openintro.org/book/os/). It's a full university course, with exercises and solutions.

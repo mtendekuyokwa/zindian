@@ -1,0 +1,77 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+Throughout this course, the farm survey has shown differences: farms with fertiliser out-yielded farms without; Kasungu out-yielded Mzimba. But a survey is a sample, and samples vary. Some differences are big enough that chance can't explain them; others could easily vanish with a different sample of farms.
+
+In this project you'll tell them apart with two simulations: a **bootstrap confidence interval**, which shows the range a difference could plausibly have, and a **permutation test**, which asks how often a difference this big would appear if there were really no difference at all. They're the same questions you should ask about any improvement on a leaderboard.
+
+<Note title="This data is made up" variant="critical">
+  It's the same made-up farm survey as the earlier projects. The districts are real; the farms and harvests are not.
+</Note>
+
+## The two tests
+
+- **Bootstrap confidence interval.** Resample each group with replacement, keeping its size, and record the difference in means. Repeat 2,000 times. The middle 95% of those differences is the interval. If it doesn't include 0, the difference is unlikely to be chance.
+- **Permutation test.** If fertiliser made no difference, the "fertiliser" labels could be shuffled between farms without changing anything. Shuffle them 2,000 times, recording the difference in means each time. The **p-value** is the share of shuffled differences at least as big as the real one. A tiny p-value means chance alone rarely produces a difference this big.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which loads the survey and makes a random generator, `rng`. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **The observed difference.** Split the yields into farms with and without fertiliser, and work out the difference in their means.
+     <Revisit>[Conditional probability](/lessons/probability-basics#conditional-probability)</Revisit>
+  2. **A bootstrap confidence interval** for that difference, with a histogram of the 2,000 bootstrap differences. Does the interval include 0?
+     <Revisit>[Confidence intervals with the bootstrap](/lessons/samples-and-uncertainty#confidence-intervals-with-the-bootstrap)</Revisit>
+  3. **A permutation test** for the same difference. What is the p-value?
+     <Revisit>[What a probability is](/lessons/probability-basics#what-a-probability-is)</Revisit>
+  4. **Like with like.** Repeat 1 to 3 for hybrid farms only. Is the fertiliser effect still clear?
+     <Revisit>[Independence](/lessons/probability-basics#independence)</Revisit>
+  5. **A small difference.** Repeat 1 to 3 for Kasungu against Mzimba in 2024/25. Is that difference real?
+     <Revisit>[The standard error](/lessons/samples-and-uncertainty#the-standard-error)</Revisit>
+  6. **Explain it.** In a text cell, say which differences are clearly real and which could be chance, what requirement 4 added, and what this suggests about a tiny improvement on a public leaderboard.
+     <Revisit>[Uncertainty in model scores](/lessons/samples-and-uncertainty#uncertainty-in-model-scores)</Revisit>
+
+  #### Extra credit
+
+  - Write `permutation_test(a, b, n=2000)`, which returns the p-value, and use it everywhere.
+  - How many farms per district would make a 170 kg/ha difference clear? Simulate bigger samples from each district and rerun the test.
+  - Change your test to be "two-sided", counting big differences in either direction.
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 2: how do I resample with replacement?">
+  <code>rng.choice(a, len(a))</code> draws <code>len(a)</code> values from <code>a</code>, with replacement by default. Do it for each group, take the difference of the two means, and repeat in a loop or a list comprehension.
+</Hint>
+
+<Hint title="Requirement 3: how do I shuffle the labels?">
+  Join both groups into one array with <code>np.concatenate</code>. Shuffle it with <code>rng.permutation</code>. The first <code>len(a)</code> values are now a pretend "fertiliser" group and the rest a pretend "no fertiliser" group.
+</Hint>
+
+<Hint title="Requirement 3: my p-value is exactly 0">
+  That's a real answer: none of your 2,000 shuffles produced a difference as big as the real one. Report it as "less than 1 in 2,000", not as "impossible": with more shuffles, a very rare one might.
+</Hint>
+
+<Hint title="Requirement 5: why is this one so different?">
+  Look at the sizes of the two groups, and remember how the standard error depends on them. A difference has to be bigger than the natural wobble of the averages to stand out.
+</Hint>
+
+## Checklist
+
+Simulations give slightly different numbers every time, so expect yours to be close to these, not identical.
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The fertiliser difference is **1,158.9** kg/ha. Its 95% interval is roughly **1,060 to 1,260**, and none of 2,000 shuffles comes close: a p-value below 1 in 2,000.
+- For hybrid farms only, the difference is **971.8** kg/ha, with an interval roughly **830 to 1,120**: still clearly real, though smaller.
+- Kasungu's lead over Mzimba is **169.0** kg/ha, from 29 farms each. Its interval runs from roughly **-230 to 570**, which includes 0, and the p-value is roughly **0.2**: easily chance.
+- Your explanation connects the Kasungu result to leaderboard changes that are smaller than the natural wobble.
+- You've posted your notebook in the chapter group and looked at one other person's.
+
+## Additional resources
+
+- [*Think Stats* chapter 9](https://allendowney.github.io/ThinkStats/chap09.html), sections 9.1 and 9.2, which build the same permutation test step by step.
+- StatQuest on [p-values](https://www.youtube.com/watch?v=vemZtEM63GY) (11 minutes): what they mean, and the common ways they're misread.

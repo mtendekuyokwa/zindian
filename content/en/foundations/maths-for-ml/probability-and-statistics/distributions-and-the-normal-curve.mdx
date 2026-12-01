@@ -1,0 +1,95 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { NormalExplorer } from "~/components/viz/Statistics";
+
+## Introduction
+
+In the Visualising Data section you described distributions by eye: their centre, spread, shape and outliers. This lesson puts numbers on the spread, and introduces the most famous shape in statistics, the **normal curve**. It's worth knowing well, partly because many measurements roughly follow it, and partly because many methods quietly assume that they do. Knowing when data *doesn't* fit the curve is just as important.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How variance and standard deviation measure spread, and why NumPy and pandas give slightly different answers.
+- What the normal curve is, and the 68–95–99.7 rule.
+- How a z-score says how unusual a value is.
+- How to check whether data really follows a normal curve.
+- What to do with skewed data like rainfall.
+
+## Measuring spread
+
+The **variance** is the average squared distance from the mean, and the **standard deviation** (sd) is its square root, which brings it back to the original units. A small sd means the values cluster tightly around the mean; a large one means they're spread out.
+
+```python
+y = farms["yield_kg_ha"].to_numpy()
+y.mean()                       # 1897.111471861472
+np.std(y)                      # 812.5245453890846
+farms["yield_kg_ha"].std()     # 813.4053310627487
+```
+
+Two different standard deviations for the same data! NumPy divides by the number of values, `n`. pandas divides by `n - 1`, which gives a slightly better estimate when your data is a **sample** from a bigger population, the usual situation. With 462 values the difference is tiny, but with 5 it isn't. You can ask NumPy for the pandas version with `np.std(y, ddof=1)`. Neither is wrong; just be consistent.
+
+## The normal curve
+
+The **normal distribution** is the bell-shaped curve: symmetrical, highest at the mean, and tailing off on both sides. Two numbers describe it completely, its mean and its standard deviation. And it comes with a rule worth remembering, the **68–95–99.7 rule**: about 68% of values are within one sd of the mean, 95% within two, and 99.7% within three.
+
+Things that are the sum of many small, independent influences tend to come out roughly normal: heights, measurement errors, and, as you'll see in the next lesson, averages of samples. Here are the farm yields with a normal curve of the same mean and sd drawn over them:
+
+<NormalExplorer />
+
+The rule holds up quite well here: 66.5% of farms are within one sd (against 68%) and 95.2% within two (against 95%). But the picture shows where the curve and the data part company. A normal curve is a **model** of the data, and you should always look at how well it fits before relying on it.
+
+## z-scores
+
+A **z-score** says how many standard deviations a value is from the mean:
+
+```python
+z = (3104.8 - y.mean()) / np.std(y)   # 1.49 for farm F0106
+```
+
+Farm F0106's yield is 1.49 sds above average: high, but far from extraordinary. A z-score near 0 is typical, beyond ±2 is unusual, and beyond ±3 is rare enough that it's worth checking for a mistake. Standardising a column, which you've done several times, just turns every value into its z-score. That's why standardised columns have a mean of 0 and an sd of 1.
+
+## Not everything is normal
+
+Daily rainfall is a good example of data that isn't. In Lilongwe, most days are dry or nearly dry, and a few are very wet:
+
+```python
+lilongwe = rain.loc[rain["station"] == "Lilongwe", "rainfall_mm"].dropna()
+lilongwe.mean()                        # 7.1428571428571415
+lilongwe.median()                      # 1.2000000000000002
+(lilongwe > lilongwe.mean()).mean()    # 0.2857142857142857
+```
+
+The mean is six times the median, and only 29% of days are above the "average". For data like this, the mean and sd describe a day that rarely happens, and the 68–95 rule doesn't apply. The median and quartiles are better summaries. Other common shapes you'll meet: counts, like the number of rainy days, which can't go below zero; and yes/no outcomes, which only take two values.
+
+<Note title="A trick for skewed features" variant="tip">
+  When a feature has a long right tail, such as rainfall, incomes or prices, models often do better with its logarithm. <code>np.log1p(x)</code> works out the log of <code>1 + x</code>, so that zeros stay zero. It pulls the long tail in and makes the distribution much less lopsided.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest's short explanation of the normal curve:
+     <Watch href="https://www.youtube.com/watch?v=rzFX5NWojp0" title="The Normal Distribution, Clearly Explained!!!" by="StatQuest with Josh Starmer" length="5 min" />
+  2. Read section 5.4, "The Normal Distribution", in Allen Downey's free book [*Think Stats*](https://allendowney.github.io/ThinkStats/chap05.html), and run its code: the link at the top of the chapter opens it in Colab. It simulates giant pumpkins that gain a little weight each day, and shows that their total weights follow a normal curve: the "sum of many small effects" idea from this lesson.
+  3. Optional: StatQuest's [mean, variance and standard deviation](https://www.youtube.com/watch?v=SzZ6GpcfoQY) (14 minutes) explains why pandas divides by `n - 1`.
+  4. Complete the [practice notebook](#notebook) for this lesson. Most exercises have a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does a standard deviation measure?](#measuring-spread)
+- [Why do `np.std` and pandas' `.std()` give different answers?](#measuring-spread)
+- [What does the 68–95–99.7 rule say?](#the-normal-curve)
+- [Why do sums of many small effects tend to be normal?](#the-normal-curve)
+- [A farm has a z-score of -2.5. What does that tell you?](#z-scores)
+- [Why is the mean a poor summary of daily rainfall?](#not-everything-is-normal)
+- [What can you do with a feature that has a long right tail?](#not-everything-is-normal)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The "Random Variables" and "Discrete and Continuous" sections of *Seeing Theory*'s [Probability Distributions](https://seeing-theory.brown.edu/probability-distributions/index.html) chapter.
+- The rest of [*Think Stats* chapter 5](https://allendowney.github.io/ThinkStats/chap05.html), on other common distributions and when to use them.

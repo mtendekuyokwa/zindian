@@ -1,0 +1,99 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { SamplingSimulator } from "~/components/viz/Statistics";
+
+## Introduction
+
+Almost every number you'll work out in data science comes from a **sample**: a survey of some farms, not all of them; a test set of some rows, not every row that will ever exist. If you'd surveyed a different set of farms, you'd have got a slightly different average. So every average, every difference and every model score has some uncertainty in it.
+
+This matters a great deal in competitions. Your model's score on a validation set is a sample too, and so is the public leaderboard. Knowing how much a score can move by chance is what separates a real improvement from a lucky one.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why averages from samples vary, and how that variation behaves.
+- What the standard error is, and how it shrinks as samples grow.
+- How the bootstrap gives a confidence interval from a single sample.
+- What this means for validation scores and Zindi leaderboards.
+
+## Samples vary
+
+For this lesson, treat all 462 farms in the survey as the whole **population**, with an average yield of 1,897 kg/ha. Now pretend you could only afford to visit some of them. Take a random sample, average it, and you'll be a little off. Take another, and you'll be off by a different amount. Try it, and then try different sample sizes:
+
+<SamplingSimulator />
+
+The averages of many samples pile up into a distribution of their own, the **sampling distribution**. Two things about it are worth noticing. It's centred on the true average: samples don't miss in any particular direction. And it looks roughly normal, even though the yields themselves are skewed. That second fact is the **central limit theorem**: averages of many independent values tend towards a normal curve, whatever the values themselves look like.
+
+## The standard error
+
+The spread of the sampling distribution has a name, the **standard error** (SE), and a formula:
+
+```text
+standard error = standard deviation / √n
+```
+
+For the farm yields, the standard deviation is 812.5, so:
+
+| Sample size | Standard error |
+| --- | --- |
+| 5 farms | 363.4 kg/ha |
+| 30 farms | 148.3 kg/ha |
+| 120 farms | 74.2 kg/ha |
+
+Because of the square root, **four times as much data halves the uncertainty**. Going from 30 farms to 120 halves it; to halve it again you'd need 480. That's why more data always helps, but each extra row helps a little less than the last.
+
+<Note title="With or without replacement">
+  The formula assumes the population is far bigger than the sample. When a sample is a large part of a small population, like 120 of these 462 farms, sampling without replacement gives a slightly smaller spread. The simulation above and the practice notebook sample <strong>with</strong> replacement, so the same farm can be picked twice, which makes the population behave as if it were endless.
+</Note>
+
+## Confidence intervals with the bootstrap
+
+In real life you don't get thousands of samples: you get one. The **bootstrap** is a clever way to estimate the uncertainty from that one sample. Pretend the sample is the population, and resample from it **with replacement**, again and again. The spread of those resampled averages is an estimate of the spread you'd see from real repeated samples:
+
+```python
+sample = np.random.default_rng(3).choice(y, 30, replace=False)   # one sample of 30 farms
+rng = np.random.default_rng(11)
+boot_means = np.array([rng.choice(sample, 30, replace=True).mean() for _ in range(2000)])
+np.percentile(boot_means, [2.5, 97.5])   # array([1707.71258333, 2351.9895    ])
+```
+
+The middle 95% of the bootstrap averages, from 1,708 to 2,352 kg/ha, is a **95% confidence interval**. The true average, 1,897, is inside it. The "95%" describes the method: if you repeated the whole process with many different samples, about 95% of the intervals would contain the true value. Any one interval either does or doesn't.
+
+A wide interval is an honest answer: "with 30 farms, the average is somewhere between about 1,700 and 2,350". Reporting just the sample's average, 2,035, would hide how little 30 farms can tell you.
+
+## Uncertainty in model scores
+
+Everything above applies to a model's score, because a score is an average too: the average error over the rows in a test set.
+
+In a Zindi competition, your predictions are scored on a **public** part of the test set while the competition runs, and on a separate **private** part at the end, which decides the final ranking. They're different samples, so the same predictions get different scores. In the practice notebook you simulate exactly this: one model's errors on 1,000 test rows, split at random into 300 public and 700 private. When we repeated the split 1,000 times, the public score was usually (in 95% of the splits) somewhere between about 31 below and 34 above the private one, for the very same predictions, just because of which rows happened to be public.
+
+That's why the leaderboard can **shake up** at the end, and why chasing tiny public-leaderboard gains is risky: an improvement smaller than the natural wobble may be luck. The cure is a validation method that uses more of your data, called **cross-validation**, which you'll learn in the Machine Learning path.
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest's explanation of the bootstrap:
+     <Watch href="https://www.youtube.com/watch?v=Xz0x-8-cgaQ" title="Bootstrapping Main Ideas!!!" by="StatQuest with Josh Starmer" length="9 min" />
+  2. Work through the "Confidence Interval" and "The Bootstrap" sections of *Seeing Theory*'s [Frequentist Inference](https://seeing-theory.brown.edu/frequentist-inference/index.html) chapter.
+  3. Read sections 8.4 to 8.6 of [*Think Stats* chapter 8](https://allendowney.github.io/ThinkStats/chap08.html), on sampling distributions, standard error and confidence intervals, and run them in Colab with the link at the top of the chapter.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why does the average of a sample differ from the population's?](#samples-vary)
+- [What does the central limit theorem say?](#samples-vary)
+- [What is the standard error, and how do you work it out?](#the-standard-error)
+- [How much more data do you need to halve the standard error?](#the-standard-error)
+- [How does the bootstrap estimate uncertainty from a single sample?](#confidence-intervals-with-the-bootstrap)
+- [What does a 95% confidence interval mean?](#confidence-intervals-with-the-bootstrap)
+- [Why can the same predictions get different public and private leaderboard scores?](#uncertainty-in-model-scores)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The "Central Limit Theorem" section of *Seeing Theory*'s [Probability Distributions](https://seeing-theory.brown.edu/probability-distributions/index.html) chapter, which lets you watch it happen.
+- [*Think Stats* chapter 8](https://allendowney.github.io/ThinkStats/chap08.html), section 8.7, "Sources of Error": the kinds of error a confidence interval *doesn't* cover.

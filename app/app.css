@@ -3380,3 +3380,24 @@ samp,
 @media (prefers-reduced-motion: reduce) {
   .chain-node { transition: none; }
 }
+
+/* ---------- Probability and statistics ---------- */
+.stat-band {
+  fill: var(--accent-soft);
+}
+.stat-curve {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.chart-key.line.stat-key-curve { border-color: var(--ink); }
+.stat-status {
+  margin-top: 10px;
+  font-size: 15px;
+}
+.stat-coins {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
