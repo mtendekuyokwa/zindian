@@ -465,7 +465,40 @@ export const curriculum: LearningPath[] = [
             slug: "first-models",
             title: "Your First Models",
             description: "Linear regression and classification, end to end.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "what-is-a-model",
+                title: "What is a model?",
+                description:
+                  "Features, targets, training and test data, and the fit-then-predict pattern every scikit-learn model follows.",
+                type: "lesson",
+                notebook: "what-is-a-model.ipynb",
+              },
+              {
+                slug: "linear-regression",
+                title: "Linear regression",
+                description:
+                  "Predict a number with scikit-learn, measure the error, and turn text columns into features.",
+                type: "lesson",
+                notebook: "linear-regression.ipynb",
+              },
+              {
+                slug: "logistic-regression",
+                title: "Classification with logistic regression",
+                description:
+                  "Predict yes or no: turn a score into a probability, and a probability into a decision.",
+                type: "lesson",
+                notebook: "logistic-regression.ipynb",
+              },
+              {
+                slug: "project-your-first-submission",
+                title: "Project: Your first submission",
+                description:
+                  "A Zindi-style practice competition: train on one file, predict another, and submit in the right format.",
+                type: "project",
+                notebook: "your-first-submission.ipynb",
+              },
+            ],
           },
           {
             slug: "evaluating-models",

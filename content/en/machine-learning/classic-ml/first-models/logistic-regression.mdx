@@ -1,0 +1,108 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { SigmoidFitter } from "~/components/viz/Models";
+
+## Introduction
+
+Many of the most useful predictions are yes-or-no: will this field get a disease, will this customer repay a loan, does this photo show a crop or a weed? That's **classification**, and the simplest classification model is **logistic regression**. Despite the name, it's a classifier. It's built on the same weighted sum as linear regression, with one extra step that turns the sum into a probability.
+
+This lesson uses a new practice dataset: 1,200 maize fields inspected for **grey leaf spot**, a fungal disease of maize leaves. The disease is real, and it really does favour humid weather and fields where maize followed maize. The fields and numbers are made up.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why linear regression isn't right for yes-or-no targets.
+- How the sigmoid turns a score into a probability.
+- How to train and use `LogisticRegression`, with `predict_proba` and `predict`.
+- What the decision threshold does, and when to move it.
+- How to read a logistic regression's coefficients.
+
+## From a score to a probability
+
+The target, `disease`, is 1 for a diseased field and 0 for a healthy one. You could fit a linear regression to it, but its predictions would be any number at all: -0.3, 1.4. What you want is a **probability**, between 0 and 1.
+
+Logistic regression works out the same weighted sum as linear regression, a **score**, then passes it through the **sigmoid** function, which squashes any number into the range 0 to 1:
+
+```text
+score = weight × humidity + bias
+probability = 1 / (1 + e^(-score))
+```
+
+A large positive score gives a probability near 1, a large negative one a probability near 0, and a score of 0 gives exactly 0.5. Try fitting the curve yourself, using humidity alone:
+
+<SigmoidFitter />
+
+## Logistic regression in scikit-learn
+
+It works just like `LinearRegression`: `fit`, then predict. There are two ways to predict:
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+hum_model = LogisticRegression().fit(fields[["humidity"]], fields["disease"])
+
+new = pd.DataFrame({"humidity": [60, 80, 90]})
+hum_model.predict_proba(new)[:, 1]   # about 0.034, 0.351 and 0.681
+hum_model.predict(new)               # array([0, 0, 1])
+```
+
+`predict_proba` gives one column per class: the probability of 0, then the probability of 1. The second column, `[:, 1]`, is the probability of disease. `predict` turns those probabilities into a 0 or 1 answer.
+
+With all the features, after turning the yes/no columns into 1 and 0, the model gets **82%** of the test fields right. That sounds good, but compare it with the baseline first: 69% of the test fields are healthy, so always guessing "healthy" already gets 69% right. The model is better, but by 13 points, not 82.
+
+<Note title="Accuracy can flatter" variant="critical">
+  When one class is rare, accuracy is easy to get high without learning anything. If only 5% of fields were diseased, a model that never predicted disease would be 95% accurate, and completely useless. The next section covers measures that don't have this problem.
+</Note>
+
+## The threshold
+
+`predict` says "diseased" when the probability is at least **0.5**. That's the **decision threshold**, and it's a choice, not a law. On the 300 test fields, the model flags 85 as diseased at 0.5. Lower the threshold to 0.3 and it flags 125:
+
+```python
+p = clf.predict_proba(X_test)[:, 1]
+(p >= 0.5).sum()   # 85
+(p >= 0.3).sum()   # 125
+```
+
+Which is better depends on the cost of each mistake. If missing a diseased field means the disease spreads, while a false alarm only costs an extra visit, a lower threshold makes sense: catch more, accept more false alarms. If false alarms are expensive, raise it. The model's probabilities stay the same; only the decision changes.
+
+## Reading the coefficients
+
+Each feature gets a coefficient, as in linear regression, but they act on the score, not directly on the probability. What matters most is the **sign**: a positive coefficient pushes the probability of disease up, and a negative one pushes it down. For the model with all five features:
+
+| Feature | Coefficient | Meaning |
+| --- | --- | --- |
+| `humidity` | 0.116 | more humid, more disease |
+| `rain_days` | 0.148 | more rainy days, more disease |
+| `temperature` | 0.039 | slightly more disease when warmer |
+| `maize_last_season` | 1.466 | maize after maize: much more disease |
+| `hybrid` | -0.519 | hybrid seed: less disease |
+
+They match how grey leaf spot really behaves. The fungus survives on old maize leaves left in the field, so planting maize after maize gives it a head start. Checking that coefficients make sense like this is one of the best ways to catch a mistake in your data or features.
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest's introduction to logistic regression:
+     <Watch href="https://www.youtube.com/watch?v=yIYKR4sgzI8" title="StatQuest: Logistic Regression" by="StatQuest with Josh Starmer" length="9 min" />
+  2. Read Google's Machine Learning Crash Course pages on [logistic regression](https://developers.google.com/machine-learning/crash-course/logistic-regression), starting with [the sigmoid function](https://developers.google.com/machine-learning/crash-course/logistic-regression/sigmoid-function), and its page on [thresholds](https://developers.google.com/machine-learning/crash-course/classification/thresholding).
+  3. Complete the [practice notebook](#notebook) for this lesson. Most exercises have a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why isn't linear regression a good fit for a 0/1 target?](#from-a-score-to-a-probability)
+- [What does the sigmoid do to a score?](#from-a-score-to-a-probability)
+- [What's the difference between `predict_proba` and `predict`?](#logistic-regression-in-scikit-learn)
+- [Why compare a classifier's accuracy with always guessing the commonest class?](#logistic-regression-in-scikit-learn)
+- [When would you lower the decision threshold?](#the-threshold)
+- [What does a negative coefficient mean in logistic regression?](#reading-the-coefficients)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's user guide on [logistic regression](https://scikit-learn.org/1.6/modules/linear_model.html#logistic-regression), including the regularisation it applies by default.
+- Logistic regression is trained by making a loss called **cross-entropy**, or log loss, as small as possible. *Neural Networks from Scratch* builds it in chapters 5 and 16, and you'll meet it again in the neural networks course.

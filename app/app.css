@@ -3401,3 +3401,150 @@ samp,
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
+
+/* ---------- First models ---------- */
+.mw-steps {
+  list-style: none;
+  padding: 0 !important;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.viz .mw-steps li + li {
+  margin-top: 0;
+}
+.mw-steps button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 6px 12px 6px 6px;
+  font: 500 14px var(--font-body);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.mw-steps button[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.mw-files {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  align-items: start;
+}
+.mw-file .mono-label,
+.mw-model .mono-label {
+  display: block;
+  margin-bottom: 4px;
+}
+.viz .mw-table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font: 12.5px var(--font-mono);
+  margin: 0;
+  width: auto;
+}
+.viz .mw-table th,
+.viz .mw-table td {
+  padding: 4px 6px;
+  border: 0;
+  background: var(--sunken);
+  border-radius: 3px;
+  white-space: nowrap;
+  text-align: right;
+  font-weight: 400;
+}
+.viz .mw-table thead th {
+  background: none;
+  color: var(--ink-3);
+}
+.viz .mw-table .is-x {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.viz .mw-table thead th.is-x {
+  background: none;
+  color: var(--ink);
+}
+.viz .mw-table .is-y {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.viz .mw-table thead th.is-y {
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.viz .mw-table .is-pred {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.viz .mw-table thead th.is-pred {
+  background: none;
+  color: var(--ink);
+}
+.viz .mw-table .mw-unknown {
+  color: var(--ink-3);
+}
+.mw-model {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.mw-model.is-on {
+  border: 1.5px solid var(--ink);
+}
+.mw-eq {
+  font: 13px/1.6 var(--font-mono);
+}
+.mw-eq.is-empty {
+  color: var(--ink-3);
+}
+.mw-code {
+  margin-top: 14px !important;
+  white-space: pre !important;
+  overflow-x: auto;
+}
+
+/* Line and sigmoid fitting */
+.lf-sliders {
+  display: grid;
+  gap: 8px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.lf-sliders label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.lf-sliders output {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  font-weight: 600;
+}
+.lf-sliders input {
+  accent-color: var(--ink);
+}
+.lf-resid {
+  stroke: var(--series-2);
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+.lf-line {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.sg-yes {
+  fill: var(--accent-soft);
+}
+.chart-key.line.sg-key { border-color: var(--ink); }
+/* Let the tables scroll inside their own boxes instead of widening the grid. */
+.mw-files > * {
+  min-width: 0;
+}

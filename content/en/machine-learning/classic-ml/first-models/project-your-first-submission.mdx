@@ -1,0 +1,78 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+This project is a small practice competition, set up the way Zindi sets them up: a training file with answers, a test file without, and a sample submission showing the format. You'll explore the data, build a baseline, train a model, check it on a validation split, and submit, with a scoring function standing in for the leaderboard.
+
+Getting this routine right is half of doing well in a real competition. Plenty of good models have scored zero because the submission had the wrong columns, the rows in a different order, or a header missing.
+
+<Note title="This data is made up" variant="critical">
+  Grey leaf spot is a real maize disease, but these fields, their measurements and the strength of each effect are invented for practice.
+</Note>
+
+## The competition
+
+| File | Rows | What's in it |
+| --- | --- | --- |
+| `Train.csv` | 1,200 | Fields with every column, **including** `disease` (1 or 0) |
+| `Test.csv` | 500 | The same columns **without** `disease`: you predict these |
+| `SampleSubmission.csv` | 500 | The format to submit: `field_id` and `disease`, in the same order as `Test.csv` |
+
+The features are `district`, `humidity` (average relative humidity over the previous two weeks, in %), `rain_days` (rainy days in those two weeks), `temperature` (in °C), `maize_last_season` (`yes` or `no`) and `variety` (`hybrid` or `local`).
+
+The metric is **accuracy**, the share of test fields predicted correctly. The notebook's `score(path)` function reads a submission file, checks its format, and returns its accuracy. It knows the test answers, as Zindi's leaderboard does, so resist the temptation to look at them.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which saves the three files and defines `score`. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Look at the data.** Load `Train.csv` and `Test.csv`. Print their shapes, the share of diseased fields in training, and compare some feature averages across the two files.
+     <Revisit>[Getting to know a table](/lessons/dataframes-and-series#getting-to-know-a-table)</Revisit>
+  2. **A baseline submission.** Predict "no disease" for every test field, write `submission_baseline.csv` and score it.
+     <Revisit>[Always start with a baseline](/lessons/what-is-a-model#always-start-with-a-baseline)</Revisit>
+  3. **Prepare the features.** Write `make_features(df)`, which returns the model's feature table for either file, with `maize_last_season` and `variety` turned into 0/1 columns.
+     <Revisit>[Logistic regression in scikit-learn](/lessons/logistic-regression#logistic-regression-in-scikit-learn)</Revisit>
+  4. **A validation split.** Split the training data 75/25 (with `stratify`), fit a `LogisticRegression(max_iter=1000)` on 75%, and check its accuracy on the other 25%.
+     <Revisit>[Keep some data back](/lessons/what-is-a-model#keep-some-data-back)</Revisit>
+  5. **Submit.** Fit on all of `Train.csv`, predict `Test.csv`, write `submission.csv` and score it. Was the validation accuracy a good guide?
+     <Revisit>[Fit, then predict](/lessons/what-is-a-model#fit-then-predict)</Revisit>
+  6. **Try to improve it.** Try at least two changes, such as one-hot `district` columns, dropping a feature, or a different threshold, checking each on your validation split before scoring it. Explain in a text cell what helped and what didn't.
+     <Revisit>[More features aren't always better](/lessons/linear-regression#more-features-arent-always-better), [The threshold](/lessons/logistic-regression#the-threshold)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 2: how do I make the baseline file?">
+  Read <code>SampleSubmission.csv</code>: it already has the right <code>field_id</code>s in the right order. Set its <code>disease</code> column to 0 and save it with <code>index=False</code>.
+</Hint>
+
+<Hint title="Requirement 3: why a function?">
+  The test file must be prepared in exactly the same way as the training file, with the same columns in the same order. If you write the steps twice, sooner or later they'll differ. A function guarantees they don't.
+</Hint>
+
+<Hint title="Requirement 5: score() says field_id must match">
+  Build the submission from <code>test["field_id"]</code> and your predictions, in that order, without sorting or filtering anything in between. And save with <code>index=False</code>, or pandas adds an extra column.
+</Hint>
+
+<Hint title="Requirement 6: one-hot columns in the test file">
+  If you use <code>pd.get_dummies</code>, check that train and test end up with exactly the same columns. Here every district appears in both files, but in real competitions that's not guaranteed.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The training data has **1,200** rows, about **31%** of them diseased.
+- The baseline submission scores **0.706**.
+- Your validation accuracy is about **0.82**, and your logistic regression submission scores about **0.844**.
+- You tried at least two changes, judged them on your validation split, and explained the results.
+- You've posted your notebook and score in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.world/competitions). Open any active competition and look at its Data tab: you'll see the same three kinds of file.
+- The "Model Validation" lesson of Kaggle's [Intro to Machine Learning](https://www.kaggle.com/learn/intro-to-machine-learning), as a bridge to the next section.

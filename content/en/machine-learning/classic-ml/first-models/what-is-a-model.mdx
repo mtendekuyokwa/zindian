@@ -1,0 +1,124 @@
+import { Assignment, Note } from "~/components/lesson";
+import { ModelWorkflow } from "~/components/viz/Models";
+
+## Introduction
+
+Welcome to machine learning. You've actually built models already: in the maths section you found weights that predict a farm's yield, first by hand, then with `lstsq`, then with gradient descent. From now on you'll use **scikit-learn**, the library most Python data scientists use for everything except deep learning. It has dozens of kinds of model, and they all work the same way: you `fit` them to data you have the answers for, then `predict` data you don't.
+
+That fit-then-predict pattern is also exactly the shape of a Zindi competition, so this lesson starts there.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a model is, and the difference between regression and classification.
+- What features, a target, training data and test data are.
+- How to train and use a scikit-learn model with `fit` and `predict`.
+- Why you keep some data back to test the model, and why you always compare with a baseline.
+
+## What a model is
+
+A **model** is a rule that turns inputs into a prediction. Your yield model, `164.6 + 1.228 × rain_mm + 988.3 × fertiliser + 493.3 × hybrid`, is one. In machine learning, a computer finds the rule from examples, rather than a person writing it.
+
+The words you'll see everywhere:
+
+- **Features**: the inputs, like `rain_mm`, `fertiliser` and `hybrid`. Stored in `X`.
+- **Target**: the thing to predict, like `yield_kg_ha`. Stored in `y`.
+- **Training**, or **fitting**: finding the rule from examples where the answer is known.
+- **Prediction**, or **inference**: using the rule on new examples.
+
+This kind of learning, from examples with known answers, is called **supervised learning**. It comes in two kinds, depending on the target:
+
+- **Regression** predicts a number: a yield, a price, a rainfall total.
+- **Classification** predicts a category: diseased or healthy, which crop is in a photo, which language a message is in.
+
+Most Zindi competitions are one or the other. The next lesson covers regression, and the one after it classification.
+
+## Fit, then predict
+
+Every scikit-learn model follows the same three steps: make the model, `fit` it to training data, and `predict` new data. Step through how that maps onto a competition's files:
+
+<ModelWorkflow />
+
+In code, with the farm survey:
+
+```python
+from sklearn.linear_model import LinearRegression
+
+X = farms[["rain_mm", "fertiliser", "hybrid"]]
+y = farms["yield_kg_ha"]
+
+model = LinearRegression()
+model.fit(X, y)
+model.coef_, model.intercept_
+```
+
+```text
+(array([  1.22844751, 988.3103528 , 493.29249164]), np.float64(164.61650724065407))
+```
+
+Those are the weights you found three different ways in the maths section. scikit-learn's `LinearRegression` solves the same least-squares problem, and the numbers after a model's name with an underscore, like `coef_`, are what it learned.
+
+<Note title="Two pairs of brackets">
+  <code>X</code> must always be a table, even with one feature, so write <code>farms[["plot_ha"]]</code>, not <code>farms["plot_ha"]</code>. The target <code>y</code> is a single column. To predict one new example, give it a one-row table with the same columns.
+</Note>
+
+## Keep some data back
+
+A model is only useful if it works on data it hasn't seen. Measuring it on the same rows it was trained on is like marking a student's exam with the answers they memorised the night before. So before fitting, split off a **test set**, and don't touch it until the end:
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0)
+X_train.shape, X_test.shape   # ((346, 3), (116, 3))
+```
+
+`test_size=0.25` keeps a quarter of the rows for testing, chosen at random. `random_state=0` is a seed, so you get the same split every time. Fit on the training set, then measure on the test set:
+
+```python
+from sklearn.metrics import mean_absolute_error
+
+model = LinearRegression().fit(X_train, y_train)
+mean_absolute_error(y_test, model.predict(X_test))   # about 371.6
+```
+
+In a Zindi competition, the competition's own test set plays this part: you never see its answers, and the leaderboard tells you how you did. The next section, Evaluating Models, is all about doing this well.
+
+## Always start with a baseline
+
+Is an error of 371.6 kg/ha good? On its own, the number means nothing. Compare it with a **baseline**: the simplest possible prediction. For regression, that's the average of the training targets, predicted for every row:
+
+```python
+baseline = np.full(len(y_test), y_train.mean())
+mean_absolute_error(y_test, baseline)   # about 709.7
+```
+
+The model halves the baseline's error, so it has learned something real. A model that can't beat the baseline has learned nothing useful, however clever it is. For classification, the usual baseline predicts the most common class every time.
+
+## Assignment
+
+<Assignment>
+  1. Do the first lessons of Kaggle's free [Intro to Machine Learning](https://www.kaggle.com/learn/intro-to-machine-learning) course, up to and including "Your First Machine Learning Model". It uses a decision tree, a kind of model you'll meet in the Trees and Ensembles section, on house prices; the fit-and-predict steps are the same.
+  2. Read the section "Fitting and predicting: estimator basics" in scikit-learn's own [Getting started](https://scikit-learn.org/1.6/getting_started.html) guide.
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What are features and a target?](#what-a-model-is)
+- [Is predicting the price of maize next month regression or classification? What about predicting whether a leaf is diseased?](#what-a-model-is)
+- [What do `fit` and `predict` do?](#fit-then-predict)
+- [Why must `X` be a table even with one feature?](#fit-then-predict)
+- [Why do you measure a model on data it wasn't trained on?](#keep-some-data-back)
+- [What does `random_state` do in `train_test_split`?](#keep-some-data-back)
+- [What is a baseline, and why compare with one?](#always-start-with-a-baseline)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- [What Is Machine Learning?](https://jakevdp.github.io/PythonDataScienceHandbook/05.01-what-is-machine-learning.html) in the *Python Data Science Handbook*, a short, picture-led overview of the kinds of machine learning.
+- scikit-learn's [Getting started](https://scikit-learn.org/1.6/getting_started.html) guide, all of it, as a preview of pipelines and evaluation.

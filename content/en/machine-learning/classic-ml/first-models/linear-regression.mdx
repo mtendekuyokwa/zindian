@@ -1,0 +1,118 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { LineFitter } from "~/components/viz/Models";
+
+## Introduction
+
+**Linear regression** predicts a number as a weighted sum of the features plus a bias. You already know it inside out: it's the yield model from the maths section. This lesson is about using it as a working data scientist does: with scikit-learn, with honest error measurements, with text columns as well as numbers, and with an eye on where it goes wrong.
+
+Linear regression is rarely the model that wins a competition, but it's almost always worth fitting first. It's fast, it's easy to read, and it gives you a strong baseline that fancier models have to beat.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What `LinearRegression` finds, and what its coefficients mean.
+- How to measure a regression model with MAE, RMSE and R².
+- How to turn a text column into features with one-hot encoding.
+- Why more features don't always make a better model.
+- How to look for where a model goes wrong.
+
+## The best line
+
+With one feature, linear regression is a straight line through a cloud of points. Here, every dot is a farm: its plot size and its harvest. Move the line yourself, and watch the errors, the thin lines from each farm to your line:
+
+<LineFitter />
+
+`LinearRegression` chooses the line that makes the **squared** errors as small as possible, so it's often called **ordinary least squares**. In code:
+
+```python
+size_model = LinearRegression().fit(farms[["plot_ha"]], farms["maize_kg"])
+size_model.coef_[0], size_model.intercept_   # about 1769.5 and 91.7
+```
+
+The slope says each extra hectare goes with about 1,770 kg more maize. With several features, each coefficient means the same thing for its own feature, **with the others held fixed**, which is what let the yield model separate fertiliser from seed type.
+
+## Measuring the error
+
+There are three measures you'll see over and over for regression. On the test set of the yield model from the last lesson:
+
+| Measure | What it is | Value |
+| --- | --- | --- |
+| MAE | Mean absolute error: the average size of the errors | 371.6 kg/ha |
+| RMSE | Root mean squared error: square the errors, average, take the square root | 486.1 kg/ha |
+| R² | The share of the target's variation that the model explains: 1 is perfect, 0 is no better than the mean | 0.68 |
+
+```python
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+
+pred = model.predict(X_test)
+mean_absolute_error(y_test, pred)        # about 371.6
+root_mean_squared_error(y_test, pred)    # about 486.1
+model.score(X_test, y_test)              # R², about 0.68
+```
+
+MAE and RMSE are in the target's own units, so they're easy to explain. RMSE is always at least as big as MAE, because squaring makes big errors count for more; if a few predictions are far off, RMSE grows much more than MAE. Many Zindi regression competitions are scored on RMSE, so a model that's sometimes very wrong does badly on them, even if it's usually close.
+
+## Text columns: one-hot encoding
+
+Models need numbers. A column like `district` is text, and replacing it with codes like 1 to 8 would be a mistake: the model would treat Zomba (8) as "more" than Chikwawa (1), as if the districts were in a meaningful order. Instead, **one-hot encoding** gives each district its own 0/1 column:
+
+```python
+pd.get_dummies(farms["district"], dtype=int).head(2)
+```
+
+```text
+   Chikwawa  Dedza  Kasungu  Lilongwe  Mangochi  Mzimba  Thyolo  Zomba
+0         0      0        0         0         0       1       0      0
+1         0      0        0         0         0       1       0      0
+```
+
+Each farm has a 1 in exactly one column. The model then learns one coefficient per district: how much that district adds, all else equal.
+
+## More features aren't always better
+
+Add the eight district columns to the yield model and test it the same way, and the test MAE gets **worse**: 381.8 kg/ha instead of 371.6. Why?
+
+- The districts add little new information: most of what makes a district different here is its rainfall, which the model already has.
+- Each extra column is one more coefficient to estimate from the same 346 training farms, and each estimate picks up a bit of noise from those particular farms.
+
+That noise helps on the training data and hurts on new data. It's the first sign of **overfitting**, which the next section is about. The habit to build now: **every change to a model is a guess, and the test score decides**.
+
+## Where the model goes wrong
+
+Always look at the biggest errors. The test farm the yield model missed by the most is F0059, in Kasungu, with fertiliser and hybrid seed: it really yielded 3,973 kg/ha, and the model predicted 2,586. It's a farm that simply did much better than its features suggest, as farms sometimes do. Some errors are just luck the features can't see.
+
+Others are the model's fault. A linear model adds up the effects of the features, so it assumes fertiliser adds the same amount whatever the seed or the rainfall. If the real effect depends on other features, a linear model can't capture it. Models that can, like decision trees, come later in this course.
+
+<Note title="Plot predicted against actual" variant="tip">
+  A scatter plot of predicted against actual values, with the line <code>y = x</code>, shows at a glance whether a model is too high or too low for some range of values. Points on the line are perfect predictions.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read the "Simple Linear Regression" section of [In Depth: Linear Regression](https://jakevdp.github.io/PythonDataScienceHandbook/05.06-linear-regression.html) in the *Python Data Science Handbook*. Stop at "Basis Function Regression". (Its code still runs, but some other pages of the handbook's scikit-learn chapter use functions that have since been removed, so don't worry if you see errors elsewhere.)
+  2. Read Google's Machine Learning Crash Course pages on [categorical data](https://developers.google.com/machine-learning/crash-course/categorical-data) and [one-hot encoding](https://developers.google.com/machine-learning/crash-course/categorical-data/one-hot-encoding).
+  3. Optional: StatQuest's full explanation of linear regression, including R²:
+     <Watch href="https://www.youtube.com/watch?v=nk2CQITm_eo" title="Linear Regression, Clearly Explained!!!" by="StatQuest with Josh Starmer" length="27 min" />
+  4. Complete the [practice notebook](#notebook) for this lesson. Most exercises have a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does `LinearRegression` make as small as possible?](#the-best-line)
+- [What does a coefficient mean when there are several features?](#the-best-line)
+- [What's the difference between MAE and RMSE, and why is RMSE never smaller?](#measuring-the-error)
+- [What does an R² of 0.68 mean?](#measuring-the-error)
+- [Why not replace district names with the numbers 1 to 8?](#text-columns-one-hot-encoding)
+- [Why might adding features make a model worse on the test set?](#more-features-arent-always-better)
+- [What kind of pattern can't a linear model capture?](#where-the-model-goes-wrong)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's user guide on [ordinary least squares](https://scikit-learn.org/1.6/modules/linear_model.html#ordinary-least-squares) and the other linear models it offers.
+- The rest of [In Depth: Linear Regression](https://jakevdp.github.io/PythonDataScienceHandbook/05.06-linear-regression.html), on curved fits and regularisation, once you've finished the next section.

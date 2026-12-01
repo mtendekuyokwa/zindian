@@ -24,6 +24,7 @@ import nb_visualising
 import nb_vectors
 import nb_gradients
 import nb_statistics
+import nb_first_models
 
 
 # ---------------------------------------------------------------- practice data
@@ -433,6 +434,7 @@ def main():
     nb_vectors.build()
     nb_gradients.build()
     nb_statistics.build()
+    nb_first_models.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / "malawi-market-prices-practice.csv"
