@@ -1,0 +1,120 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { BoostingStages } from "~/components/viz/Trees";
+
+## Introduction
+
+A random forest builds its trees independently and averages them. **Gradient boosting** builds them one after another, and each new tree has a single job: fix the mistakes the trees before it are still making. Many small, careful corrections add up to a very accurate model.
+
+Gradient boosting, mostly through the libraries **XGBoost**, **LightGBM** and **CatBoost**, is behind a large share of winning solutions to tabular competitions on Zindi and elsewhere. If a competition's data is a table, it's usually the model to beat.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How boosting fits each new tree to the errors left so far.
+- What the learning rate and the number of trees do, and how they work together.
+- How early stopping chooses the number of trees for you.
+- How to use scikit-learn's `HistGradientBoostingRegressor` and LightGBM.
+
+## Fixing the errors
+
+Boosting starts with a simple prediction and improves it one tree at a time. You can do the first two steps by hand:
+
+1. Fit a small tree to the yields. Its predictions are off, and the differences between the true yields and its predictions are the **residuals**.
+2. Fit a second small tree, not to the yields, but to those residuals: it learns where, and by how much, the first tree was wrong.
+3. Add the two trees' predictions together.
+
+```python
+t1 = DecisionTreeRegressor(max_depth=2, random_state=0).fit(X_train, y_train)
+residuals = y_train - t1.predict(X_train)
+t2 = DecisionTreeRegressor(max_depth=2, random_state=0).fit(X_train, residuals)
+
+root_mean_squared_error(y_val, t1.predict(X_val))                     # about 841
+root_mean_squared_error(y_val, t1.predict(X_val) + t2.predict(X_val))  # about 663
+```
+
+Repeat that hundreds of times and you have gradient boosting. The name comes from the maths section: the residuals point in the direction that reduces the squared error fastest, so each tree is a step of gradient descent, taken with a tree instead of a weight. Watch the model build up, using rainfall alone so you can see it:
+
+<BoostingStages />
+
+## The learning rate and the number of trees
+
+Boosting doesn't add each tree at full strength. It multiplies each one by a **learning rate**, often 0.1 or smaller, so every correction is a small step. Small steps need more trees, but generalise better: the model can't lurch towards the noise in any one tree.
+
+So two settings work together:
+
+- **`learning_rate`**: the size of each step. Smaller is usually better, but slower.
+- **`n_estimators`**: the number of trees. Too few and the model underfits; too many and, unlike a forest, it starts to **overfit**, as the rainfall-only model does after about 100 trees.
+
+On all the features, scikit-learn's `GradientBoostingRegressor`, with 300 trees of depth 3 and a learning rate of 0.1, reaches a validation RMSE of about **313 kg/ha**, against 366 for the random forest and 1,161 for the straight line.
+
+## Early stopping
+
+Rather than guessing the number of trees, let the model watch a validation set and stop when it stops improving. With LightGBM:
+
+```python
+import lightgbm as lgb
+
+model = lgb.LGBMRegressor(n_estimators=2000, learning_rate=0.05, verbose=-1, random_state=0)
+model.fit(X_train, y_train, eval_set=[(X_val, y_val)], callbacks=[lgb.early_stopping(50, verbose=False)])
+model.best_iteration_   # 168
+```
+
+It allowed up to 2,000 trees, but stopped adding them when 50 in a row hadn't improved the validation score, and kept the best: 168. Because the validation set chose the number of trees, its score is now slightly flattering, just like any hyperparameter chosen on validation data. Confirm your final choice with cross-validation.
+
+## The fast boosters
+
+scikit-learn's original `GradientBoostingRegressor` is clear but slow on big data. The libraries people use in practice are much faster, because they first sort each feature's values into a few hundred bins:
+
+```python
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+for model in [HistGradientBoostingRegressor(random_state=0), lgb.LGBMRegressor(verbose=-1, random_state=0)]:
+    print(-cross_val_score(model, X, y, cv=5, scoring="neg_root_mean_squared_error").mean())
+# about 324.5 and 324.3
+```
+
+With default settings, the whole family, cross-validated on the trials, lines up like this:
+
+| Model | 5-fold RMSE (kg/ha) |
+| --- | --- |
+| `LinearRegression` | 1,189 |
+| `DecisionTreeRegressor(max_depth=8)` | 476 |
+| `RandomForestRegressor(n_estimators=200)` | 358 |
+| `HistGradientBoostingRegressor` | 325 |
+| `LGBMRegressor` | 324 |
+
+The noise built into this made-up data has a standard deviation of 280 kg/ha, so no model could get much below that. The boosters are close.
+
+<Note title="XGBoost and CatBoost">
+  XGBoost and CatBoost work the same way and have the same <code>fit</code> and <code>predict</code> methods. XGBoost comes installed in Colab; CatBoost needs <code>pip install catboost</code>, and handles text columns without one-hot encoding. Strong competitors often try all three and average them.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest's introduction to gradient boosting:
+     <Watch href="https://www.youtube.com/watch?v=3CC4N4z3GJc" title="Gradient Boost Part 1 (of 4): Regression Main Ideas" by="StatQuest with Josh Starmer" length="16 min" />
+  2. Read the [Gradient Boosted Decision Trees](https://developers.google.com/machine-learning/decision-forests/intro-to-gbdt) page of Google's Decision Forests course.
+  3. Skim LightGBM's guide to [parameter tuning](https://lightgbm.readthedocs.io/en/v4.6.0/Parameters-Tuning.html), to see which settings matter most. You'll use it in the project.
+  4. Complete the [practice notebook](#notebook) for this lesson. Most exercises have a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is each new tree in gradient boosting trained to predict?](#fixing-the-errors)
+- [How is boosting different from a random forest?](#fixing-the-errors)
+- [What does the learning rate do?](#the-learning-rate-and-the-number-of-trees)
+- [Can adding more trees make a boosted model overfit?](#the-learning-rate-and-the-number-of-trees)
+- [What does early stopping do, and why does it make the validation score a little flattering?](#early-stopping)
+- [Why are histogram-based boosters faster?](#the-fast-boosters)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's user guide on [histogram-based gradient boosting](https://scikit-learn.org/1.6/modules/ensemble.html#histogram-based-gradient-boosting).
+- The [XGBoost documentation](https://xgboost.readthedocs.io/en/stable/), and StatQuest's series on [XGBoost](https://www.youtube.com/watch?v=OtD8wVaFm6E).
+- Kaggle's free [Intermediate Machine Learning](https://www.kaggle.com/learn/intermediate-machine-learning) course, which includes a lesson on XGBoost.

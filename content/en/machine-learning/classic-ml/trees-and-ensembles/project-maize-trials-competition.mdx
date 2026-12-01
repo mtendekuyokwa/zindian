@@ -1,0 +1,74 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+This is the last project of the Classic ML course, and the closest yet to a real Zindi competition: a regression problem on a table of mixed features, scored on RMSE, where the relationships bend and interact. You'll work through it the way strong competitors do: explore first, set a baseline, compare a family of models with cross-validation, tune the best one carefully, and only then submit.
+
+<Note title="This data is made up" variant="critical">
+  The maize trials were generated with effects real maize shows, but every number is invented. Don't quote them.
+</Note>
+
+## The competition
+
+| File | Rows | What's in it |
+| --- | --- | --- |
+| `Train.csv` | 2,000 | Trials with every column, **including** `yield_kg_ha` |
+| `Test.csv` | 1,000 | The same columns **without** `yield_kg_ha` |
+| `SampleSubmission.csv` | 1,000 | `trial_id` and `yield_kg_ha`, in the same order as `Test.csv` |
+
+The features are `rain_mm`, `planting_week`, `fertiliser_kg_ha`, `soil`, `variety` and `previous_crop`. The metric is **RMSE** in kg per hectare, and lower is better. The notebook's `score(path)` plays the leaderboard. Choose your model by cross-validation on `Train.csv`, and use `score` only to check what you submit.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Explore.** Chart yield against `rain_mm`, `fertiliser_kg_ha` and `planting_week`. Which relationships aren't straight lines?
+     <Revisit>[Your first charts](/lessons/your-first-charts)</Revisit>
+  2. **A baseline and a linear model.** Write a feature function, then cross-validate a mean baseline (`DummyRegressor`) and `LinearRegression` with 5-fold RMSE.
+     <Revisit>[Always start with a baseline](/lessons/what-is-a-model#always-start-with-a-baseline), [Taking turns](/lessons/cross-validation#taking-turns)</Revisit>
+  3. **Trees and a forest.** Cross-validate a decision tree at a few depths, and a random forest.
+     <Revisit>[Depth and overfitting](/lessons/decision-trees#depth-and-overfitting), [The wisdom of many trees](/lessons/random-forests#the-wisdom-of-many-trees)</Revisit>
+  4. **Boosting.** Cross-validate `HistGradientBoostingRegressor` and LightGBM. Then tune LightGBM one setting at a time, keeping a table of what you tried.
+     <Revisit>[The learning rate and the number of trees](/lessons/gradient-boosting#the-learning-rate-and-the-number-of-trees)</Revisit>
+  5. **Submit.** Fit your best model on all of `Train.csv`, predict `Test.csv`, and score `submission.csv`. Submit the linear model too, for comparison. Were the scores close to your cross-validated RMSEs?
+     <Revisit>[Fit, then predict](/lessons/what-is-a-model#fit-then-predict)</Revisit>
+  6. **Explain it.** Look at your model's feature importances and biggest errors. In a text cell, say which model won and by how much, which features mattered, and why trees beat a straight line here.
+     <Revisit>[Feature importance](/lessons/decision-trees#feature-importance)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 2: cross_val_score gives negative numbers">
+  scikit-learn always maximises scores, so error metrics come negated: <code>scoring="neg_root_mean_squared_error"</code>. Put a minus sign in front of the mean to get the RMSE back.
+</Hint>
+
+<Hint title="Requirement 2: the test features don't match the training features">
+  One-hot encoding each file separately can give different columns if a category is missing from one of them. Select the training columns from the test features, <code>make_features(test)[X.columns]</code>, so they line up. Here every category appears in both files, but it's a good habit.
+</Hint>
+
+<Hint title="Requirement 4: which LightGBM settings to try?">
+  Start with <code>n_estimators</code> and <code>learning_rate</code> together: halve the learning rate and roughly double the trees. Then try <code>num_leaves</code> (how complex each tree can be) and <code>min_child_samples</code> (the fewest trials allowed in a leaf). Change one thing at a time, and only keep a change if the cross-validated RMSE improves by more than its fold-to-fold spread.
+</Hint>
+
+<Hint title="Requirement 6: LightGBM's importances are whole numbers">
+  By default LightGBM counts how many times each feature was used to split, not how much it reduced the error. Pass <code>importance_type="gain"</code> when you create the model to get the error reduction instead, which is closer to scikit-learn's.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Your cross-validated RMSEs come out about **1,407** for the mean baseline, **1,189** for linear regression, **358** for the random forest, and **324** for LightGBM with default settings.
+- Your tuning table shows what you tried, and whether each change beat the fold-to-fold spread.
+- On the leaderboard, linear regression scores about **1,192** and default LightGBM about **307**. A predict-the-mean submission would score about **1,466**.
+- Your explanation names the effects a straight line can't capture.
+- You've posted your notebook and score in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.world/competitions). Find a past tabular competition and read the winners' write-ups in its discussion board: count how many used gradient boosting.
+- LightGBM's [documentation](https://lightgbm.readthedocs.io/en/v4.6.0/), version 4.6.0 to match Colab.

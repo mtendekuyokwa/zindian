@@ -101,6 +101,14 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   (data leakage), nearest neighbours (assigned in Evaluating Models)
 - Google Machine Learning Crash Course: dividing datasets, overfitting, thresholds and the
   confusion matrix, accuracy/precision/recall, ROC and AUC
+- Google's free Decision Forests course: https://developers.google.com/machine-learning/decision-forests
+  (Decision trees, Growing decision trees, Random Forest, Gradient Boosted Decision Trees pages)
+- LightGBM 4.6.0 docs (Colab's version): https://lightgbm.readthedocs.io/en/v4.6.0/
+- XGBoost docs: https://xgboost.readthedocs.io/en/stable/ (XGBoost 3.4.1 is on Colab; not used in
+  exercises because installing it locally pulls a large CUDA package)
+- StatQuest: decision and regression trees, random forests, gradient boost and XGBoost videos
+- *Python Data Science Handbook* 05.08 (random forests) is **not** assigned: it imports
+  `sklearn.cross_validation` and a local helpers module.
 - *Python Data Science Handbook* 05.03 (model validation) is **not** assigned: it imports
   `sklearn.cross_validation`, `sklearn.grid_search` and `sklearn.learning_curve`, all removed.
 - Additional resources for optimisation: Sebastian Ruder's overview of gradient descent
@@ -162,7 +170,8 @@ Bank, 2 min). It's used as a short "AI startups in Africa" clip.
   `scripts/build_notebooks.py` and its `nb_<section>.py` modules: market prices,
   rainfall, the farm survey (raw and clean) and the district rainfall table.
   None of it is real. The grey leaf spot field survey (Train/Test/SampleSubmission
-  in the First Models project) is also made up; the disease is real.
+  in the First Models project) is also made up; the disease is real. So are the maize
+  variety trials (Trees and Ensembles), generated with plausible non-linear effects.
 
 ## Design
 

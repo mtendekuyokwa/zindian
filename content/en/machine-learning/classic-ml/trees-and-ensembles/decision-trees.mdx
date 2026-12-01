@@ -1,0 +1,113 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { TreeExplorer } from "~/components/viz/Trees";
+
+## Introduction
+
+Linear models add up the effect of each feature. Real data often doesn't work that way. Rain helps maize up to a point, and then waterlogging hurts. Fertiliser pays off only when there's enough moisture to use it. A straight line can't bend to fit that. **Decision trees** can, and the models built from many trees, random forests and gradient boosting, win more tabular competitions on Zindi and elsewhere than anything else.
+
+This section uses a new practice dataset: 2,000 **maize variety trials**, each with its season's rainfall, planting week, fertiliser, soil, seed and previous crop, and the yield. It's made up, but it was generated with effects like these, the kind real maize shows.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why a straight-line model struggles with data like this.
+- How a decision tree makes predictions with a series of yes-or-no questions.
+- How a tree chooses its questions.
+- How a tree's depth moves it from underfitting to overfitting.
+- How to read a tree's rules and its feature importances.
+
+## Where a straight line fails
+
+Fit a `LinearRegression` to the trials and its validation RMSE is about **1,161 kg/ha**, in a dataset where yields range from 100 to 6,000. Plot yield against rainfall in the practice notebook and you'll see why: the yields rise to a hump around 1,000 mm and fall again. A linear model can only say "more rain, more maize" or "more rain, less maize", never "more, up to a point". It can't capture **interactions** either, where the effect of one feature depends on another, as fertiliser's effect depends on rain.
+
+## Questions and leaves
+
+A decision tree predicts by asking a question about one feature, then another question depending on the answer, and so on until it reaches a **leaf**. For regression, each leaf predicts the average yield of the training trials that ended up there. Grow the tree a level at a time, and follow a few trials through it:
+
+<TreeExplorer />
+
+`export_text` prints a fitted tree's rules. Here's the depth-2 tree:
+
+```python
+from sklearn.tree import DecisionTreeRegressor, export_text
+
+small_tree = DecisionTreeRegressor(max_depth=2, random_state=0).fit(X_train, y_train)
+print(export_text(small_tree, feature_names=list(X.columns)))
+```
+
+```text
+|--- rain_mm <= 649.50
+|   |--- planting_week <= 5.50
+|   |   |--- value: [1430.49]
+|   |--- planting_week >  5.50
+|   |   |--- value: [756.94]
+|--- rain_mm >  649.50
+|   |--- rain_mm <= 1255.50
+|   |   |--- value: [3780.48]
+|   |--- rain_mm >  1255.50
+|   |   |--- value: [2249.65]
+```
+
+Four leaves, four predictions, and the rules already describe the data: dry seasons yield little, especially when planted late; moderate rain yields most; very wet seasons yield less again. With only two questions, its validation RMSE is 841, already far better than the straight line.
+
+Trees have two practical advantages: they don't need features to be on the same scale, because each question looks at one feature on its own; and they handle interactions naturally, because a question lower down only applies to the trials that answered "yes" above it.
+
+## How a tree chooses its questions
+
+To pick a question, the tree tries **every feature and every possible threshold**, and keeps the split that makes the two groups' yields as **uniform** as possible: for regression, the split that reduces the squared error the most. Then it does the same inside each group, and so on. It never goes back to reconsider an earlier question, so it's fast, but not guaranteed to find the best possible tree.
+
+That's how the first question came to be `rain_mm <= 649.5`. In the made-up data, 650 mm is where fertiliser starts to pay off, and the tree found that threshold on its own.
+
+## Depth and overfitting
+
+Left alone, a tree keeps splitting until every leaf is pure, which on noisy data means one or two trials per leaf: perfect memorisation. In the practice notebook you'll fit trees of every depth from 1 to 15:
+
+- training RMSE falls steadily, to just 41 kg/ha at depth 15;
+- validation RMSE falls to about 464 around depth 8 to 10, then creeps back up;
+- a full-depth tree, with no limit at all, scores 495 on validation.
+
+It's the same picture as `k` in k-nearest neighbours. The settings that control it are `max_depth`, and `min_samples_leaf`, which stops a leaf having fewer than a given number of trials. Choose them with cross-validation.
+
+<Note title="Classification trees">
+  Everything here works the same for classification with <code>DecisionTreeClassifier</code>. Each leaf predicts the most common class among its training rows, and its share of each class is the predicted probability.
+</Note>
+
+## Feature importance
+
+A fitted tree records how much each feature reduced the error across all its splits. `feature_importances_` gives those shares, adding up to 1:
+
+```python
+importance = pd.Series(tree.feature_importances_, index=X.columns).sort_values(ascending=False)
+```
+
+Here, `rain_mm` comes first by a long way. Importances are a quick, useful first look at what a model relies on, but treat them with care: they describe this model on this data, not cause and effect, and they can be misleading when two features carry the same information.
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest's introduction to trees, then the regression version used in this lesson:
+     <Watch href="https://www.youtube.com/watch?v=_L39rN6gz7Y" title="Decision and Classification Trees, Clearly Explained!!!" by="StatQuest with Josh Starmer" length="18 min" />
+     <Watch href="https://www.youtube.com/watch?v=g9c66TUylZ4" title="Regression Trees, Clearly Explained!!!" by="StatQuest with Josh Starmer" length="23 min" />
+  2. Read [Decision trees](https://developers.google.com/machine-learning/decision-forests/decision-trees) and [Growing decision trees](https://developers.google.com/machine-learning/decision-forests/growing) from Google's free Decision Forests course.
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why can't a linear model fit a yield that rises with rain and then falls?](#where-a-straight-line-fails)
+- [What is an interaction between features?](#where-a-straight-line-fails)
+- [How does a regression tree make a prediction?](#questions-and-leaves)
+- [Why don't trees need features on the same scale?](#questions-and-leaves)
+- [How does a tree choose which question to ask?](#how-a-tree-chooses-its-questions)
+- [What happens to training and validation error as a tree grows deeper?](#depth-and-overfitting)
+- [What does a feature importance tell you, and what doesn't it?](#feature-importance)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's user guide on [decision trees](https://scikit-learn.org/1.6/modules/tree.html), including its advantages and disadvantages.
+- The rest of Google's [Decision Forests](https://developers.google.com/machine-learning/decision-forests) course, which the next two lessons also use.

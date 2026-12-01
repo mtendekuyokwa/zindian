@@ -1,0 +1,93 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { ForestVotes } from "~/components/viz/Trees";
+
+## Introduction
+
+A single deep tree overfits: it learns the training data's noise along with its pattern. But different trees, trained on slightly different data, learn *different* noise, while the pattern underneath stays the same. Average many of them, and the noise tends to cancel out while the pattern adds up. That's a **random forest**, one of the most reliable models in machine learning: hard to get badly wrong, and often very good with almost no tuning.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- The idea of an ensemble: combining many models into one.
+- The two kinds of randomness that make a random forest work.
+- How the number of trees affects the result.
+- What the out-of-bag score is.
+- How a forest's predictions and feature importances come about.
+
+## The wisdom of many trees
+
+On the maize trials, a single full-depth tree has a validation RMSE of about **495 kg/ha**. A forest of 200 such trees gets **366**, a quarter less error, without any tuning:
+
+```python
+from sklearn.ensemble import RandomForestRegressor
+
+forest = RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=-1)
+forest.fit(X_train, y_train)
+root_mean_squared_error(y_val, forest.predict(X_val))   # about 366
+```
+
+`n_estimators` is the number of trees, and `n_jobs=-1` builds them on all your computer's processor cores at once. A forest's prediction is simply the average of its trees' predictions. See how widely individual trees disagree, and how their average compares:
+
+<ForestVotes />
+
+## Two kinds of randomness
+
+If every tree saw the same data, every tree would be the same, and averaging would achieve nothing. A random forest makes its trees different in two ways:
+
+- **Bootstrap samples.** Each tree is trained on a random sample of the training rows, drawn **with replacement**, the same size as the original. Some rows appear twice or more, and about a third don't appear at all. This is the bootstrap from the statistics section, put to work. Combining models trained on bootstrap samples is called **bagging**.
+- **Random features.** At every split, a tree can be made to consider only a random subset of the features. This stops every tree from asking the same strong question, here about rain, first, and makes the trees more different from each other. The setting is `max_features`. scikit-learn's classifier does this by default; its regressor, used here, considers every feature unless you set `max_features` lower, such as `0.5`, which is worth trying with cross-validation.
+
+Each tree on its own is worse than a normal tree, because it's seen less of the data. Together they're much better.
+
+## How many trees?
+
+More trees never makes a forest overfit; it just makes the average steadier. In the practice notebook, the validation RMSE goes from 530 with one tree, to 382 with 10, to about 365 with 100, and then stays there: 200 and 400 trees are no better than 100, give or take noise. Past a point, extra trees only cost time. A few hundred is usually plenty.
+
+## The out-of-bag score
+
+Because each tree skipped about a third of the rows, every row was left out of about a third of the trees. Predicting each row with only those trees gives a validation score without setting any data aside: the **out-of-bag** (OOB) score.
+
+```python
+forest = RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=-1, oob_score=True)
+forest.fit(X, y)
+forest.oob_score_   # about 0.938
+```
+
+For regression it's an R²: here the forest explains about 94% of the variation in yield, judged only on rows each tree hadn't seen. It's a handy free check, though cross-validation is still the standard for comparing models.
+
+<Note title="Forests are a strong default" variant="tip">
+  When you start a new tabular problem, a random forest with default settings is an excellent second model, after a simple baseline. It needs no scaling, copes with irrelevant features, and is hard to overfit badly. If something much fancier can't beat it, the fancy model probably isn't worth it.
+</Note>
+
+## Feature importance in a forest
+
+A forest's `feature_importances_` averages its trees' importances, which makes them steadier than a single tree's. On the trials, `rain_mm` is again the most important by far. The same cautions apply as before: importances show what the model uses, not what causes the yield.
+
+## Assignment
+
+<Assignment>
+  1. Watch StatQuest on random forests:
+     <Watch href="https://www.youtube.com/watch?v=J4Wdy0Wc_xQ" title="StatQuest: Random Forests Part 1 - Building, Using and Evaluating" by="StatQuest with Josh Starmer" length="10 min" />
+  2. Read the [Random Forest](https://developers.google.com/machine-learning/decision-forests/intro-to-decision-forests) page of Google's Decision Forests course.
+  3. Do the "Random Forests" lesson at the end of Kaggle's [Intro to Machine Learning](https://www.kaggle.com/learn/intro-to-machine-learning).
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why does averaging many trees reduce error?](#the-wisdom-of-many-trees)
+- [What is a bootstrap sample, and what is bagging?](#two-kinds-of-randomness)
+- [Why does each split consider only some of the features?](#two-kinds-of-randomness)
+- [Can adding more trees make a random forest overfit?](#how-many-trees)
+- [What is the out-of-bag score, and why is it "free"?](#the-out-of-bag-score)
+- [Why is a random forest a good second model to try?](#the-out-of-bag-score)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's user guide on [random forests](https://scikit-learn.org/1.6/modules/ensemble.html#random-forests-and-other-randomized-tree-ensembles).
+- Google's [Decision Forests](https://developers.google.com/machine-learning/decision-forests) course, all of it.

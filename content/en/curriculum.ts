@@ -543,7 +543,40 @@ export const curriculum: LearningPath[] = [
             slug: "trees-and-ensembles",
             title: "Trees and Ensembles",
             description: "Decision trees, random forests and gradient boosting.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "decision-trees",
+                title: "Decision trees",
+                description:
+                  "A model made of yes-or-no questions: how trees split data, read rules, and overfit when they grow too deep.",
+                type: "lesson",
+                notebook: "decision-trees.ipynb",
+              },
+              {
+                slug: "random-forests",
+                title: "Random forests",
+                description:
+                  "Average hundreds of different trees to cancel out their mistakes, and get a free validation score on the way.",
+                type: "lesson",
+                notebook: "random-forests.ipynb",
+              },
+              {
+                slug: "gradient-boosting",
+                title: "Gradient boosting",
+                description:
+                  "Add small trees one at a time, each fixing the last ones' errors: the method behind most tabular competition wins.",
+                type: "lesson",
+                notebook: "gradient-boosting.ipynb",
+              },
+              {
+                slug: "project-maize-trials-competition",
+                title: "Project: The maize trials competition",
+                description:
+                  "Compare linear models, forests and boosting by cross-validation on non-linear data, tune LightGBM, and submit.",
+                type: "project",
+                notebook: "maize-trials-competition.ipynb",
+              },
+            ],
           },
         ],
       },

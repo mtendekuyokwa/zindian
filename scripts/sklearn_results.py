@@ -37,6 +37,7 @@ from sklearn.preprocessing import StandardScaler
 
 import nb_first_models as fm
 from nb_evaluating import KS, PUBLIC_SEED, THRESHOLDS, add_sprayed, features
+import nb_trees as nt
 
 warnings.simplefilter("ignore", DeprecationWarning)  # raised inside scikit-learn/SciPy
 
@@ -116,9 +117,111 @@ def main():
         ])
     out["project_thresholds"] = rows
 
+    out["trees"] = trees_results()
+
     path = Path(__file__).with_name("sklearn_results.json")
     path.write_text(json.dumps(out, indent=1) + "\n")
     print(f"wrote {path.name} with scikit-learn {sklearn.__version__}")
+
+
+def trees_results() -> dict:
+    """Trees and Ensembles, on the made-up maize trials."""
+    import lightgbm as lgb
+    from sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingRegressor, RandomForestRegressor
+    from sklearn.linear_model import LinearRegression
+    from sklearn.metrics import root_mean_squared_error as rmse
+    from sklearn.tree import DecisionTreeRegressor
+
+    trials = pd.read_csv(io.StringIO(nt.train_csv()))
+    X, y = nt.features(trials), trials["yield_kg_ha"]
+    Xtr, Xva, ytr, yva = train_test_split(X, y, test_size=0.25, random_state=0)
+    cols = list(X.columns)
+    r = {}
+    r["linear_val_rmse"] = rmse(yva, LinearRegression().fit(Xtr, ytr).predict(Xva))
+
+    r["depth_train"], r["depth_val"] = [], []
+    for d in nt.DEPTHS:
+        t = DecisionTreeRegressor(max_depth=d, random_state=0).fit(Xtr, ytr)
+        r["depth_train"].append(rmse(ytr, t.predict(Xtr)))
+        r["depth_val"].append(rmse(yva, t.predict(Xva)))
+    imp = pd.Series(DecisionTreeRegressor(max_depth=6, random_state=0).fit(Xtr, ytr).feature_importances_, index=cols)
+    r["tree_top_feature"] = imp.sort_values(ascending=False).index[0]
+
+    t3 = DecisionTreeRegressor(max_depth=3, random_state=0).fit(Xtr, ytr).tree_
+
+    def node(i):
+        n = {"samples": int(t3.n_node_samples[i]), "value": round(float(t3.value[i][0][0]))}
+        if t3.children_left[i] != -1:
+            n["feature"] = cols[t3.feature[i]]
+            n["threshold"] = round(float(t3.threshold[i]), 1)
+            n["left"] = node(t3.children_left[i])
+            n["right"] = node(t3.children_right[i])
+        return n
+
+    r["tree3"] = node(0)
+
+    r["full_tree_val"] = rmse(yva, DecisionTreeRegressor(random_state=0).fit(Xtr, ytr).predict(Xva))
+    forest = RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=-1).fit(Xtr, ytr)
+    r["forest_val"] = rmse(yva, forest.predict(Xva))
+    r["forest_counts"] = [
+        rmse(yva, RandomForestRegressor(n_estimators=n, random_state=0, n_jobs=-1).fit(Xtr, ytr).predict(Xva)) for n in nt.TREE_COUNTS
+    ]
+    r["oob_r2"] = RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=-1, oob_score=True).fit(X, y).oob_score_
+    r["forest_top_feature"] = pd.Series(forest.feature_importances_, index=cols).sort_values(ascending=False).index[0]
+    small = RandomForestRegressor(n_estimators=25, random_state=0, n_jobs=-1).fit(Xtr, ytr)
+    raw = trials.loc[Xva.index]
+    examples = []
+    for i in range(5):
+        row = Xva.iloc[[i]].to_numpy()
+        src = raw.iloc[i]
+        examples.append({
+            "id": src["trial_id"],
+            "rain": int(src["rain_mm"]),
+            "week": int(src["planting_week"]),
+            "fert": int(src["fertiliser_kg_ha"]),
+            "soil": src["soil"],
+            "variety": src["variety"],
+            "prev": src["previous_crop"],
+            "actual": int(src["yield_kg_ha"]),
+            "trees": [round(float(e.predict(row)[0])) for e in small.estimators_],
+        })
+    r["forest_examples"] = examples
+
+    t1 = DecisionTreeRegressor(max_depth=2, random_state=0).fit(Xtr, ytr)
+    t2 = DecisionTreeRegressor(max_depth=2, random_state=0).fit(Xtr, ytr - t1.predict(Xtr))
+    r["hand_boost"] = [rmse(yva, t1.predict(Xva)), rmse(yva, t1.predict(Xva) + t2.predict(Xva))]
+    gbr = GradientBoostingRegressor(n_estimators=300, max_depth=3, learning_rate=0.1, random_state=0).fit(Xtr, ytr)
+    r["gbr_val_300"] = rmse(yva, gbr.predict(Xva))
+    neg = "neg_root_mean_squared_error"
+    r["hgb_cv"] = -cross_val_score(HistGradientBoostingRegressor(random_state=0), X, y, cv=5, scoring=neg).mean()
+    r["lgbm_cv"] = -cross_val_score(lgb.LGBMRegressor(verbose=-1, random_state=0), X, y, cv=5, scoring=neg).mean()
+    r["linear_cv"] = -cross_val_score(LinearRegression(), X, y, cv=5, scoring=neg).mean()
+    r["forest_cv"] = -cross_val_score(RandomForestRegressor(n_estimators=200, random_state=0, n_jobs=-1), X, y, cv=5, scoring=neg).mean()
+    r["tree8_cv"] = -cross_val_score(DecisionTreeRegressor(max_depth=8, random_state=0), X, y, cv=5, scoring=neg).mean()
+
+    # Boosting on rainfall alone, for the diagram.
+    grid = list(range(350, 1501, 10))
+    rain_tr, rain_va = Xtr[["rain_mm"]], Xva[["rain_mm"]]
+    g1 = GradientBoostingRegressor(n_estimators=300, max_depth=2, learning_rate=0.1, random_state=0).fit(rain_tr, ytr)
+    gridX = pd.DataFrame({"rain_mm": grid})
+    staged_grid = list(g1.staged_predict(gridX))
+    staged_val = list(g1.staged_predict(rain_va))
+    r["boost_grid"] = grid
+    pts = trials.loc[Xtr.index[:300]]
+    r["boost_points"] = [[int(a), int(b)] for a, b in zip(pts["rain_mm"], pts["yield_kg_ha"])]
+    r["boost_stages"] = [
+        {"stage": s, "pred": [round(float(v)) for v in staged_grid[s - 1]], "rmse": round(rmse(yva, staged_val[s - 1]), 1)}
+        for s in nt.BOOST_STAGES
+    ]
+
+    # Project: the leaderboard scores of a few submissions.
+    test = pd.read_csv(io.StringIO(nt.test_csv()))
+    truth = np.array([t["yield_kg_ha"] for t in nt.trials_test()])
+    Xt = nt.features(test)[cols]
+    r["project_linear"] = rmse(truth, LinearRegression().fit(X, y).predict(Xt))
+    r["project_lgbm"] = rmse(truth, lgb.LGBMRegressor(verbose=-1, random_state=0).fit(X, y).predict(Xt))
+    r["project_mean"] = rmse(truth, np.full(len(truth), y.mean()))
+    return {k: (round(v, 6) if isinstance(v, float) else v) for k, v in r.items()}
 
 
 if __name__ == "__main__":
