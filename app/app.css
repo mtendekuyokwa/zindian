@@ -96,6 +96,18 @@ a {
   color: inherit;
 }
 
+/* Code must show exactly what was typed: no ligatures, so "==" never
+   turns into one long glyph and "=" vs "==" stays visible to beginners. */
+code,
+pre,
+kbd,
+samp,
+.code-line,
+.mono-label {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0, "dlig" 0;
+}
+
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
@@ -2141,4 +2153,302 @@ a {
   font-size: 12px;
   color: var(--ink-3);
   margin-right: 2px;
+}
+
+/* ---------- Files and Libraries diagrams ---------- */
+
+.viz .seg code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  color: inherit;
+}
+
+/* Import styles */
+.imp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+.imp-box {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  min-height: 100%;
+}
+.imp-yours {
+  border-style: dashed;
+  border-color: var(--ink-3);
+}
+.imp-arrow {
+  color: var(--ink-3);
+}
+.viz .imp-names {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.viz .imp-names li {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  color: var(--ink-3);
+}
+.viz .imp-names li.is-reachable {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.viz .imp-names li.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.viz .imp-tries {
+  list-style: none;
+  padding: 0;
+  margin-top: 18px;
+  display: grid;
+  gap: 6px;
+}
+.viz .imp-tries li {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 7px 12px;
+  border-radius: var(--radius-xs);
+  background: var(--sunken);
+}
+.imp-result {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.imp-tries .is-ok .imp-result {
+  color: var(--ink-2);
+}
+.imp-tries .is-err {
+  background: var(--alert-soft);
+}
+.imp-tries .is-err .imp-result {
+  color: var(--alert);
+}
+@media (max-width: 560px) {
+  .imp-grid {
+    grid-template-columns: 1fr;
+  }
+  .imp-arrow {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+}
+
+/* File modes */
+.fm-grid {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.fm-file {
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--surface);
+}
+.viz .fm-lines {
+  list-style: none;
+  padding: 0;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  counter-reset: fl;
+}
+.viz .fm-lines li {
+  margin: 0;
+  padding: 3px 6px;
+  border-radius: 4px;
+  counter-increment: fl;
+}
+.viz .fm-lines li::before {
+  content: counter(fl);
+  color: var(--ink-3);
+  display: inline-block;
+  width: 1.6em;
+}
+.viz .fm-lines li.is-new {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.viz .fm-lines li.fm-empty::before {
+  content: none;
+}
+.fm .nb-out {
+  margin-top: 12px !important;
+}
+
+/* CSV split */
+.csvs-raw {
+  margin-bottom: 14px !important;
+}
+.csvs-out {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+}
+.csvs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--sunken);
+}
+.csvs-row.is-bad {
+  background: var(--alert-soft);
+}
+.csvs-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.csvs-cell {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}
+.csvs-note {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.csvs-row.is-bad .csvs-note {
+  color: var(--alert);
+}
+.viz .csvs-dict {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+}
+.csvs-key {
+  color: var(--ink-3);
+}
+
+/* Traceback */
+.viz .tb-pre {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.tb-line {
+  color: var(--ink-3);
+  transition: color 0.15s;
+}
+.tb-line.is-arrow {
+  font-weight: 600;
+}
+.tb-line.is-on,
+.tb-last .is-on {
+  color: var(--ink);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.tb-last {
+  color: var(--ink);
+}
+.tb-explain {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+.tb-title {
+  font-weight: 600;
+}
+.tb-explain p + p {
+  margin-top: 4px;
+}
+.tb .tb-line.is-on {
+  color: var(--accent-ink);
+}
+.tb .tb-last .is-on {
+  color: var(--accent-ink);
+}
+
+/* Cleaning pipeline */
+.cp-grid {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 560px) {
+  .viz .cp-values {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.viz .cp-code {
+  list-style: none;
+  padding: 10px;
+  background: var(--sunken);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+}
+.viz .cp-code li {
+  margin: 0;
+}
+.viz .cp-values {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.viz .cp-val {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 7.5em auto 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line-soft);
+}
+.viz .cp-val code {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: 13px;
+  white-space: pre;
+}
+.cp-raw {
+  color: var(--ink-3);
+}
+.cp-arrow {
+  color: var(--ink-3);
+}
+.viz .cp-val.is-done {
+  background: var(--sunken);
+}
+.viz .cp-val.is-done .cp-now {
+  font-weight: 600;
+}
+.viz .cp-val.is-new {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.viz .cp-val.is-new code,
+.viz .cp-val.is-new .cp-arrow {
+  color: var(--accent-ink);
 }

@@ -1,0 +1,148 @@
+import { Assignment, Note } from "~/components/lesson";
+import { CsvSplit, FileModes } from "~/components/viz/Files";
+
+## Introduction
+
+Data doesn't live inside your notebook. It arrives as files: a CSV downloaded from Zindi, a log exported from a weather station, a spreadsheet from a colleague. And when you've finished, your results need to go back out as files too, like the submission file every Zindi competition asks for. This lesson covers reading and writing files with plain Python. In the next section pandas will do much of this in one line, but you'll understand what it's doing for you, and you'll know what to do when it can't.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Where files live in Colab, and how to get them in and out.
+- How to read a text file, all at once or line by line.
+- How to write and append to a file, and the mistake that wipes a file.
+- Why CSV files need the `csv` module rather than splitting on commas.
+- How to write your own CSV file.
+
+## Where files live in Colab
+
+Each Colab notebook runs on a computer in a Google data centre, and that computer has its own folders. Click the **folder icon** on the left of Colab to open the **Files panel**. Your notebook's working folder is `/content`, so a file called `notes.txt` there can simply be opened as `"notes.txt"`.
+
+- **To upload** a file, use the upload button at the top of the Files panel, or drag the file onto it.
+- **To download** one, click the three dots next to it and choose **Download**.
+- **Everything in the Files panel is temporary.** When the session ends, it's deleted. Download anything you want to keep.
+
+To keep files between sessions, connect your Google Drive:
+
+```python
+from google.colab import drive
+drive.mount("/content/drive")
+# Your Drive is now a folder: /content/drive/MyDrive/
+```
+
+Colab will ask you to allow access. After that, files in `MyDrive` stay where they are.
+
+## Reading a file
+
+Open a file with `open()`, inside a `with` block:
+
+```python
+with open("markets.txt") as f:
+    text = f.read()        # the whole file as one string
+
+print(text)
+```
+
+`with` closes the file for you when the indented block ends, even if something goes wrong inside it. Always use it.
+
+More often you'll want one line at a time. Looping over a file gives you its lines:
+
+```python
+markets = []
+with open("markets.txt") as f:
+    for line in f:
+        name = line.strip()    # remove the "\n" at the end, and stray spaces
+        if name:               # skip blank lines: "" counts as false
+            markets.append(name)
+```
+
+Every line you read ends with `"\n"`, the invisible "new line" character, except perhaps the last. That's why you'll write `.strip()` almost every time you read a line.
+
+## Writing and appending
+
+To write, pass a **mode** as the second argument to `open()`. The mode matters more than anything else in this lesson. Try each one:
+
+<FileModes />
+
+```python
+with open("notes.txt", "w") as f:          # "w" starts from an empty file
+    f.write("Maize is cheapest after harvest.\n")
+    f.write("Prices rise in the lean season.\n")
+
+with open("notes.txt", "a") as f:          # "a" adds to the end
+    f.write("Beans swing less than maize.\n")
+```
+
+Two things to notice: `write` doesn't add a newline, so you add `"\n"` yourself; and `write` only accepts strings, so convert numbers first, for example with an f-string.
+
+<Note title="&quot;w&quot; doesn't ask" variant="critical">
+  Opening an existing file with <code>"w"</code> empties it straight away, with no warning and no undo. Before you run a cell that writes, check the file name twice, and never write to the file you're reading from.
+</Note>
+
+## CSV files
+
+A **CSV** (comma-separated values) file is a table saved as text: one row per line, with commas between the columns, and usually a header row of column names first. Almost every dataset you'll meet, including every Zindi competition, comes as CSV.
+
+It's tempting to read one by splitting each line on commas. Here's why that goes wrong:
+
+<CsvSplit />
+
+Use the `csv` module instead. `csv.DictReader` reads the header row and gives you each following row as a dictionary:
+
+```python
+import csv
+
+with open("maize-prices.csv") as f:
+    rows = list(csv.DictReader(f))
+
+print(rows[0])
+# {'market': 'Lilongwe, Area 25', 'month': '2025-01', 'price_mwk_per_kg': '955'}
+```
+
+Notice that the price came back as `'955'`, a string. A CSV file is just text, so **every value is read as a string**. Converting the ones you need is your job, as you saw in the market prices project.
+
+## Writing CSV files
+
+`csv.DictWriter` does the reverse. Tell it the column names, write the header, then write your rows:
+
+```python
+with open("expensive.csv", "w", newline="") as f:
+    writer = csv.DictWriter(f, fieldnames=["market", "month", "price_mwk_per_kg"])
+    writer.writeheader()
+    for row in rows:
+        if int(row["price_mwk_per_kg"]) > 950:
+            writer.writerow(row)
+```
+
+`newline=""` stops some computers from adding blank lines between rows. Use it whenever you open a file for the `csv` module to write. This is exactly how you'll build a Zindi submission file: a header, then one row per prediction.
+
+## Assignment
+
+<Assignment>
+  1. Read W3Schools' pages on [file handling](https://www.w3schools.com/python/python_file_handling.asp), [reading files](https://www.w3schools.com/python/python_file_open.asp) and [writing files](https://www.w3schools.com/python/python_file_write.asp).
+  2. Read [7.2 Reading and Writing Files](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files) and [7.2.1 Methods of File Objects](https://docs.python.org/3/tutorial/inputoutput.html#methods-of-file-objects) in the official Python tutorial. Skip `seek` and `tell`; you won't need them.
+  3. Read "The csv Module" section of [chapter 16 of Automate the Boring Stuff with Python](https://automatetheboringstuff.com/2e/chapter16/), free online. Stop at "Project: Removing the Header from CSV Files".
+  4. Open Colab's own notebook on [external data](https://colab.research.google.com/notebooks/io.ipynb). Read the parts on uploading and downloading files and on mounting Google Drive, and skip the rest.
+  5. Complete the [practice notebook](#notebook) for this lesson. Some exercises are followed by a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What happens to files in Colab's Files panel when your session ends, and how can you keep them?](#where-files-live-in-colab)
+- [Why should you open files inside a `with` block?](#reading-a-file)
+- [Why do you usually call `.strip()` on each line you read?](#reading-a-file)
+- [What's the difference between the modes `"w"` and `"a"`?](#writing-and-appending)
+- [Why doesn't `line.split(",")` work reliably on CSV files?](#csv-files)
+- [What type is every value that `csv.DictReader` gives you?](#csv-files)
+- [What does `newline=""` do when writing a CSV file?](#writing-csv-files)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The [csv module documentation](https://docs.python.org/3/library/csv.html), including the options for files that use semicolons or tabs instead of commas.
+- Real Python's [Reading and Writing CSV Files in Python](https://realpython.com/python-csv/), which also gives a first look at pandas.
+- [Chapter 9 of Automate the Boring Stuff](https://automatetheboringstuff.com/2e/chapter9/), on file paths and folders, for when your files aren't all in one place.

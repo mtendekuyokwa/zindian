@@ -8,3 +8,6 @@
 
 # Reference books and other local-only files. Do not publish these.
 *.pdf
+
+# Python
+__pycache__/

@@ -1,0 +1,126 @@
+import { Assignment, Note } from "~/components/lesson";
+import { ImportStyles } from "~/components/viz/ImportStyles";
+
+## Introduction
+
+So far you've written every line yourself. Real data science doesn't work like that. Someone has already written code to take square roots, work out medians, handle dates, read spreadsheets and train models, and tested it far more than you could. That code comes in **modules**, and collections of modules are called **libraries** or **packages**. Using them well is most of the job: the rest of this course is largely about four libraries, NumPy, pandas, scikit-learn and PyTorch.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What modules, libraries and packages are.
+- Three ways to import, and what each one gives you.
+- Some useful parts of Python's standard library: `math`, `statistics`, `random` and `datetime`.
+- How to install a package that Colab doesn't already have.
+- How to find out what a function does without leaving your notebook.
+
+## Importing a module
+
+A **module** is a file of Python code: functions, values and more, that you can use once you've imported it. Python comes with hundreds of them, together called the **standard library**. To use one, `import` it, usually at the top of your notebook:
+
+```python
+import math
+
+print(math.sqrt(2025))   # 45.0
+print(math.ceil(7.2))    # 8: rounds up
+print(math.pi)           # 3.141592653589793
+```
+
+`import math` gives you one new name, `math`. Everything inside the module is reached through it with a dot. The dot means "the thing called `sqrt` that lives inside `math`".
+
+## Three ways to import
+
+There are three common forms, and each one puts different names into your notebook. Switch between them and see which lines still work:
+
+<ImportStyles />
+
+When should you use which?
+
+- `import math` is the clearest: anyone reading `math.sqrt` knows where `sqrt` came from. Use it by default.
+- `from math import sqrt` is handy when you use one or two functions a lot, but it hides where they came from.
+- `import ... as ...` is mostly used for libraries with long names that everyone shortens the same way. You'll write `import numpy as np` and `import pandas as pd` in almost every notebook from the next section on. Stick to these standard short names so others can read your code.
+
+<Note title="NameError after an import?" variant="tip">
+  If you get <code>NameError: name 'math' is not defined</code>, either the import cell hasn't been run (run it again after restarting Colab) or you imported in a different form from the one you're using.
+</Note>
+
+## The standard library
+
+You don't need to memorise the standard library, only to know roughly what's in it so you think to look. Four modules you'll use in this course:
+
+```python
+import statistics
+prices = [450, 480, 520, 610, 2000]
+print(statistics.mean(prices))     # 812
+print(statistics.median(prices))   # 520: the middle value, not pulled up by 2000
+
+import random
+random.seed(42)                    # makes the "random" results repeatable
+print(random.choice(["Lilongwe", "Blantyre", "Mzuzu"]))
+
+from datetime import date
+planted = date(2024, 11, 25)
+harvested = date(2025, 3, 30)
+print((harvested - planted).days)  # 125
+```
+
+Notice the mean and median above. One very high price drags the mean far above every other value, while the median stays put. Which is "right" depends on the question you're asking, and you'll come back to this in the statistics section.
+
+`random.seed` matters more than it looks. Machine learning uses randomness everywhere: shuffling data, setting a model's starting values. Setting a seed means you, and anyone checking your Zindi submission, get exactly the same result every time the notebook runs.
+
+## Installing packages
+
+Libraries that aren't part of Python, like pandas or scikit-learn, are **packages** that are installed separately, usually from the [Python Package Index](https://pypi.org/) with a tool called `pip`. Colab comes with the common data science packages already installed, so most of the time you just import them.
+
+When you do need one that isn't there, install it in a cell, starting the line with `!` (which tells Colab to run it as a system command rather than Python):
+
+```python
+!pip install some-package-name
+```
+
+Colab forgets installed packages when the session ends, so keep that cell at the top of the notebook and run it each time.
+
+<Note title="Only install what you trust" variant="critical">
+  Anyone can publish a package. Install only packages that a course, an official guide or a well-known project tells you to, and check the spelling: fake packages with names one letter off popular ones do exist.
+</Note>
+
+## Getting help without leaving the notebook
+
+Every module and function carries its own documentation. Two ways to read it:
+
+```python
+help(statistics.median)   # prints the documentation
+statistics.median?        # Colab only: opens it in a side panel
+```
+
+In Colab you can also type `statistics.` and pause: a list of everything in the module pops up. When the built-in help isn't enough, search for the module name plus "python docs". The official [standard library documentation](https://docs.python.org/3/library/index.html) lists every module with examples.
+
+## Assignment
+
+<Assignment>
+  1. Read W3Schools' short pages on [modules](https://www.w3schools.com/python/python_modules.asp), [math](https://www.w3schools.com/python/python_math.asp) and [dates](https://www.w3schools.com/python/python_datetime.asp). Try the examples.
+  2. Read the opening section and [6.1 More on Modules](https://docs.python.org/3/tutorial/modules.html#more-on-modules) of the official Python tutorial's chapter on modules. Skip the rest of the chapter for now.
+  3. Do [Working with External Libraries](https://www.kaggle.com/code/colinmorris/working-with-external-libraries), the last lesson of Kaggle's Python course, and its exercise. That finishes the course, so claim your certificate.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What's the difference between a module and a package?](#installing-packages)
+- [After `from math import sqrt`, why does `math.sqrt(16)` fail?](#three-ways-to-import)
+- [Why do data scientists write `import pandas as pd` rather than another short name?](#three-ways-to-import)
+- [Why can the mean and the median of the same prices be so different?](#the-standard-library)
+- [Why would you call `random.seed()` before using random numbers?](#the-standard-library)
+- [What does the `!` at the start of `!pip install` do in Colab?](#installing-packages)
+- [Name two ways to read a function's documentation inside Colab.](#getting-help-without-leaving-the-notebook)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The [statistics module documentation](https://docs.python.org/3/library/statistics.html), which lists every function with a short example.
+- Real Python's [Python Modules and Packages](https://realpython.com/python-modules-packages/), a longer explanation, including how to write your own module.
+- Doug Hellmann's [Python Module of the Week](https://pymotw.com/3/), a tour of the standard library one module at a time.

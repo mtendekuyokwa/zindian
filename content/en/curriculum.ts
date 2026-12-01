@@ -160,7 +160,40 @@ export const curriculum: LearningPath[] = [
             title: "Files and Libraries",
             description:
               "Reading files, importing libraries, and writing code that does not fall over on messy input.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "importing-libraries",
+                title: "Using libraries",
+                description:
+                  "Import code other people have written, from Python's standard library and beyond.",
+                type: "lesson",
+                notebook: "importing-libraries.ipynb",
+              },
+              {
+                slug: "reading-and-writing-files",
+                title: "Reading and writing files",
+                description:
+                  "Open text and CSV files, read them line by line, and save your results.",
+                type: "lesson",
+                notebook: "reading-and-writing-files.ipynb",
+              },
+              {
+                slug: "errors-and-messy-data",
+                title: "Errors and messy data",
+                description:
+                  "Read error messages calmly, handle failures with try and except, and clean up values typed by humans.",
+                type: "lesson",
+                notebook: "errors-and-messy-data.ipynb",
+              },
+              {
+                slug: "project-rainfall-records",
+                title: "Project: Cleaning rainfall records",
+                description:
+                  "Clean a messy season of rainfall data from five weather stations, summarise it and save it.",
+                type: "project",
+                notebook: "rainfall-records.ipynb",
+              },
+            ],
           },
         ],
       },

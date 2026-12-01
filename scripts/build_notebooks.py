@@ -4,7 +4,8 @@ Run from the repository root:
 
     python3 scripts/build_notebooks.py
 
-Writes public/notebooks/*.ipynb and public/data/malawi-market-prices-practice.csv.
+Writes public/notebooks/*.ipynb and practice data in public/data/.
+Each section from "Files and Libraries" on has its own nb_<section>.py module.
 Edit the notebook text here, not in the .ipynb files, so changes are
 reviewable and the notebooks stay valid JSON.
 """
@@ -13,65 +14,10 @@ import csv
 import io
 import json
 import random
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-NB_DIR = ROOT / "public" / "notebooks"
-DATA_DIR = ROOT / "public" / "data"
+from nbkit import DATA_DIR, HEADER, ROOT, code, md, write
 
-
-# ---------------------------------------------------------------- helpers
-
-
-def _lines(text: str) -> list[str]:
-    text = text.strip("\n")
-    parts = text.split("\n")
-    return [p + "\n" for p in parts[:-1]] + [parts[-1]]
-
-
-def md(text: str) -> dict:
-    return {"cell_type": "markdown", "metadata": {}, "source": _lines(text)}
-
-
-def code(text: str = "") -> dict:
-    return {
-        "cell_type": "code",
-        "execution_count": None,
-        "metadata": {},
-        "outputs": [],
-        "source": _lines(text) if text else [],
-    }
-
-
-def notebook(cells: list[dict]) -> dict:
-    return {
-        "cells": cells,
-        "metadata": {
-            "colab": {"provenance": []},
-            "kernelspec": {"display_name": "Python 3", "name": "python3"},
-            "language_info": {"name": "python"},
-        },
-        "nbformat": 4,
-        "nbformat_minor": 0,
-    }
-
-
-def write(name: str, cells: list[dict]) -> None:
-    NB_DIR.mkdir(parents=True, exist_ok=True)
-    path = NB_DIR / name
-    path.write_text(json.dumps(notebook(cells), indent=1, ensure_ascii=False) + "\n")
-    print(f"wrote {path.relative_to(ROOT)}")
-
-
-HEADER = """\
-# {title}
-
-**Zindi Malawi: Getting Started in ML**
-
-Before you start: make sure this notebook is saved in your Google Drive
-(if you see a **Copy to Drive** button at the top, click it).
-Run cells with **Shift + Enter**.
-"""
+import nb_files_and_libraries
 
 
 # ---------------------------------------------------------------- practice data
@@ -474,6 +420,7 @@ def main():
     control_flow()
     lists_dicts_functions()
     malawi_market_prices()
+    nb_files_and_libraries.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / "malawi-market-prices-practice.csv"

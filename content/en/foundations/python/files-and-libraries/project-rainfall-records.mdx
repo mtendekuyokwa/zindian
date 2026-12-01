@@ -1,0 +1,105 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+Rainfall decides how a farming season in Malawi goes, and weather stations record it every day. Station logs, though, are typed by people, on different days, by different people, sometimes on paper first. By the end of a season the file is messy. Before anyone can answer "which district had the wettest season?", someone has to clean it. In this project, that's you.
+
+You'll read a raw file, write a cleaning function for each messy column, summarise each station, and save clean files that someone else could use. This is what most of a data scientist's time actually goes on, and it's the step that decides whether everything after it can be trusted.
+
+<Note title="This data is made up" variant="critical">
+  The rainfall values in this project are randomly generated to look plausible. They are not real observations from Malawi's weather stations, so don't quote them. For real rainfall data, see the links at the end of this page.
+</Note>
+
+## What the data looks like
+
+The file `rainfall-raw.csv` has one row per station per day, for five stations (Lilongwe, Blantyre, Mzuzu, Karonga and Nsanje) from 1 December 2024 to 28 February 2025:
+
+| station | date | rainfall_mm |
+| --- | --- | --- |
+| `Lilongwe` | `2024-12-01` | `0.2` |
+| `Lilongwe` | `2024-12-02` | `N/A` |
+| `lilongwe` | `2024-12-04` | `0` |
+| `Lilongwe` | `2024-12-20` | `17,8` |
+| `Lilongwe` | `2024-12-26` | `trace` |
+| `" Lilongwe"` | `30/12/2024` | `12.2` |
+| ... | ... | ... |
+
+These are real rows from the file, picked to show the problems. The full rules are in the starter notebook, but in short:
+
+- **Station names** vary in capitals and have stray spaces.
+- **Dates** come in two formats. `03/12/2024` is **day/month/year**: 3 December.
+- **Rainfall** is written as `12.5`, `12,5`, `12.5mm` or `12.5 mm`, which all mean the same. `trace` means too little to measure, which counts as `0.0`.
+- **Missing values** are written as an empty cell, `N/A` or `-999`. Missing is not zero.
+
+You can also [download the raw data as a CSV file](/data/rainfall-practice-raw.csv) to look at in a spreadsheet.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which saves `rainfall-raw.csv` into Colab's Files panel. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Read the file.** Use the `csv` module to read `rainfall-raw.csv` into a list of dictionaries, `raw_rows`. Print the number of rows and the first five.
+     <Revisit>[CSV files](/lessons/reading-and-writing-files#csv-files)</Revisit>
+  2. **Clean the station names.** Write `clean_station(text)`. Print the distinct station names before and after cleaning; afterwards there should be exactly five.
+     <Revisit>[Cleaning messy text](/lessons/errors-and-messy-data#cleaning-messy-text)</Revisit>
+  3. **Clean the rainfall values.** Write `clean_rainfall(text)` that returns a float, or `None` for missing values. The notebook has a check cell for it.
+     <Revisit>[Putting it together: a cleaning function](/lessons/errors-and-messy-data#putting-it-together-a-cleaning-function)</Revisit>
+  4. **Parse the dates.** Write `parse_date(text)` that returns a `datetime.date` for both formats, trying one and falling back to the other with `try` and `except`.
+     <Revisit>[Handling errors with try and except](/lessons/errors-and-messy-data#handling-errors-with-try-and-except), [The standard library](/lessons/importing-libraries#the-standard-library), [`strptime` format codes](https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes)</Revisit>
+  5. **Build the clean data.** Use your three functions to make `clean_rows`. Print how many rainfall values are missing.
+     <Revisit>[Dictionaries](/lessons/lists-dicts-functions#dictionaries)</Revisit>
+  6. **Summarise each station:** total rainfall for the season, number of rainy days (1.0 mm or more), the wettest day and its amount, the number of missing days, and the wettest month. Print one tidy line per station.
+     <Revisit>[Decisions inside loops](/lessons/control-flow#decisions-inside-loops), [Putting values into text](/lessons/variables-and-types#putting-values-into-text)</Revisit>
+  7. **Save your work.** Write `rainfall-clean.csv` and `station-summary.csv` with `csv.DictWriter`, then download both and open them in a spreadsheet.
+     <Revisit>[Writing CSV files](/lessons/reading-and-writing-files#writing-csv-files), [Where files live in Colab](/lessons/reading-and-writing-files#where-files-live-in-colab)</Revisit>
+  8. **Explain it.** In a text cell, write 3 to 5 sentences: which station was wettest and which driest, how much data was missing, and why treating missing values as zero would have been a mistake.
+
+  #### Extra credit
+
+  - Find each station's longest dry spell: the most days in a row with less than 1.0 mm. Treat a missing day as breaking the spell.
+  - Print a text chart of weekly rainfall for one station.
+  - Make `clean_rainfall` raise a `ValueError` with a helpful message for any value it doesn't recognise, instead of guessing.
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 2: how do I see the distinct names?">
+  A `set` keeps one copy of each value. Build one from a loop over `raw_rows`, adding `row["station"]` each time, then print it and its `len()`. Do the same with your cleaned names.
+</Hint>
+
+<Hint title="Requirement 3: my function works for some values but not others">
+  Test it on one value at a time: `print(repr(clean_rainfall(" 12,5 ")))`. `repr` shows the quotes and spaces, so you can see exactly what your function is working with. Make sure you strip and lowercase **before** comparing to `"n/a"` or `"trace"`.
+</Hint>
+
+<Hint title="Requirement 4: what's strptime?">
+  `datetime.strptime(text, format)` turns text into a date and time, using codes like `%Y` (four-digit year), `%m` (month) and `%d` (day). `"%Y-%m-%d"` matches `2025-01-03`. Work out the format for the other style yourself. Add `.date()` to the end to keep just the date. If the text doesn't match the format, `strptime` raises a `ValueError`.
+</Hint>
+
+<Hint title="Requirement 6: how do I skip the missing days?">
+  Before adding a value to a total, check `if value is not None`. For the wettest day, keep track of the best row so far, exactly like the "biggest value" loop from the control flow lesson. For the wettest month, a dictionary from month number to running total works well: a `date` has a `.month` attribute.
+</Hint>
+
+<Hint title="Requirement 7: how do I write a date and a None to a CSV?">
+  `DictWriter` writes whatever you give it as text. Give it `the_date.isoformat()` to get `2025-01-03`, and an empty string `""` instead of `None` so missing values stay empty.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Requirement 1 reports **450 rows**.
+- Requirement 2 shows **21** different spellings before cleaning and **5** after.
+- The check cells for requirements 3 and 4 print "Correct!".
+- Requirement 5 reports **16 missing** rainfall values.
+- Requirement 6 shows Lilongwe with **600.0 mm** in total, **6** missing days, and its wettest day on **1 January 2025 (70.4 mm)**. If your other stations look reasonable but Lilongwe doesn't match, check how you handle `trace` and the day/month dates.
+- `rainfall-clean.csv` opens in a spreadsheet with 450 rows of tidy data, and missing values are empty, not 0.
+- You've posted your notebook in the chapter group and looked at one other person's.
+
+## Additional resources
+
+- Malawi's [Department of Climate Change and Meteorological Services](https://www.metmalawi.gov.mw/) publishes forecasts and seasonal outlooks, and holds the country's official rainfall records.
+- [CHIRPS](https://www.chc.ucsb.edu/data/chirps) is free satellite-based rainfall data covering the whole of Africa, and turns up in many Zindi agriculture and climate challenges.
+- The [datetime documentation](https://docs.python.org/3/library/datetime.html), including the full table of `strptime` format codes.

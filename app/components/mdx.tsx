@@ -52,6 +52,16 @@ function MdxLink({
   "data-host-repeat": hostRepeat,
   ...rest
 }: ComponentPropsWithoutRef<"a"> & { "data-host-repeat"?: string }) {
+  // A file on this site, such as a practice CSV: a plain download link.
+  // (The router would treat it as a page and show "not found".)
+  if (href.startsWith("/") && /\.[a-z0-9]+$/i.test(href.split(/[?#]/)[0])) {
+    return (
+      <a href={href} download {...rest}>
+        {children}
+      </a>
+    );
+  }
+
   // Another page of this site: client-side navigation, no full reload.
   if (href.startsWith("/")) {
     return (

@@ -1,0 +1,120 @@
+import { Assignment, Note } from "~/components/lesson";
+import { CleaningPipeline, TracebackAnatomy } from "~/components/viz/Errors";
+
+## Introduction
+
+Your code will break, often. That's not a sign you're bad at this: experienced programmers see error messages all day. The difference is that they read them calmly, because an error message is Python telling you exactly what went wrong and where. This lesson teaches you to read them, to handle the errors you expect, and to deal with the biggest source of errors in data work: values typed in by people, in a dozen slightly different ways.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to read a traceback, and why you start at the bottom.
+- The error types you'll meet most often, and what usually causes each.
+- How to handle an error you expect with `try` and `except`.
+- How to clean messy text values with string methods.
+- How to combine all of this into a cleaning function.
+
+## Reading a traceback
+
+When something goes wrong, Python stops and prints a **traceback**: the trail of code that led to the error. It looks alarming, but it's always made of the same parts, and you read it from the bottom up. Step through one:
+
+<TracebackAnatomy />
+
+The last line is the most useful line on the screen. Search for it, word for word, if you don't understand it: someone has almost certainly had the same error before. Leave out the parts that are specific to you, like your variable names.
+
+## Common errors
+
+You'll meet these again and again:
+
+| Error | Usually means | Example |
+| --- | --- | --- |
+| `SyntaxError` | Python can't read the line: a missing bracket, quote or colon | `if price > 500` (no `:`) |
+| `IndentationError` | The spaces at the start of a line don't line up | A loop body that isn't indented |
+| `NameError` | A name that doesn't exist yet: a typo, or a cell you haven't run | `print(markett)` |
+| `TypeError` | An operation on the wrong type | `"520" + 30` |
+| `ValueError` | The right type, but a value that doesn't make sense | `int("N/A")` |
+| `KeyError` | A dictionary key that isn't there. Check capitals and spaces | `prices["blantyre"]` |
+| `IndexError` | A list position past the end | `[450, 480][2]` |
+| `FileNotFoundError` | No file with that name in that folder | `open("rainfal.csv")` |
+| `ZeroDivisionError` | Dividing by zero, often the length of an empty list | `sum([]) / len([])` |
+
+Notice how many of these come from data rather than from your logic. Text where you expected a number, a key spelled differently, an empty list: real data is full of them.
+
+## Handling errors with try and except
+
+Sometimes you know an error might happen, and you know what to do about it. Then you can **catch** it:
+
+```python
+def to_number(text):
+    try:
+        return float(text)
+    except ValueError:
+        return None    # it wasn't a number: say so, don't crash
+
+print(to_number("12.5"))   # 12.5
+print(to_number("N/A"))    # None
+```
+
+Python runs the `try` block. If a `ValueError` happens inside it, Python jumps to the `except` block instead of stopping. Any other error still stops the program, which is what you want.
+
+<Note title="Always name the error you expect" variant="critical">
+  It's tempting to write a bare <code>except:</code> that catches everything. Don't. It also hides your own bugs, like a misspelled variable name, so the code seems to work while quietly giving wrong answers. In data science that's the worst kind of bug. Catch only the specific error you planned for.
+</Note>
+
+## Cleaning messy text
+
+When people type data in, the same thing gets written many ways: `"Lilongwe"`, `"LILONGWE"`, `" lilongwe "`. To Python those are three different strings, so a count by station would come out wrong. String **methods** fix this. Each one returns a new, changed string:
+
+```python
+raw = "  LILONGWE "
+print(raw.strip())            # "LILONGWE"  spaces removed from both ends
+print(raw.strip().lower())    # "lilongwe"
+print(raw.strip().title())    # "Lilongwe"  first letter of each word capitalised
+print("12,5".replace(",", ".")) # "12.5"
+print("7mm".replace("mm", ""))  # "7"
+```
+
+Methods can be **chained**: `raw.strip().lower()` strips first, then lowercases the result.
+
+Before writing any cleaning code, look at the actual values. Print the distinct values in a column with `set()` and read them. You can't write rules for messiness you haven't seen, and the right rule depends on the data: in a price list `1,200` probably means one thousand two hundred, while in a rainfall log `12,5` probably means twelve and a half.
+
+## Putting it together: a cleaning function
+
+The best way to clean a column is one function that takes a raw value and returns a clean one, or `None` when the value is missing. Each line deals with one kind of mess. Here's the function you'll need in the project, applied to nine real-looking values:
+
+<CleaningPipeline />
+
+Two things make this function good:
+
+- **Missing stays missing.** `"N/A"` becomes `None`, not `0`. A day nobody recorded is not a day with no rain, and treating it as zero would make the season look drier than it was.
+- **The order matters.** Values are stripped and lowercased first, so every later line only has to handle one spelling.
+
+## Assignment
+
+<Assignment>
+  1. Read the official Python tutorial's [Errors and Exceptions](https://docs.python.org/3/tutorial/errors.html) chapter, sections 8.1 to 8.3: [syntax errors](https://docs.python.org/3/tutorial/errors.html#syntax-errors), [exceptions](https://docs.python.org/3/tutorial/errors.html#exceptions) and [handling exceptions](https://docs.python.org/3/tutorial/errors.html#handling-exceptions).
+  2. Read W3Schools on [try and except](https://www.w3schools.com/python/python_try_except.asp), and skim their list of [string methods](https://www.w3schools.com/python/python_strings_methods.asp). Try `strip`, `lower`, `title`, `replace`, `startswith` and `split`.
+  3. Read Real Python's [Understanding the Python Traceback](https://realpython.com/python-traceback/) up to and including the section on common tracebacks.
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Which line of a traceback should you read first, and why?](#reading-a-traceback)
+- [What's the difference between a `TypeError` and a `ValueError`?](#common-errors)
+- [You get a `NameError` for a variable you're sure you created. What are two likely causes?](#common-errors)
+- [What happens when an error occurs inside a `try` block?](#handling-errors-with-try-and-except)
+- [Why is a bare `except:` dangerous?](#handling-errors-with-try-and-except)
+- [What does `"  BLANTYRE ".strip().title()` give you?](#cleaning-messy-text)
+- [Why should a missing value become `None` rather than `0`?](#putting-it-together-a-cleaning-function)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Real Python's [Python Exceptions: An Introduction](https://realpython.com/python-exceptions/), including how to raise your own errors.
+- [Chapter 6 of Automate the Boring Stuff](https://automatetheboringstuff.com/2e/chapter6/), on manipulating strings, with many more string methods.
+- The full list of [string methods](https://docs.python.org/3/library/stdtypes.html#string-methods) in the official documentation.

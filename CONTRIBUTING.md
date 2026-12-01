@@ -151,7 +151,17 @@ You've finished this project when:
 
 ## Notebooks
 
-Notebooks are generated, not hand-edited. Add a function to
-`scripts/build_notebooks.py`, call it from `main()`, run `npm run notebooks`,
-and set `notebook: "<file>.ipynb"` on the lesson in `curriculum.ts`. Use
-check cells (`assert ...`) so learners get instant feedback.
+Notebooks are generated, not hand-edited. Each section has a module,
+`scripts/nb_<section>.py` (for example `nb_files_and_libraries.py`), with
+one function per notebook and a `build()` that `scripts/build_notebooks.py`
+calls. The helpers (`md`, `code`, `write`, `write_data`) are in
+`scripts/nbkit.py`. Run `npm run notebooks`, then set
+`notebook: "<file>.ipynb"` on the lesson in `curriculum.ts`.
+
+- Add check cells (`assert ...`) so learners get instant feedback.
+- Before publishing, run every notebook with your own answers and make sure
+  each check cell passes and each deliberately broken cell fails as intended.
+- Practice data is generated with a fixed random seed. Any number quoted in a
+  lesson, such as a project checklist, must come from the same cleaning rules
+  the notebook states.
+- Mark made-up data as made up, in both the lesson and the notebook.
