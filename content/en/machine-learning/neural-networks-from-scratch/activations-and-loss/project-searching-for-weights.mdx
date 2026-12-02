@@ -1,0 +1,80 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+Your network can make predictions and measure how wrong they are. Training means finding the weights that make the loss as small as possible. In the next section you'll learn the proper way to do that. First, in this project, you'll try the two simplest ideas, from the book's chapter 6, and find out how far they get:
+
+- **Random search**: try lots of random weights, and keep the set with the lowest loss.
+- **Random changes**: start somewhere, make a small random change to every weight, and keep it only if the loss goes down.
+
+You'll try both on two datasets: the spirals, and an easier one with three clusters side by side.
+
+<Note title="This data is made up" variant="critical">
+  Both datasets are made up, by the notebook's <code>spiral_data</code> and <code>vertical_data</code> functions. They don't describe anything real.
+</Note>
+
+## The network
+
+The book's small network from this section's lessons:
+
+| Layer | Shape | Activation |
+| --- | --- | --- |
+| `dense1` | 2 inputs, 3 neurons | ReLU |
+| `dense2` | 3 inputs, 3 neurons | softmax |
+
+That's 21 weights and biases to find.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **The network.** Put the classes from this section in one cell: `Layer_Dense`, `Activation_ReLU`, `Activation_Softmax`, `Loss` and `Loss_CategoricalCrossentropy`. Write `evaluate(dense1, dense2, X, y)`, which runs the forward pass and returns the loss and the accuracy.
+     <Revisit>[Measuring the network](/lessons/loss-and-accuracy#measuring-the-network)</Revisit>
+  2. **The vertical data.** Make the data, plot it coloured by class, create the network after `np.random.seed(0)`, and print its loss and accuracy before any search.
+     <Revisit>[The softmax class](/lessons/softmax#the-softmax-class)</Revisit>
+  3. **Random search.** Try 10,000 sets of random weights, exactly as the notebook describes, and keep the one with the lowest loss. Record the lowest loss so far after every try.
+     <Revisit>[Why random weights?](/lessons/the-dense-layer-class#why-random-weights)</Revisit>
+  4. **Random changes.** Start again, and this time add a small random change to the weights in each of 10,000 tries, keeping it only if the loss goes down. Count how many changes you keep.
+     <Revisit>[Downhill, one step at a time](/lessons/gradient-descent#downhill-one-step-at-a-time)</Revisit>
+  5. **The spirals.** Turn your searches into functions and run both on the spiral data.
+     <Revisit>[Spiral data](/lessons/the-dense-layer-class#spiral-data)</Revisit>
+  6. **Compare.** Plot the lowest loss against the try number for all four searches on one chart, and explain your results in a text cell.
+     <Revisit>[Why not accuracy?](/lessons/loss-and-accuracy#why-not-accuracy)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 3: why .copy()?">
+  <code>best_weights = dense1.weights</code> doesn't copy anything: both names point at the same array. In requirement 4, <code>dense1.weights += ...</code> changes that array in place, so your "best" weights would change with it. <code>dense1.weights.copy()</code> makes a separate array that stays as it was.
+</Hint>
+
+<Hint title="Requirement 4: undoing a change">
+  When a change makes the loss worse, set each of the four arrays back to a copy of the best one you kept. Copy them again as you put them back, so that the next change doesn't alter your saved best.
+</Hint>
+
+<Hint title="Requirement 5: turning a search into a function">
+  Write <code>random_search(X, y)</code> and <code>random_changes(X, y)</code>, each starting with <code>np.random.seed(0)</code> and creating its own layers, and each returning the lowest loss, its accuracy and the list of lowest losses. Then you can call them on any data.
+</Hint>
+
+<Hint title="My numbers don't match the checklist">
+  The checklist numbers depend on drawing the random numbers in exactly the order the notebook describes: <code>np.random.seed(0)</code>, then creating <code>dense1</code> and <code>dense2</code>, then, in every try, the first layer's weights, its biases, the second layer's weights and its biases, with exactly the shapes given. Any other order gives different, equally valid, results.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Before any search, your network's loss on the vertical data is about **1.0986**, and its accuracy **32%**.
+- On the vertical data, the best of 10,000 random sets of weights has a loss of about **1.0953** and an accuracy of **33.3%**, while 10,000 random changes get the loss down to about **0.139**, with an accuracy of **94.3%**, keeping **400** of the changes.
+- On the spirals, random search gets a loss of about **1.0962** and **33.3%**, and random changes about **0.497** and **74.7%**, keeping **375** of the changes.
+- Your chart shows all four searches, with a legend, and your explanation says which method worked, why, and what share of the tries were wasted.
+- You've posted your notebook and chart in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- The book's chapter 6, "Introducing Optimization", which this project follows. Its data and starting weights are different from yours, so its numbers are too.
+- The next video in sentdex's series, [P.9 Introducing Optimization and derivatives](https://www.youtube.com/watch?v=txh3TQDwP1g) (14 min).

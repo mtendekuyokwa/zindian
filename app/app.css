@@ -3949,3 +3949,62 @@ samp,
   width: 14px;
   height: 14px;
 }
+
+/* Activations and loss */
+.ac .ng-picks,
+.ac .lf-sliders + .ng-picks {
+  margin: 12px 0;
+}
+.ac-presets button {
+  font-size: 14px;
+}
+.ac-n1 {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.chart-key.line.ac-key-n1 {
+  border-top-style: dashed;
+  border-color: var(--ink-3);
+}
+.ac-active {
+  fill: var(--accent-soft);
+}
+.chart-key.ac-key-active {
+  width: 14px;
+  height: 10px;
+  background: var(--accent-soft);
+  outline: 1px solid var(--line);
+}
+.ac-formula {
+  margin: 10px 0 0;
+  font-size: 13px;
+  overflow-x: auto;
+}
+.ac-formula code {
+  white-space: nowrap;
+}
+.ac-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+.ac-table th[scope="row"] {
+  text-align: left;
+}
+.ac-bar {
+  fill: var(--series-muted);
+}
+.ac-bar.ac-best {
+  fill: var(--series-1);
+}
+.ac-val {
+  fill: var(--ink);
+}
+.ac-third {
+  stroke: var(--ink-3);
+  stroke-dasharray: 4 4;
+}
+.ac-note {
+  fill: var(--ink-2);
+}

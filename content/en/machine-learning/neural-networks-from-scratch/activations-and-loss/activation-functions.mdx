@@ -1,0 +1,148 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { ActivationPicker, ReluPair } from "~/components/viz/Activations";
+
+## Introduction
+
+In the last project, you proved that two dense layers in a row are really one layer, however many neurons they have, and saw what that costs on the spiral data. The fix is small: pass every neuron's output through a function with a **bend** in it before it goes on to the next layer. That function is the neuron's **activation function**, and it's what lets a network learn curves instead of only straight lines.
+
+This lesson goes with the first half of the book's chapter 4.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What an activation function is, and where it goes.
+- The step, linear, sigmoid and ReLU activation functions.
+- Why a network made only of straight lines can't learn a curve.
+- How two ReLU neurons together switch on and off, and how many such pairs build up a curve.
+- How to write ReLU in Python, in NumPy, and as the book's `Activation_ReLU` class.
+
+## Where activation functions go
+
+An activation function takes a neuron's output, the weighted sum plus the bias, and changes it. It works on each number on its own, so applying it to a layer's whole output gives an array of the same shape.
+
+A network usually uses two kinds: one for every **hidden** layer, and another for the **output** layer, chosen to suit the answer you want. This lesson is about hidden layers. The next is about the output layer of a classifier.
+
+## Four activation functions
+
+You've met two already: the **step** function, which made the earliest neurons fire or not, and the **sigmoid**, which [logistic regression](/lessons/logistic-regression#from-a-score-to-a-probability) uses to turn a score into a probability. The **linear** activation is no activation at all: the output is the input. The **rectified linear unit**, or **ReLU**, is the one most networks use today, and the simplest: it keeps positive numbers and turns everything else into 0.
+
+<ActivationPicker />
+
+Why not use the step function? Training works by measuring how much a small change to each weight changes the result. A step function's output is either 0 or 1, so a small change to a weight almost never changes it at all: the output can't say whether the neuron was close to flipping or nowhere near. The sigmoid is smooth, so every change shows. With ReLU, every change shows too, as long as the neuron is on, and it's much quicker to calculate than the sigmoid, which is why it's the usual choice for hidden layers.
+
+## Why the bend matters
+
+If every neuron's activation is linear, then every layer is a weighted sum of weighted sums, and, as your project showed, the whole network collapses into a single layer. A single layer can only draw straight lines, so however big you make the network, it can't fit a curve.
+
+The book shows this with a network of 2 hidden layers of 8 neurons each, trained to copy the curve `y = sin(x)`. With linear activations, the best it can do is a straight line through the wave. With ReLU, it follows the wave closely. To see how, start with just two neurons.
+
+## A pair of ReLU neurons
+
+Take two neurons with one input each, one after the other: the input `x` goes into the first neuron, its output goes through ReLU into the second neuron, and that goes through ReLU again. Each neuron has a weight and a bias. Step through the settings the book uses, then move the sliders yourself:
+
+<ReluPair />
+
+A single ReLU neuron switches **on** at one point and stays on. Its bias moves that point sideways, and its weight sets the slope, and whether the neuron is on to the right of the point or to the left.
+
+The second neuron's bias lifts the output up, and a negative second weight turns it upside down, so that it switches **off** where the first neuron would grow too big. Together, the pair has an **area of effect**: the output only changes for inputs between the two points, and is flat everywhere else.
+
+That's the whole trick. Each pair of neurons covers its own stretch of inputs, with its own slope, and adding the pairs' outputs together builds up any curve, one piece at a time. In the book, the authors set the weights of 8 pairs by hand to draw a sine wave. Training finds them for you, and with more neurons, the curve gets smoother.
+
+## ReLU in code
+
+ReLU is "the input, or 0, whichever is bigger". In plain Python, with the book's example numbers:
+
+```python
+inputs = [0, 2, -1, 3.3, -2.7, 1.1, 2.2, -100]
+
+output = []
+for i in inputs:
+    output.append(max(0, i))
+
+print(output)
+```
+
+```text
+[0, 2, 0, 3.3, 0, 1.1, 2.2, 0]
+```
+
+NumPy's `np.maximum` compares every value with 0 at once, and keeps the larger:
+
+```python
+import numpy as np
+
+print(np.maximum(0, inputs))
+```
+
+```text
+[0.  2.  0.  3.3 0.  1.1 2.2 0. ]
+```
+
+The book wraps this in a class, like `Layer_Dense`, so that it remembers its output for later:
+
+```python
+class Activation_ReLU:
+    def forward(self, inputs):
+        self.output = np.maximum(0, inputs)
+```
+
+There's no `__init__`, because ReLU has no weights or settings to store. A class doesn't need one: Python simply creates an empty object.
+
+## ReLU after a dense layer
+
+Put it after the dense layer from the last section, on the spiral data:
+
+```python
+X, y = spiral_data(samples=100, classes=3)
+
+np.random.seed(0)
+dense1 = Layer_Dense(2, 3)
+activation1 = Activation_ReLU()
+
+dense1.forward(X)
+activation1.forward(dense1.output)
+print(activation1.output[:5])
+```
+
+```text
+[[0.         0.         0.        ]
+ [0.00017776 0.00017372 0.        ]
+ [0.00043238 0.00037226 0.        ]
+ [0.00076989 0.0005787  0.        ]
+ [0.00087495 0.00074718 0.        ]]
+```
+
+Compare it with the dense layer's output at the end of [the last section](/lessons/the-dense-layer-class#a-forward-pass): the positive numbers are unchanged, and the third neuron's negative numbers have become 0. With this between two dense layers, they can no longer be collapsed into one, and the practice notebook has you check that.
+
+<Note title="Dead neurons">
+  If a ReLU neuron's weighted sum is below 0 for every sample, it outputs 0 for all of them, and a small change to its weights changes nothing, so training can't bring it back. It's called a <strong>dead</strong> neuron. A few dead neurons are normal, but if most of a layer dies, the network stops improving.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch the book's animations of [pairs of ReLU neurons fitting a sine wave](https://nnfs.io/mvp/), step by step, and of [a bigger network, 2 hidden layers of 64 neurons, doing the same](https://nnfs.io/moo/).
+  2. Watch sentdex's P.5 video, which covers the same ground, including the sine wave:
+     <Watch href="https://www.youtube.com/watch?v=gmjzbpSVY1A" title="Neural Networks from Scratch - P.5 Hidden Layer Activation Functions" by="sentdex" length="40 min" />
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does an activation function do to a layer's output?](#where-activation-functions-go)
+- [What do the step, linear, sigmoid and ReLU functions output?](#four-activation-functions)
+- [Why is the step function a poor choice for training?](#four-activation-functions)
+- [Why can't a network with only linear activations fit a curve?](#why-the-bend-matters)
+- [In a ReLU neuron with one input, what do the weight and the bias change?](#a-pair-of-relu-neurons)
+- [What is a pair of neurons' "area of effect"?](#a-pair-of-relu-neurons)
+- [How do you calculate ReLU for a whole array in NumPy?](#relu-in-code)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Google's Machine Learning Crash Course page on [activation functions](https://developers.google.com/machine-learning/crash-course/neural-networks/activation-functions), with its own interactive diagrams.
+- Stanford CS231n's notes on [commonly used activation functions](https://cs231n.github.io/neural-networks-1/#commonly-used-activation-functions), more mathematical, including variations on ReLU.

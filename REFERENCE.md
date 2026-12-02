@@ -74,6 +74,16 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   mxo, qtb, ntr, lqw, vyu and gjw. The book is paid; lessons never assume learners have it.
   The book's chapter code: https://github.com/Sentdex/nnfs_book. Its `nnfs` package is not
   used: the notebooks define their own `spiral_data` (CS231n's formula, Python's `random`).
+  Activations and Loss covers chapters 4–5, with a project on chapter 6 (random search),
+  and assigns P.5 Hidden Layer Activation Functions, P.6 Softmax Activation, P.7
+  Calculating Loss with Categorical Cross-Entropy and P.8 Implementing Loss, plus the
+  animations at nnfs.io/mvp and moo. P.9 Introducing Optimization and derivatives is an
+  additional resource on the project.
+- Python tutorial, "Inheritance":
+  https://docs.python.org/3.13/tutorial/classes.html#inheritance (assigned in Loss and
+  accuracy, for the book's `Loss` base class)
+- Google Machine Learning Crash Course, neural networks: activation functions and
+  multi-class (softmax) pages, https://developers.google.com/machine-learning/crash-course/neural-networks
 - 3Blue1Brown, "But what is a neural network?" (Deep learning chapter 1):
   https://www.youtube.com/watch?v=aircAruvnKk (assigned in What is a neural network?)
 - Python tutorial, "A First Look at Classes":
@@ -187,6 +197,7 @@ Bank, 2 min). It's used as a short "AI startups in Africa" clip.
   variety trials (Trees and Ensembles), generated with plausible non-linear effects.
 - The spiral data in Neurons and Layers is made up too, generated inside the notebooks
   (and for the diagram by `scripts/nb_neurons.py`, which produces identical points).
+  The "vertical" data in the Searching for Weights project is made up the same way.
 
 ## Design
 

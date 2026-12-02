@@ -629,7 +629,40 @@ export const curriculum: LearningPath[] = [
             slug: "activations-and-loss",
             title: "Activations and Loss",
             description: "Adding non-linearity, and measuring how wrong the network is.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "activation-functions",
+                title: "Activation functions",
+                description:
+                  "Step, sigmoid and ReLU, why a network needs a bend, and how pairs of ReLU neurons build curves.",
+                type: "lesson",
+                notebook: "activation-functions.ipynb",
+              },
+              {
+                slug: "softmax",
+                title: "Softmax",
+                description:
+                  "Turn the output layer's numbers into probabilities that add up to 1, without overflowing.",
+                type: "lesson",
+                notebook: "softmax.ipynb",
+              },
+              {
+                slug: "loss-and-accuracy",
+                title: "Loss and accuracy",
+                description:
+                  "Categorical cross-entropy, clipping, class inheritance, and how wrong a random network is.",
+                type: "lesson",
+                notebook: "loss-and-accuracy.ipynb",
+              },
+              {
+                slug: "project-searching-for-weights",
+                title: "Project: Searching for weights",
+                description:
+                  "Train a network by trying random weights, then random changes, and find out how far guessing gets you.",
+                type: "project",
+                notebook: "searching-for-weights.ipynb",
+              },
+            ],
           },
           {
             slug: "backpropagation-and-optimisers",

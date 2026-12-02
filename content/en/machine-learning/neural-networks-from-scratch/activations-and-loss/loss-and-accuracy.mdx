@@ -1,0 +1,231 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { LossCurve } from "~/components/viz/Activations";
+
+## Introduction
+
+Your network now outputs a probability for each class. To train it, you need one number that says how wrong those probabilities are: the **loss**. Training will then adjust the weights to make it smaller, just as [gradient descent](/lessons/gradient-descent#the-loss) did for a straight line.
+
+For a classifier with softmax outputs, the loss is **categorical cross-entropy**. You met it in the classic machine learning course as [log loss](/lessons/classification-metrics#metrics-that-use-probabilities); now you'll build it yourself. This lesson goes with the book's chapter 5.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why accuracy isn't enough to train on.
+- What categorical cross-entropy calculates, and what a natural log is.
+- How to calculate it for a whole batch, with targets as class numbers or one-hot.
+- Why a probability of 0 breaks it, and how clipping fixes that.
+- How class **inheritance** works, and how the book uses it for its loss classes.
+- How to calculate accuracy, and what both numbers say about an untrained network.
+
+## Why not accuracy?
+
+Accuracy only looks at the predicted class. Suppose the true class is 1, and compare the two outputs from the end of the last lesson: `[0.22, 0.6, 0.18]` and `[0.32, 0.36, 0.32]`. Both predict class 1, so both are simply "right". But the first is much more confident in the right answer, and a training method that couldn't see that would have nothing to aim for. A loss has to reward **more confidence in the right answer**, and penalise confidence in wrong ones.
+
+## Categorical cross-entropy
+
+Write the true class as a list with a 1 in its place and 0 everywhere else: class 0 of 3 is `[1, 0, 0]`. This is called **one-hot**: one value is "hot". Cross-entropy multiplies the log of each predicted probability by the matching target value, adds them up, and changes the sign:
+
+```python
+import math
+
+softmax_output = [0.7, 0.1, 0.2]
+target_output = [1, 0, 0]
+
+loss = -(math.log(softmax_output[0]) * target_output[0] +
+         math.log(softmax_output[1]) * target_output[1] +
+         math.log(softmax_output[2]) * target_output[2])
+print(loss)
+```
+
+```text
+0.35667494393873245
+```
+
+The targets of the wrong classes are 0, so their terms vanish, and the true class's target is 1. So, with one-hot targets, the whole formula comes down to this:
+
+> **loss = −log(the probability given to the true class)**
+
+`-math.log(softmax_output[0])` gives the same 0.35667494393873245.
+
+## The natural log
+
+`math.log` is the **natural logarithm**. The log of a number is the power you'd raise *e* to, to get it: `math.log(5.2)` is about 1.6487, because *e* to the power 1.6487 is 5.2. It's the opposite of the `math.exp` that softmax uses. Here's what it gives for some probabilities:
+
+| Probability | `math.log` | Loss, `-math.log` |
+| --- | --- | --- |
+| 1 | 0 | 0 |
+| 0.9 | −0.105 | 0.105 |
+| 0.5 | −0.693 | 0.693 |
+| 0.1 | −2.303 | 2.303 |
+| 0.01 | −4.605 | 4.605 |
+
+The log of any number between 0 and 1 is negative, which is why the formula changes the sign. Move the slider to see how the loss responds:
+
+<LossCurve />
+
+So for the two outputs above, if class 1 is right, `[0.22, 0.6, 0.18]` has a loss of −log(0.6), about 0.511, and `[0.32, 0.36, 0.32]` has a loss of −log(0.36), about 1.022: twice as much. The loss sees the difference that accuracy missed.
+
+## A batch of samples
+
+For a batch, you need the probability each sample gave to its own true class. Here are the book's softmax outputs for 3 samples, with the true classes written as class numbers, not one-hot:
+
+```python
+import numpy as np
+
+softmax_outputs = np.array([[0.7, 0.1, 0.2],
+                            [0.1, 0.5, 0.4],
+                            [0.02, 0.9, 0.08]])
+class_targets = [0, 1, 1]
+
+print(softmax_outputs[range(len(softmax_outputs)), class_targets])
+```
+
+```text
+[0.7 0.5 0.9]
+```
+
+Indexing with **two lists** picks one value per pair: row 0, column 0; row 1, column 1; row 2, column 1. `range(len(softmax_outputs))` gives the row numbers 0, 1, 2, and `class_targets` the columns. The loss of the batch is the mean of the samples' losses:
+
+```python
+neg_log = -np.log(softmax_outputs[range(len(softmax_outputs)), class_targets])
+print(neg_log)
+print(np.mean(neg_log))
+```
+
+```text
+[0.35667494 0.69314718 0.10536052]
+0.38506088005216804
+```
+
+If the targets are one-hot instead, multiply the probabilities by them and add up each row: every value but the true class's becomes 0. `np.sum(softmax_outputs * one_hot, axis=1)` gives the same `[0.7 0.5 0.9]`. The book's loss class handles both: targets with 1 dimension are class numbers, and targets with 2 dimensions are one-hot.
+
+## When a probability is 0
+
+What if the network gives the true class a probability of exactly 0? The log of 0 doesn't exist, and NumPy prints a warning, `RuntimeWarning: divide by zero encountered in log`, and gives `inf`. One infinite loss makes the mean of the whole batch infinite, and training can't work with that.
+
+The fix is to **clip** the probabilities, so that none is ever exactly 0 or 1:
+
+```python
+y_pred_clipped = np.clip(y_pred, 1e-7, 1 - 1e-7)
+```
+
+Anything below 0.0000001 becomes 0.0000001, which gives a large but finite loss of about 16.1. The top is clipped too, to 1 − 0.0000001, so that every value is moved by the same tiny amount at either end, and a perfect answer still has a loss very close to 0, never below it.
+
+## Inheritance
+
+The book has more than one loss function in later chapters, and all of them finish the same way: take the mean of the samples' losses. So it writes that part once, in a class called `Loss`, and makes each loss function a **child** of it:
+
+```python
+class Loss:
+    def calculate(self, output, y):
+        sample_losses = self.forward(output, y)
+        data_loss = np.mean(sample_losses)
+        return data_loss
+
+
+class Loss_CategoricalCrossentropy(Loss):
+    def forward(self, y_pred, y_true):
+        samples = len(y_pred)
+        y_pred_clipped = np.clip(y_pred, 1e-7, 1 - 1e-7)
+
+        if len(y_true.shape) == 1:  # class numbers
+            correct_confidences = y_pred_clipped[range(samples), y_true]
+        elif len(y_true.shape) == 2:  # one-hot
+            correct_confidences = np.sum(y_pred_clipped * y_true, axis=1)
+
+        negative_log_likelihoods = -np.log(correct_confidences)
+        return negative_log_likelihoods
+```
+
+The class name in brackets, `(Loss)`, means `Loss_CategoricalCrossentropy` **inherits** from `Loss`: it gets all of `Loss`'s methods without repeating them. So a `Loss_CategoricalCrossentropy` object has two methods: its own `forward`, and the `calculate` it inherited. When you call `calculate`, its `self.forward` runs the child's `forward`:
+
+```python
+loss_function = Loss_CategoricalCrossentropy()
+loss = loss_function.calculate(softmax_outputs, np.array(class_targets))
+print(loss)
+```
+
+```text
+0.38506088005216804
+```
+
+`Loss` on its own has no `forward`, so you'd never use it directly. It exists to be inherited from. `y_true.shape` needs a NumPy array, which is why `class_targets` is converted.
+
+## Accuracy
+
+Accuracy is still worth reporting, because people understand it. It's the share of samples whose biggest probability is in the true class's column:
+
+```python
+softmax_outputs = np.array([[0.7, 0.2, 0.1],
+                            [0.5, 0.1, 0.4],
+                            [0.02, 0.9, 0.08]])
+class_targets = np.array([0, 1, 1])
+
+predictions = np.argmax(softmax_outputs, axis=1)
+if len(class_targets.shape) == 2:
+    class_targets = np.argmax(class_targets, axis=1)
+accuracy = np.mean(predictions == class_targets)
+print('acc:', accuracy)
+```
+
+```text
+acc: 0.6666666666666666
+```
+
+The second sample is predicted as class 0, but is class 1, so 2 out of 3 are right. If the targets are one-hot, `np.argmax` turns them back into class numbers first.
+
+## Measuring the network
+
+Add the loss and accuracy to the end of the forward pass from the last lesson, on the spiral data:
+
+```python
+loss_function = Loss_CategoricalCrossentropy()
+loss = loss_function.calculate(activation2.output, y)
+print('loss:', loss)
+
+predictions = np.argmax(activation2.output, axis=1)
+accuracy = np.mean(predictions == y)
+print('acc:', accuracy)
+```
+
+```text
+loss: 1.0986239191803981
+acc: 0.4033333333333333
+```
+
+The loss is almost exactly `np.log(3)`, 1.0986: the loss you get by giving every one of 3 classes a probability of 1/3. That's what an untrained network does. The accuracy, 40%, looks better than a random guess, but it's luck: the network predicts class 0 for 254 of the 300 points, and each prediction is only a hair above 1/3. The loss isn't fooled. Training has to bring it down.
+
+<Note title="Loss is for training, metrics are for people">
+  The network is trained on its loss, because the loss responds to every small change in the probabilities. Accuracy, or whatever metric a Zindi competition uses, is what you report. They usually improve together, but not always.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch sentdex's P.7 and P.8 videos, which build the loss and accuracy:
+     <Watch href="https://www.youtube.com/watch?v=dEXPMQXoiLc" title="Neural Networks from Scratch - P.7 Calculating Loss with Categorical Cross-Entropy" by="sentdex" length="16 min" />
+     <Watch href="https://www.youtube.com/watch?v=levekYbxauw" title="Neural Networks from Scratch - P.8 Implementing Loss" by="sentdex" length="18 min" />
+  2. Read [Inheritance](https://docs.python.org/3.13/tutorial/classes.html#inheritance) in the official Python tutorial, up to "Multiple Inheritance".
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why can't a network be trained on accuracy alone?](#why-not-accuracy)
+- [What is a one-hot target?](#categorical-cross-entropy)
+- [With one-hot targets, what does categorical cross-entropy come down to?](#categorical-cross-entropy)
+- [What is the loss when the true class gets a probability of 1? Of 0.1?](#the-natural-log)
+- [How do you pick out each sample's probability for its true class in NumPy?](#a-batch-of-samples)
+- [Why are the probabilities clipped, and why at both ends?](#when-a-probability-is-0)
+- [What does it mean for one class to inherit from another?](#inheritance)
+- [Why is an untrained 3-class network's loss close to 1.0986?](#measuring-the-network)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- scikit-learn's [`log_loss`](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.log_loss.html) calculates the same loss: given the book's example, `log_loss([0, 1, 1], softmax_outputs, labels=[0, 1, 2])` also gives 0.38506088005216804. (It needs `labels` here, because class 2 never appears in the targets.) It clips the probabilities too, by a much smaller amount.
+- NumPy's documentation for [`np.clip`](https://numpy.org/doc/stable/reference/generated/numpy.clip.html).

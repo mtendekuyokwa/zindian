@@ -1,0 +1,252 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { SoftmaxExplorer } from "~/components/viz/Activations";
+
+## Introduction
+
+ReLU is for the hidden layers. The output layer of a classifier needs something else. Its outputs could be anything, such as `[12, 99, 318]`, and on their own those numbers don't say how sure the network is. What you want is a **probability** for each class: numbers between 0 and 1 that add up to 1, like the `predict_proba` you used with scikit-learn.
+
+The **softmax** activation function does exactly that. This lesson goes with the second half of the book's chapter 4.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What softmax does, and why it exponentiates.
+- How to calculate it in plain Python and in NumPy.
+- How `axis` and `keepdims` let it work on a whole batch.
+- Why very large outputs break it, and the one-line fix.
+- How to write the book's `Activation_Softmax` class, and read its output.
+
+## From outputs to probabilities
+
+Softmax works in two steps. Take the book's example outputs, from the layer in the last section.
+
+First, **exponentiate** each one: raise the number *e*, about 2.718, to the power of each output. `math.exp(v)` does that:
+
+```python
+import math
+
+layer_outputs = [4.8, 1.21, 2.385]
+
+exp_values = []
+for output in layer_outputs:
+    exp_values.append(math.exp(output))
+print(exp_values)
+```
+
+```text
+[121.51041751873485, 3.3534846525490236, 10.859062664920515]
+```
+
+Then **normalise**: divide each by the total, so they add up to 1.
+
+```python
+norm_base = sum(exp_values)
+norm_values = []
+for value in exp_values:
+    norm_values.append(value / norm_base)
+print(norm_values)
+print(sum(norm_values))
+```
+
+```text
+[0.8952826639572619, 0.02470830678209937, 0.0800090292606387]
+0.9999999999999999
+```
+
+The network gives class 0 a probability of about 0.895. The sum prints as 0.9999999999999999 instead of 1 only because computers store most decimals very slightly inexactly.
+
+Why exponentiate, instead of just dividing the outputs by their sum? Because outputs can be negative, and a probability can't. *e* to any power is always above 0. And the exponential always grows with its input, so the biggest output still gets the biggest probability: softmax never changes which class is predicted. Try it:
+
+<SoftmaxExplorer />
+
+The book calls these probabilities **confidence scores**: they say how sure the network is, not how often it's right. A network that hasn't been trained, or has been trained badly, can be very confident and wrong.
+
+## In NumPy
+
+`np.exp` exponentiates a whole array at once, and `np.sum` adds it up:
+
+```python
+import numpy as np
+
+exp_values = np.exp(layer_outputs)
+probabilities = exp_values / np.sum(exp_values)
+print(exp_values)
+print(probabilities)
+print(np.sum(probabilities))
+```
+
+```text
+[121.51041752   3.35348465  10.85906266]
+[0.89528266 0.02470831 0.08000903]
+0.9999999999999999
+```
+
+## A batch at once
+
+For a batch, with one row per sample, each sample needs its **own** total: the sum of its row. You met [axes](/lessons/array-maths-and-axes#axes) in the NumPy section. Here's how they work out on the book's batch of layer outputs:
+
+```python
+layer_outputs = np.array([[4.8, 1.21, 2.385],
+                          [8.9, -1.81, 0.2],
+                          [1.41, 1.051, 0.026]])
+
+print(np.sum(layer_outputs))
+print(np.sum(layer_outputs, axis=0))
+print(np.sum(layer_outputs, axis=1))
+```
+
+```text
+18.172
+[15.11   0.451  2.611]
+[8.395 7.29  2.487]
+```
+
+With no axis, `np.sum` adds up everything. `axis=0` adds down each column, and `axis=1` adds along each row, which is what you want: one total per sample.
+
+But the row totals come out as a flat array of shape `(3,)`, and dividing a `(3, 3)` array by it would divide each **column** by a different total. `keepdims=True` keeps the totals as a column, of shape `(3, 1)`:
+
+```python
+print(np.sum(layer_outputs, axis=1, keepdims=True))
+```
+
+```text
+[[8.395]
+ [7.29 ]
+ [2.487]]
+```
+
+Now [broadcasting](/lessons/array-maths-and-axes#broadcasting) divides every value in a row by that row's own total.
+
+## When the numbers get too big
+
+The exponential grows very fast:
+
+```python
+print(np.exp(1))
+print(np.exp(10))
+print(np.exp(100))
+```
+
+```text
+2.718281828459045
+22026.465794806718
+2.6881171418161356e+43
+```
+
+`np.exp(1000)` is too big for the computer to store. NumPy prints a warning, `RuntimeWarning: overflow encountered in exp`, and gives `inf`, infinity, which then breaks every calculation it touches. Outputs of 1,000 are unusual, but during training, they can happen.
+
+The fix uses a useful property of softmax: **adding or subtracting the same number from every output doesn't change the result**, because the extra factor cancels out when you divide by the total. So, before exponentiating, subtract the largest output in each row. The largest becomes 0, and *e* to the power 0 is 1; everything else becomes negative, and gives a number between 0 and 1. Nothing can overflow.
+
+```python
+softmax = Activation_Softmax()
+
+softmax.forward([[1, 2, 3]])
+print(softmax.output)
+
+softmax.forward([[-2, -1, 0]])  # the same, minus 3
+print(softmax.output)
+```
+
+```text
+[[0.09003057 0.24472847 0.66524096]]
+[[0.09003057 0.24472847 0.66524096]]
+```
+
+Multiplying the outputs is different. Halve them, and the probabilities change:
+
+```python
+softmax.forward([[0.5, 1, 1.5]])
+print(softmax.output)
+```
+
+```text
+[[0.18632372 0.30719589 0.50648039]]
+```
+
+The gaps between the outputs have shrunk, so the network is less sure. You saw both of these in the diagram above.
+
+## The softmax class
+
+Here's the book's class, which the code above uses:
+
+```python
+class Activation_Softmax:
+    def forward(self, inputs):
+        exp_values = np.exp(inputs - np.max(inputs, axis=1, keepdims=True))
+        probabilities = exp_values / np.sum(exp_values, axis=1, keepdims=True)
+        self.output = probabilities
+```
+
+`np.max(inputs, axis=1, keepdims=True)` is the largest output in each row, as a column, so each row has its own largest output subtracted.
+
+Now there's a whole network: a dense layer, ReLU, a second dense layer, and softmax. On the spiral data:
+
+```python
+X, y = spiral_data(samples=100, classes=3)
+
+np.random.seed(0)
+dense1 = Layer_Dense(2, 3)
+activation1 = Activation_ReLU()
+dense2 = Layer_Dense(3, 3)
+activation2 = Activation_Softmax()
+
+dense1.forward(X)
+activation1.forward(dense1.output)
+dense2.forward(activation1.output)
+activation2.forward(dense2.output)
+print(activation2.output[:5])
+```
+
+```text
+[[0.33333333 0.33333333 0.33333333]
+ [0.33333361 0.3333328  0.33333359]
+ [0.33333405 0.33333213 0.33333382]
+ [0.33333468 0.33333134 0.33333399]
+ [0.33333478 0.33333091 0.33333431]]
+```
+
+Every probability is almost exactly 1/3. The weights are tiny, so the second layer's outputs are all close to 0, and *e* to the power of almost 0 is almost 1 for every class. The untrained network has no idea, and says so.
+
+## Predictions and confidence
+
+The predicted class is still the column with the biggest number, `np.argmax(activation2.output, axis=1)`, as in the last project. But the probabilities say more than the prediction. Take two outputs:
+
+| Probabilities | Predicted class | Confidence |
+| --- | --- | --- |
+| `[0.22, 0.6, 0.18]` | 1 | 60% |
+| `[0.32, 0.36, 0.32]` | 1 | 36% |
+
+Both predict class 1, but the first is far surer than the second. If class 1 is right, the first answer is clearly better, even though both count the same for accuracy. Measuring that difference is the job of the **loss**, in the next lesson.
+
+<Note title="Softmax and the sigmoid">
+  With two classes, softmax gives the same probabilities as the sigmoid from logistic regression, applied to the difference between the two outputs. Softmax is the version for any number of classes.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Watch sentdex's P.6 video, which builds the same softmax step by step:
+     <Watch href="https://www.youtube.com/watch?v=omz_NdFgWyU" title="Neural Networks from Scratch - P.6 Softmax Activation" by="sentdex" length="34 min" />
+  2. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What are the two steps of softmax?](#from-outputs-to-probabilities)
+- [Why does softmax exponentiate, instead of only dividing by the total?](#from-outputs-to-probabilities)
+- [Can softmax change which class is predicted?](#from-outputs-to-probabilities)
+- [What do `axis=1` and `keepdims=True` do in `np.sum`, and why are both needed?](#a-batch-at-once)
+- [Why does softmax subtract each row's largest output first?](#when-the-numbers-get-too-big)
+- [What happens to the probabilities if you double every output?](#when-the-numbers-get-too-big)
+- [Why does an untrained network give every class a probability of about 1/3?](#the-softmax-class)
+- [Why isn't the predicted class enough to judge an answer?](#predictions-and-confidence)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Google's Machine Learning Crash Course page on [multi-class neural networks](https://developers.google.com/machine-learning/crash-course/neural-networks/multi-class), which explains softmax with diagrams.
+- NumPy's documentation for [`np.exp`](https://numpy.org/doc/stable/reference/generated/numpy.exp.html).
