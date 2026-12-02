@@ -1,0 +1,117 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+PyTorch is the library most researchers and competition teams use for deep learning. Its basic object is the **tensor**: an array like NumPy's, with two extra powers. It can live on a GPU, and it can remember the operations that made it so that PyTorch can calculate gradients later.
+
+If you know NumPy arrays, you already know most of tensors. This lesson maps what you know onto PyTorch, and points out the few places where the habits differ.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to create tensors from Python lists, NumPy arrays and random numbers.
+- How to read a tensor's shape, dtype and device.
+- How to do arithmetic, matrix multiplication and broadcasting.
+- When to move data to a GPU, and why the model must be on the same device.
+
+## Creating tensors
+
+`torch.tensor` turns a list into a tensor. The other constructors mirror NumPy's:
+
+```python
+import torch
+
+a = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+zeros = torch.zeros(2, 3)
+ones = torch.ones(2, 3)
+random = torch.randn(2, 3)          # standard normal
+whole = torch.arange(0, 10, 2)      # 0, 2, 4, 6, 8
+```
+
+A tensor has a **shape**, a **dtype** and a **device**:
+
+```python
+print(a.shape)    # torch.Size([2, 2])
+print(a.dtype)    # torch.float32
+print(a.device)   # cpu
+```
+
+The default float type is `float32`, not NumPy's `float64`. That is deliberate: neural networks train fine at 32 bits and use half the memory. Class labels for classification are usually `torch.long` (64-bit integers), because PyTorch's loss functions expect integer class numbers.
+
+<Note title="From NumPy and back" variant="tip">
+  <code>torch.from_numpy(array)</code> shares memory with the NumPy array, so changing one changes the other. <code>torch.tensor(array)</code> makes a copy. To go back, use <code>tensor.numpy()</code>; it only works for CPU tensors.
+</Note>
+
+## Arithmetic and matrix multiplication
+
+Element-wise operations look the same as NumPy:
+
+```python
+x = torch.tensor([1.0, 2.0, 3.0])
+print(x + 10)       # tensor([11., 12., 13.])
+print(x * x)        # tensor([1., 4., 9.])
+print(x.mean())     # tensor(2.)
+```
+
+Matrix multiplication uses `@`, just as in NumPy:
+
+```python
+X = torch.randn(300, 2)      # 300 samples, 2 features
+W = torch.randn(2, 3)        # 2 inputs, 3 neurons
+Z = X @ W                    # (300, 3)
+```
+
+Broadcasting works the same way too. A bias of shape `(1, 3)` is added to every row of a `(300, 3)` output:
+
+```python
+b = torch.zeros(1, 3)
+print((Z + b).shape)         # torch.Size([300, 3])
+```
+
+The operation names are sometimes different from NumPy's, but the ideas are the same: `reshape`, `view`, `squeeze`, `unsqueeze`, `sum(dim=...)`. PyTorch uses `dim` where NumPy uses `axis`.
+
+## Devices
+
+A GPU can multiply large matrices much faster than a CPU, which is why deep learning uses one. PyTorch makes the device explicit:
+
+```python
+device = "cuda" if torch.cuda.is_available() else "cpu"
+X = X.to(device)
+model = model.to(device)
+```
+
+Both the data and the model must be on the same device. If you move one and forget the other, PyTorch raises an error about tensors being on different devices. In Colab, choose **Runtime → Change runtime type → GPU** to get one; on a CPU-only machine, everything still works, just more slowly.
+
+<Note title="Do not move inside the loop" variant="critical">
+  Move the model and the whole dataset to the device once, before training, not inside the training loop. Moving a tensor every batch is slow and is one of the most common performance mistakes in beginner PyTorch code.
+</Note>
+
+## In-place operations
+
+PyTorch has in-place versions of many operations, written with a trailing underscore: `x.add_(1)`, `x.zero_()`, `x.clamp_(min=0)`. They change the tensor instead of returning a new one, which saves memory.
+
+Use them with care. An in-place change can break the calculation graph that autograd is building. When in doubt, write the out-of-place version; the next lesson explains what the graph is and why it matters.
+
+## Assignment
+
+<Assignment>
+  1. Work through the PyTorch [tensors tutorial](https://pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html). Type the examples rather than only reading them.
+  2. Complete the [practice notebook](#notebook) for this lesson. It asks you to create tensors, check their shape and dtype, and translate a few NumPy operations into PyTorch.
+  3. Find out whether your computer has a GPU: run `torch.cuda.is_available()`. If it does not, that is fine; every exercise in this course runs on a CPU.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What three things does every tensor have?](#creating-tensors)
+- [What is the default float dtype in PyTorch, and why?](#creating-tensors)
+- [How do you multiply two matrices in PyTorch?](#arithmetic-and-matrix-multiplication)
+- [Why must the model and the data be on the same device?](#devices)
+- [What does a trailing underscore mean in a PyTorch method name?](#in-place-operations)
+
+## Additional resources
+
+- The full [PyTorch basics tutorial](https://pytorch.org/tutorials/beginner/basics/intro.html) covers tensors, autograd, models, data and optimisation in six short sections.
+- The [PyTorch documentation](https://pytorch.org/docs/stable/index.html), for looking up an operation when you know the NumPy name but not the PyTorch one.

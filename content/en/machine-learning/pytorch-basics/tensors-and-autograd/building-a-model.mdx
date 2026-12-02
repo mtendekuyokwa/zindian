@@ -1,0 +1,135 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+You can create tensors and ask for gradients. Now you need something to hold the weights. PyTorch's `nn.Module` is that container: it stores the layers and parameters, defines the forward pass, and hands everything to the optimiser in one list.
+
+This lesson builds the smallest useful model, then takes one training step. The training loop is the next section; here you only need to see the pieces fit together.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to define a model with `nn.Module` and `nn.Linear`.
+- Why `forward` is the method you write, but `model(x)` is how you call it.
+- What `nn.CrossEntropyLoss` expects, and why you do not add softmax yourself.
+- How an optimiser gets the parameters and takes one step.
+
+## A model is a class
+
+A model is a Python class that inherits from `nn.Module`. In `__init__`, create the layers. In `forward`, say how data flows through them:
+
+```python
+import torch
+from torch import nn
+
+class SpiralNet(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.hidden = nn.Linear(2, 64)
+        self.output = nn.Linear(64, 3)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        x = self.hidden(x)
+        x = self.relu(x)
+        return self.output(x)
+```
+
+`super().__init__()` is required: it sets up the machinery that registers layers and parameters. `nn.Linear(2, 64)` holds a weight matrix of shape `(64, 2)` and a bias of shape `(64,)`, and applies `x @ weight.T + bias` in its own `forward`.
+
+You do not call `model.forward(x)` directly. Call the model itself:
+
+```python
+model = SpiralNet()
+logits = model(X)       # runs forward, and keeps autograd working
+```
+
+PyTorch's `__call__` does a little bookkeeping around `forward`; calling `forward` directly can break hooks and some compiled models.
+
+## Layers you already know
+
+`nn.Linear` is the dense layer from the NumPy section, with the weights transposed. `nn.ReLU` is the ReLU activation. There are ready-made layers for the things you built by hand:
+
+| What you built | PyTorch |
+| --- | --- |
+| Dense layer | `nn.Linear(in_features, out_features)` |
+| ReLU | `nn.ReLU()` |
+| Sigmoid | `nn.Sigmoid()` |
+| Softmax | `nn.Softmax(dim=1)` |
+| A stack of layers | `nn.Sequential(...)` |
+
+For a simple feed-forward network, `nn.Sequential` is enough:
+
+```python
+model = nn.Sequential(
+    nn.Linear(2, 64),
+    nn.ReLU(),
+    nn.Linear(64, 3),
+)
+```
+
+When the forward pass needs a branch, a skip connection or a shape change, write your own `forward` instead.
+
+## Loss and optimiser
+
+`nn.CrossEntropyLoss` combines softmax and negative log-likelihood. It expects **raw logits**, not probabilities:
+
+```python
+loss_fn = nn.CrossEntropyLoss()
+logits = model(X)                 # shape (300, 3), no softmax
+loss = loss_fn(logits, y)         # y is long, shape (300,)
+```
+
+If you apply softmax before `CrossEntropyLoss`, you apply it twice, and the loss will be wrong in a way that still runs. This is one of the most common PyTorch mistakes.
+
+The optimiser holds the parameters it is allowed to change:
+
+```python
+optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+```
+
+`model.parameters()` gives every weight and bias in the model. Any tensor registered as a parameter is included automatically, which is why layers must be assigned as attributes in `__init__`, not hidden in a plain Python list.
+
+## One step
+
+A training step has five lines, in this order:
+
+```python
+optimizer.zero_grad()        # clear the old gradients
+logits = model(X)            # forward pass
+loss = loss_fn(logits, y)    # how wrong
+loss.backward()              # fill in the gradients
+optimizer.step()             # move the parameters
+```
+
+`step()` uses the gradients and the learning rate. It does not return a new model; it changes the parameters in place.
+
+<Note title="The model must be in training mode" variant="tip">
+  Call <code>model.train()</code> before training and <code>model.eval()</code> before evaluating. For a plain feed-forward network the difference is small, but dropout and batch normalisation behave differently in each mode, and forgetting to switch is a classic source of strange validation scores.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read the PyTorch [build model tutorial](https://pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html) and the first half of the [optimisation tutorial](https://pytorch.org/tutorials/beginner/basics/optimization_tutorial.html).
+  2. In a notebook, build a `2 → 64 → 3` model with `nn.Sequential`, pass the spiral data through it, and print the shape of the logits. It should be `(300, 3)`.
+  3. Take one training step with `SGD(lr=0.1)` and a `CrossEntropyLoss`. Print the loss before and after the step. It should fall, but only a little.
+  4. Break it on purpose: apply `nn.Softmax(dim=1)` before the loss, and see what happens to the loss. Then remove it.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why does a model inherit from `nn.Module`?](#a-model-is-a-class)
+- [Why call `model(x)` instead of `model.forward(x)`?](#a-model-is-a-class)
+- [What does `nn.CrossEntropyLoss` expect as its input?](#loss-and-optimiser)
+- [Where do the optimiser's parameters come from?](#loss-and-optimiser)
+- [What are the five steps of one training step, in order?](#one-step)
+- [Why call `model.train()` and `model.eval()`?](#one-step)
+
+## Additional resources
+
+- The [PyTorch modules documentation](https://pytorch.org/docs/stable/generated/torch.nn.Module.html), for the full list of what a module can do.
+- The [PyTorch cheat sheet](https://pytorch.org/tutorials/beginner/ptcheat.html), for a quick reminder of the common calls.

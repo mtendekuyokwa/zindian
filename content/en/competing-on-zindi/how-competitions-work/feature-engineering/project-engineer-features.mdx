@@ -1,0 +1,87 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+This project is a controlled experiment in feature engineering. You start from a simple, honest baseline on the maize trials data, add one group of features at a time, and keep only the groups that improve validation by more than the noise.
+
+The dataset is made up, but the relationships are realistic: rain helps up to a point and then hurts, fertiliser pays off when there is enough moisture, and late planting costs yield. Those shapes give you something to find.
+
+## The data
+
+The notebook saves `maize-trials.csv`, the same 2,000 made-up trials from the trees section:
+
+| Column | Meaning |
+| --- | --- |
+| `rain_mm` | Seasonal rainfall |
+| `planting_week` | Week of the season the plot was planted |
+| `fertiliser_kg_ha` | Fertiliser applied |
+| `soil` | `sandy`, `loam` or `clay` |
+| `variety` | `local` or `hybrid` |
+| `previous_crop` | `maize`, `legume` or `fallow` |
+| `yield_kg_ha` | The target |
+
+The metric is **root mean squared error**. Lower is better.
+
+<Note title="Made-up data" variant="critical">
+  These trials are invented for practice. The patterns are plausible, not measured. Do not quote the scores as findings about real maize.
+</Note>
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which saves the data and builds a plain baseline. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **The baseline first.** Fit a linear regression on the raw numeric columns and one-hot encode the categorical ones, inside a pipeline. Record the cross-validated RMSE. This is the number every change must beat.
+     <Revisit>[A sensible routine](/lessons/choosing-features#a-sensible-routine)</Revisit>
+  2. **Add date-like features.** `planting_week` is a rough date. Add features for early, mid and late planting, and for the interaction between planting week and rainfall. Re-run the same folds.
+     <Revisit>[Cyclical features](/lessons/features-from-dates-and-text#cyclical-features)</Revisit>
+  3. **Add agronomic interactions.** Try `rain_mm` squared, `fertiliser_kg_ha` divided by rain, and a flag for high fertiliser on sandy soil. Add them as one group and keep the group only if it helps.
+     <Revisit>[More is not better](/lessons/choosing-features#more-is-not-better)</Revisit>
+  4. **Measure importance.** Fit a random forest on your best feature set and compute permutation importance on a validation split. Which features carry the signal? Are any of your new ones in the top five?
+     <Revisit>[Permutation importance](/lessons/choosing-features#permutation-importance)</Revisit>
+  5. **Remove what does not earn its place.** Drop the bottom three features by importance and re-run cross-validation. Did the score fall by more than the fold-to-fold variation? Keep the simpler set if it did not.
+     <Revisit>[Noise and cost](/lessons/choosing-features#noise-and-cost)</Revisit>
+  6. **One change at a time.** Write a table of every experiment: features added or removed, mean RMSE, standard deviation. At the end, name the smallest feature set that gets within one standard deviation of the best score.
+     <Revisit>[A sensible routine](/lessons/choosing-features#a-sensible-routine)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: the pipeline">
+  Use <code>make_pipeline(ColumnTransformer(...), LinearRegression())</code>. Fit it inside <code>cross_val_score</code>, not before, so the encoding and scaling are fitted on each training fold.
+</Hint>
+
+<Hint title="Requirement 2: planting week is not a date">
+  It is a number from 1 to about 16. You can bin it, or create <code>(planting_week - mean) ** 2</code> to capture the penalty for being early or late. A raw linear term assumes yield changes at a constant rate, which is unlikely.
+</Hint>
+
+<Hint title="Requirement 3: rain squared">
+  Add <code>rain_mm ** 2</code> and <code>rain_mm ** 3</code> to let a linear model bend. Keep the raw column too, or the curve is forced through zero.
+</Hint>
+
+<Hint title="Requirement 4: importance is unstable">
+  With correlated features, permutation importance jumps around between runs. Use <code>n_repeats=20</code> and report the mean. If a feature is important in one split and not another, it is not reliable.
+</Hint>
+
+<Hint title="Requirement 6: everything is within one standard deviation">
+  That is common with noisy tabular data. It means the simplest model is the right choice. Say so; "the extra features did not earn their place" is a real result.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The baseline RMSE is recorded, with the same folds used for every later experiment.
+- You added at least two groups of engineered features and judged each against the noise.
+- Permutation importance is plotted or printed for your best feature set.
+- At least one feature was removed for failing to earn its place, and the result is recorded.
+- Your experiment table lists every change with mean and standard deviation, and you name the smallest defensible feature set.
+- You've posted the notebook and table in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- The [maize trials competition project](/lessons/project-maize-trials-competition), for the modelling side of the same data.
+- scikit-learn's [column transformer guide](https://scikit-learn.org/stable/modules/compose.html#column-transformer), for applying different preprocessing to different columns.

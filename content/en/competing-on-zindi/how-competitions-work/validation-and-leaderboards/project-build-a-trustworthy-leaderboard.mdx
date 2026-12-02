@@ -1,0 +1,81 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A leaderboard is only useful if the number on it means something. In this project you will build your own: take a practice dataset, choose a validation scheme that matches it, hold back a private slice that you promise not to touch, and simulate the public leaderboard that competitors would see.
+
+The output is not a high score. It is a short report that says which validation scheme you trust, how noisy the public score is, and what you would do differently in a real competition.
+
+## The setup
+
+Use the made-up grey leaf spot survey from the earlier courses. The notebook saves it as `grey-leaf-spot-train.csv`, with 1,200 fields and a `disease` column. You will split it yourself:
+
+- **Training pool:** 70% of the rows, which you may use for fitting and validation.
+- **Public test:** 15% of the rows, which stands in for the public leaderboard. You may score against it as often as you like.
+- **Private test:** the last 15%, which stands in for the private leaderboard. Score against it once, at the end.
+
+The notebook creates the split with a fixed seed, so everyone is working with the same rows.
+
+<Note title="Do not peek" variant="critical">
+  The private slice is only useful if you leave it alone. Do not plot it, tune on it, or score it until the final requirement. The discipline is the lesson.
+</Note>
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell, which saves the data and makes the three-way split. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Design the validation scheme.** Look at the columns. Is there a group (district) or a time order? Choose a scheme for the training pool and justify it in two sentences.
+     <Revisit>[Matching the test set](/lessons/choosing-a-validation-scheme#matching-the-test-set)</Revisit>
+  2. **Baseline and cross-validation.** Score the majority-class baseline. Then use 5-fold cross-validation on the training pool with a logistic regression, and record the mean and standard deviation.
+     <Revisit>[K-fold cross-validation](/lessons/choosing-a-validation-scheme#k-fold-cross-validation)</Revisit>
+  3. **Try a second model.** Try a random forest or k-nearest neighbours. Compare it with logistic regression on the same folds. Is the difference larger than the fold-to-fold variation?
+     <Revisit>[Using the public score well](/lessons/public-and-private-leaderboards#using-the-public-score-well)</Revisit>
+  4. **Build the public leaderboard.** Fit the chosen model on the training pool, score it on the public test, and compute the standard error of that score.
+     <Revisit>[Estimating the uncertainty](/lessons/public-and-private-leaderboards#estimating-the-uncertainty)</Revisit>
+  5. **Probe it honestly.** Make five small, genuine changes to the model and score each on the public test. Keep the best. How much of the gain is real, and how much is noise?
+     <Revisit>[The shake-up](/lessons/public-and-private-leaderboards#the-shake-up)</Revisit>
+  6. **Open the private leaderboard.** Score the baseline, the cross-validation choice and the public-best model on the private test. Which would you have submitted? Write a short report with your recommendation.
+     <Revisit>[Fixing leakage](/lessons/leakage-and-shortcuts#fixing-leakage)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: the district column">
+  There are several districts and many fields per district. If the private test contains fields from the same districts, a grouped split is stricter than random but may be too strict. If it contains new districts, grouped is the honest choice. Decide, and say why.
+</Hint>
+
+<Hint title="Requirement 2: the standard deviation is large">
+  With five folds and 840 training rows, each validation fold has about 168 rows. A standard deviation of 0.03 is normal. Do not chase a model that wins by 0.01.
+</Hint>
+
+<Hint title="Requirement 4: the standard error">
+  For accuracy <code>p</code> on <code>n</code> rows, <code>se = sqrt(p * (1 - p) / n)</code>. The public slice has about 180 rows, so the standard error is roughly 0.03. Two public scores within 0.06 of each other are hard to separate.
+</Hint>
+
+<Hint title="Requirement 5: all five changes look the same">
+  That is the expected result. A small change to a model on 180 rows often moves the score by less than the noise. Report it as a tie rather than pretending one is better.
+</Hint>
+
+<Hint title="Requirement 6: the public-best model lost">
+  Good. That is a shake-up, and you have just measured it. Explain that selecting on the public score overfits the public rows, and that cross-validation was the more stable guide.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Your validation scheme is written down with a reason.
+- You have a baseline, a cross-validated model, and the mean and standard deviation of its folds.
+- The public score has a standard error attached, and you say whether your model differences are larger than it.
+- The private score is reported exactly once, for all three candidates.
+- Your report recommends one submission and explains what you would trust in a real competition.
+- You've posted the notebook and report in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- The [public and private leaderboards project](/lessons/project-public-and-private-leaderboards), for a second simulation with a different metric.
+- [scikit-learn's model selection guide](https://scikit-learn.org/stable/model_selection.html), for the full set of splitters.

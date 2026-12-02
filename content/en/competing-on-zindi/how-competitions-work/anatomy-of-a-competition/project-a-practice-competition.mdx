@@ -1,0 +1,81 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+This project is a rehearsal for a real competition. You will choose a dataset, write a short brief for it, build a baseline, choose a validation scheme, fit a model, and produce a submission file that passes every format check. The dataset can be one from this course, a past Zindi challenge, or any public table with a clear target.
+
+The point is the routine, not the score. If you can do this project calmly, you can enter a live challenge without panicking about file formats on the last day.
+
+## The brief
+
+Write the brief before you model. It should fit on one screen and answer:
+
+- **The problem.** What are you predicting, and for whom?
+- **The data.** Which files, how many rows, and what the target column is.
+- **The metric.** Which score the platform would use, and whether higher or lower is better.
+- **The rules.** Any limits on external data, team size or submissions.
+- **Success.** What score would make the work useful, and what would make it a failure?
+
+If you use a past Zindi challenge, take the brief from its description page. If you use your own data, write the brief yourself, as if you were the host.
+
+<Note title="Use made-up or public data" variant="note">
+  If you use a dataset from this course, say clearly in your write-up that it is made up for practice. Do not present a practice score as a result on real farmers or real patients.
+</Note>
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page). It is a template: the first cell asks you to name your files and target, and the rest walks through the pipeline. Complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Write the brief.** Fill in the brief at the top of the notebook: problem, data, metric, rules and success. Keep it to one screen.
+     <Revisit>[How a competition works](/lessons/how-a-competition-works#what-you-are-given)</Revisit>
+  2. **Audit the data.** Load the files, print their shapes, check the target, and compare train and test. Note any missing values or categories that do not match.
+     <Revisit>[Checking the data](/lessons/reading-the-data-and-rules#checking-the-data)</Revisit>
+  3. **Build a baseline.** Make the simplest sensible prediction, write a submission, and score it with the metric. This is your floor.
+     <Revisit>[Start with a baseline](/lessons/making-a-submission#start-with-a-baseline)</Revisit>
+  4. **Choose a validation scheme.** Use a holdout or k-fold split that matches how the test set was collected. Explain in one sentence why it is the right scheme.
+     <Revisit>[Choosing a validation scheme](/lessons/choosing-a-validation-scheme#matching-the-test-set)</Revisit>
+  5. **Fit a real model.** Use a model from the course, tune one or two settings on validation, then refit on all the training data.
+     <Revisit>[From validation to test](/lessons/making-a-submission#from-validation-to-test)</Revisit>
+  6. **Submit and check.** Write the submission, run the five format assertions, and record the validation score beside the leaderboard score.
+     <Revisit>[Format checks](/lessons/making-a-submission#format-checks)</Revisit>
+  7. **Write the log.** Add a short table of every submission: file, model, validation score and leaderboard score. Which model would you submit if the competition closed today?
+     <Revisit>[Keep every submission](/lessons/making-a-submission#write-the-file)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: I cannot think of a problem">
+  Use the maize trials data from the trees section and predict <code>yield_kg_ha</code>. The brief writes itself: a seed company wants to know which plots will yield well before harvest.
+</Hint>
+
+<Hint title="Requirement 3: the baseline scores zero">
+  If the metric is F1 for a rare class, "predict the majority class" scores zero. Use the class prevalence as a probability and threshold it, or predict the minority class everywhere, and say in the brief why that is a weak but real baseline.
+</Hint>
+
+<Hint title="Requirement 4: which validation scheme?">
+  Random rows if the test rows are a random sample. Grouped by farm, district or customer if the same group appears in both. Time-based if the test set is in the future. When in doubt, make the validation *harder* than you expect the test to be.
+</Hint>
+
+<Hint title="Requirement 6: the assertion fails on the ID column">
+  The test IDs and the sample IDs are probably in a different order, or one file has been sorted. Build the submission from <code>test["id"]</code> directly, without sorting either side.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- Your brief is at the top of the notebook and names the problem, data, metric, rules and success criterion.
+- The data audit prints shapes, target balance and any train/test differences you found.
+- A baseline submission is written and scored.
+- Your validation scheme is explained in one sentence, and the model's validation score is recorded.
+- The final submission passes all five format assertions.
+- Your log lists every submission with both scores, and you say which one you would choose.
+- You've posted the notebook and the brief in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.world/competitions), for a past challenge to use as your brief.
+- The [maize trials project](/lessons/project-maize-trials-competition) from the trees section, if you want a worked example of the same routine.

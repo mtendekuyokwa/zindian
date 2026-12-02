@@ -1,0 +1,121 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Sometimes a model scores 0.99 in validation and 0.65 on the leaderboard. The model did not get worse; the validation was wrong. Information from the answer, or from the future, had leaked into the features, and the model learned a shortcut that does not exist at prediction time.
+
+Leakage is the most expensive mistake in applied machine learning because it looks like success. This lesson is about spotting it before the leaderboard does.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What leakage is, and why it inflates validation scores.
+- The common forms: duplicates, target leakage, future information and group leakage.
+- How to detect leakage with a suspiciously good score.
+- How to fix it without throwing away useful features.
+
+## What leakage is
+
+Leakage is any information in the training data that will not be available when the model is used, but that helps it predict the answer. The model is not cheating on purpose; it is doing exactly what you asked, using the easiest signal it can find.
+
+The tell is a validation score that is much better than you expected, or much better than the public leaderboard. A sudden jump from 0.75 to 0.98 after adding one feature is not a breakthrough. It is a warning.
+
+## Duplicate rows
+
+If the same row, or a near-identical row, appears in both training and validation, the model can memorise it. Random splits make this worse, because duplicates are spread across both sides.
+
+Check for duplicates on the feature columns, not just the ID:
+
+```python
+features = [c for c in train.columns if c not in ("id", "target")]
+dupes = train.duplicated(subset=features, keep=False)
+print(dupes.sum())
+```
+
+Duplicates also cross the train/test boundary. If a test row is identical to a training row, predicting the training answer is a free score. Most competition rules forbid exploiting this, and a host who checks will disqualify it.
+
+## Target leakage
+
+Target leakage is a feature that is caused by, or recorded after, the target. Examples:
+
+- A `treatment` column recorded because the patient was diagnosed.
+- A `repair_cost` column filled in after a pump failed.
+- A `sprayed` column recorded because disease was found.
+- An ID whose later digits encode the outcome.
+
+These features are often the most predictive in the training data, which is exactly the problem. At prediction time, the value is unknown, or it arrives too late to be useful.
+
+Ask of every feature: **would I have this value before the event I am predicting?** If not, it is a leak.
+
+<Note title="The sprayed column" variant="note">
+  The Evaluating Models section uses a made-up <code>sprayed</code> column that is recorded after inspection, mostly when disease was found. Adding it raises validation accuracy dramatically and is worthless on the test set. That is target leakage in miniature.
+</Note>
+
+## Future information
+
+Any feature computed from data after the prediction moment leaks the future. Common cases:
+
+- A rolling average that includes the current row's target.
+- A customer's total spend over the whole year, when predicting a purchase in March.
+- A label built from a later version of the same table.
+- Normalising with statistics from the full dataset, including validation and test.
+
+The last one is subtle. Scaling with the mean and standard deviation of all rows, including validation, gives the model a tiny peek at the validation distribution. It rarely changes much, but it is still leakage, and it is why preprocessing belongs inside a pipeline fitted only on training folds.
+
+## Group leakage
+
+Group leakage happens when the same entity appears in training and validation. The model learns the entity rather than the relationship.
+
+- Several fields from the same farm.
+- Several transactions from the same customer.
+- Several images of the same patient.
+- The same school in both splits.
+
+A random row split puts the entity on both sides. Use `GroupKFold` on the entity ID, as the last lesson described.
+
+## Detecting leakage
+
+You cannot prove the absence of leakage, but you can look for its fingerprints:
+
+- **A score that is too good.** Compare with the best public solutions and with a simple baseline. A huge gap needs an explanation.
+- **One feature dominates.** Check permutation importance or a single-feature model. If one column gets almost all the importance, ask where it comes from.
+- **The score collapses on the leaderboard.** This is the expensive way to find out. Treat every shake-up as a possible leak.
+- **Oddly perfect categories.** A category with a 100% positive rate and only a few rows is often an artefact.
+- **Time-travel.** Sort by date and check whether any feature changes after the target would have been known.
+
+## Fixing leakage
+
+The fix depends on the type:
+
+- **Duplicates:** remove them, or split by group so duplicates stay together.
+- **Target leakage:** drop the feature. If it is genuinely useful at prediction time, find the version that is available then.
+- **Future information:** rebuild the feature using only data up to the prediction moment, and re-run the split with a time cut-off.
+- **Group leakage:** switch to a grouped split.
+- **Preprocessing leakage:** put every transformation inside a `Pipeline` and fit it on the training fold only.
+
+After the fix, expect the validation score to fall. That fall is the point: the new score is an honest estimate, and the leaderboard should now agree with it.
+
+## Assignment
+
+<Assignment>
+  1. Take the grey leaf spot data and add the notebook's made-up `sprayed` column, which is recorded after inspection. Fit a model with and without it and compare validation accuracy. Then explain why the higher score is worse.
+  2. Look through a competition's data dictionary and list every column that could be unavailable at prediction time. For each, write whether you would drop it, delay it, or rebuild it.
+  3. Find a dataset with repeated groups, such as the farm survey. Run a random 5-fold split and a `GroupKFold` split on the same model. How large is the gap?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is leakage?](#what-leakage-is)
+- [Why are duplicate rows a problem?](#duplicate-rows)
+- [What question exposes target leakage?](#target-leakage)
+- [How can preprocessing leak the future?](#future-information)
+- [What is group leakage, and how do you fix it?](#group-leakage)
+- [What are the fingerprints of leakage?](#detecting-leakage)
+
+## Additional resources
+
+- Kaggle's [Intermediate Machine Learning](https://www.kaggle.com/learn/intermediate-machine-learning) course, whose leakage lesson has more examples.
+- The [public and private leaderboards project](/lessons/project-public-and-private-leaderboards), for a safe place to watch a leak inflate a score.

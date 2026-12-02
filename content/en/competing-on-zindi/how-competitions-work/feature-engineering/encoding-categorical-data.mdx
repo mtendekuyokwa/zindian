@@ -1,0 +1,149 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Most real tables have text columns: district, soil type, crop variety, payment method. A model cannot multiply a string, so the column has to become numbers. How you do that changes what the model can learn.
+
+This lesson compares the common encodings, from the simple one-hot to the powerful and dangerous target encoding. It also covers the question that decides whether an encoding survives contact with the test set: what happens to a category the model has never seen?
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why categorical columns need encoding at all.
+- How one-hot, ordinal, frequency and target encoding work.
+- When each one is appropriate.
+- How to handle categories that appear only in the test set.
+
+## Why categories are a problem
+
+A column like `soil` with values `sandy`, `loam` and `clay` has no natural order and no natural distance. If you map them to 0, 1 and 2, you tell the model that clay is twice loam, which is meaningless. The model may still cope, especially a tree, but it is learning from an accident.
+
+The right encoding depends on whether the categories are **ordered** and how many there are.
+
+## One-hot encoding
+
+One-hot gives each category its own 0/1 column:
+
+```python
+X = pd.get_dummies(df[["soil", "variety"]], dtype=int)
+```
+
+For three soils, you get three columns. A row has a 1 in exactly one of them. The model can learn a separate effect for each soil without assuming an order.
+
+Use one-hot when:
+
+- The categories are unordered.
+- There are few of them (roughly fewer than 20 per column).
+- You have enough rows to estimate each category's effect.
+
+The cost is width: a column with 500 categories becomes 500 columns, most of them zero. For high-cardinality columns, one-hot is usually a bad trade.
+
+<Note title="Train and test must have the same columns" variant="critical">
+  <code>pd.get_dummies</code> creates columns from whatever it sees. Run separately on train and test, it can produce different columns. Fit the encoder on train, then transform test with the same encoder, or reindex the test frame to the training columns and fill missing ones with 0.
+</Note>
+
+## Ordinal encoding
+
+Ordinal encoding maps each category to an integer. It is correct when the categories have a real order:
+
+```python
+order = {"low": 0, "medium": 1, "high": 2}
+df["risk"] = df["risk"].map(order)
+```
+
+It is also a reasonable default for tree models, which can split an integer column at any threshold. It is a poor choice for linear models on unordered categories, because the integer distances are arbitrary.
+
+Never let alphabetical order decide an ordinal encoding by accident. Write the order down, and check that every value is in the mapping. A missing key becomes `NaN`, which most models will quietly treat as a number.
+
+## Frequency encoding
+
+Frequency encoding replaces each category with how often it appears:
+
+```python
+counts = df["district"].value_counts()
+df["district_frequency"] = df["district"].map(counts)
+```
+
+It handles high-cardinality columns without exploding the width, and it often carries signal: rare districts behave differently from common ones. The risk is that frequency is computed on the training data, so the test set must use the **training** counts. Categories unseen in training get 0, which is a sensible "rare" value.
+
+Frequency encoding loses the identity of the category. Two districts with the same count become indistinguishable. If identity matters, combine frequency with a small one-hot for the most common categories.
+
+## Target encoding
+
+Target encoding replaces each category with the average target for that category. For a binary target, that is the historical positive rate:
+
+```python
+means = train.groupby("district")["disease"].mean()
+train["district_target"] = train["district"].map(means)
+test["district_target"] = test["district"].map(means)
+```
+
+It is powerful on high-cardinality columns, and it is the easiest way to leak the target. A category with one row gets its own target value, so the model can memorise the training set. The fix is to compute the means out-of-fold, or to smooth them towards the global mean:
+
+```python
+global_mean = train["disease"].mean()
+smooth = (counts * means + 10 * global_mean) / (counts + 10)
+```
+
+Even with smoothing, target encoding must be computed inside the cross-validation loop, on the training folds only. If you compute it once on all the training data and then cross-validate, the validation rows have contributed to their own encoding. That is leakage, and it produces beautiful, useless scores.
+
+<Note title="Use a pipeline" variant="tip">
+  Put the encoder in a scikit-learn <code>Pipeline</code> or use <code>category_encoders</code>, so that fitting and transforming happen inside each fold. It is much harder to leak by accident.
+</Note>
+
+## Unseen categories
+
+The test set will contain categories the training set never had. A new district, a new product, a typo. Decide what should happen before it does:
+
+- **One-hot:** add a column for "other", or leave all zeros. All zeros is a valid "unknown" pattern.
+- **Ordinal:** map unknown to a reserved value such as `-1`.
+- **Frequency:** unknown gets 0, which means "never seen".
+- **Target:** unknown gets the global mean.
+
+The worst outcome is a crash or a silent `NaN`. Check the categories explicitly:
+
+```python
+unseen = set(test["district"]) - set(train["district"])
+print(unseen)
+```
+
+If the set is large, the test set is drawn from a different population, and your validation scheme should reflect that.
+
+## Choosing an encoding
+
+A short guide:
+
+| Situation | Start with |
+| --- | --- |
+| Few unordered categories | One-hot |
+| Ordered categories | Ordinal, with the order written down |
+| Many categories, tree model | Ordinal or frequency |
+| Many categories, linear model | Frequency or target encoding |
+| Text-like IDs with structure | Parse the structure into features |
+
+Then check on validation. An encoding is a modelling choice like any other: try two, keep the one that improves the score by more than the noise, and make sure the improvement survives a change of fold.
+
+## Assignment
+
+<Assignment>
+  1. Complete the [practice notebook](#notebook) for this lesson. It compares one-hot, ordinal and frequency encoding on the maize trials data, and shows what happens to a category that appears only in the test rows.
+  2. Add a fake unseen category to a test set and confirm that each of your encodings handles it without crashing.
+  3. For a high-cardinality column in a competition, compare frequency encoding with out-of-fold target encoding. Which is more stable across folds?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why can't a model use a string column directly?](#why-categories-are-a-problem)
+- [When is one-hot encoding a good choice?](#one-hot-encoding)
+- [When is ordinal encoding correct?](#ordinal-encoding)
+- [What does frequency encoding replace a category with?](#frequency-encoding)
+- [Why is target encoding dangerous?](#target-encoding)
+- [What should happen to a category the model has never seen?](#unseen-categories)
+
+## Additional resources
+
+- scikit-learn's guide to [encoding categorical features](https://scikit-learn.org/stable/modules/preprocessing.html#encoding-categorical-features).
+- The [`category_encoders` documentation](https://contrib.scikit-learn.org/category_encoders/), for target and other encodings that work inside a pipeline.

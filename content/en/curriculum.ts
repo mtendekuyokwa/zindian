@@ -668,7 +668,38 @@ export const curriculum: LearningPath[] = [
             slug: "backpropagation-and-optimisers",
             title: "Backpropagation and Optimisers",
             description: "How the network learns from its mistakes.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "backpropagation-by-hand",
+                title: "Backpropagation by hand",
+                description:
+                  "The chain rule through one neuron, and why a softmax output's error is simply prediction minus target.",
+                type: "lesson",
+              },
+              {
+                slug: "backpropagation-in-code",
+                title: "Backpropagation in code",
+                description:
+                  "Add a backward pass to the dense layer, ReLU, softmax and loss, then connect them in the right order.",
+                type: "lesson",
+                notebook: "backpropagation-in-code.ipynb",
+              },
+              {
+                slug: "optimisers-and-learning-rates",
+                title: "Optimisers and learning rates",
+                description:
+                  "Gradient descent, batches, learning rates and momentum: how far to step, and how often.",
+                type: "lesson",
+              },
+              {
+                slug: "project-train-the-spiral",
+                title: "Project: Train the spiral network",
+                description:
+                  "Finish the backward pass and train the network you built by hand, then compare it with random search.",
+                type: "project",
+                notebook: "train-the-spiral.ipynb",
+              },
+            ],
           },
         ],
       },
@@ -681,13 +712,76 @@ export const curriculum: LearningPath[] = [
             slug: "tensors-and-autograd",
             title: "Tensors and Autograd",
             description: "PyTorch's arrays, and gradients for free.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "tensors",
+                title: "Tensors",
+                description:
+                  "PyTorch's arrays: shapes, dtypes, devices, and the operations you already know from NumPy.",
+                type: "lesson",
+                notebook: "pytorch-tensors.ipynb",
+              },
+              {
+                slug: "autograd",
+                title: "Autograd",
+                description:
+                  "Ask PyTorch for a gradient, and let it work out the chain rule for you.",
+                type: "lesson",
+                notebook: "pytorch-autograd.ipynb",
+              },
+              {
+                slug: "building-a-model",
+                title: "Building a model",
+                description:
+                  "Put layers in an nn.Module, choose a loss and an optimiser, and take one training step.",
+                type: "lesson",
+              },
+              {
+                slug: "project-your-first-pytorch-network",
+                title: "Project: Your first PyTorch network",
+                description:
+                  "Rebuild the spiral network in PyTorch and train it with the optimiser doing the hard work.",
+                type: "project",
+                notebook: "first-pytorch-network.ipynb",
+              },
+            ],
           },
           {
             slug: "training-loops",
             title: "Training Loops",
             description: "Datasets, batches, epochs and a model that trains on a GPU.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "datasets-and-dataloaders",
+                title: "Datasets and DataLoaders",
+                description:
+                  "Feed a model one batch at a time, with shuffling and a separate validation set.",
+                type: "lesson",
+              },
+              {
+                slug: "the-training-loop",
+                title: "The training loop",
+                description:
+                  "Epochs, batches, zeroed gradients and a validation pass: the loop every PyTorch project uses.",
+                type: "lesson",
+                notebook: "pytorch-training-loop.ipynb",
+              },
+              {
+                slug: "saving-and-loading-models",
+                title: "Saving and loading models",
+                description:
+                  "Keep the weights, not the whole notebook, and reload them to make predictions later.",
+                type: "lesson",
+              },
+              {
+                slug: "project-train-a-classifier",
+                title: "Project: Train a classifier",
+                description:
+                  "Train a PyTorch classifier on a tabular dataset, track validation loss, and keep the best epoch.",
+                type: "project",
+                notebook: "pytorch-classifier.ipynb",
+              },
+            ],
           },
         ],
       },
@@ -709,19 +803,111 @@ export const curriculum: LearningPath[] = [
             slug: "anatomy-of-a-competition",
             title: "Anatomy of a Competition",
             description: "Data, metric, submission file, public and private leaderboards.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "how-a-competition-works",
+                title: "How a competition works",
+                description:
+                  "The host, the data, the metric, the leaderboard and the rules: what you are actually entering.",
+                type: "lesson",
+              },
+              {
+                slug: "reading-the-data-and-rules",
+                title: "Reading the data and rules",
+                description:
+                  "Train, test and sample submission files, the data dictionary, and the limits that shape your approach.",
+                type: "lesson",
+              },
+              {
+                slug: "making-a-submission",
+                title: "Making a submission",
+                description:
+                  "A reproducible pipeline, a baseline you can trust, and a submission that passes the format checks.",
+                type: "lesson",
+              },
+              {
+                slug: "project-a-practice-competition",
+                title: "Project: A practice competition",
+                description:
+                  "Write a competition brief, build a baseline and a validated model, and submit it correctly.",
+                type: "project",
+                notebook: "practice-competition.ipynb",
+              },
+            ],
           },
           {
             slug: "validation-and-leaderboards",
             title: "Validation and Leaderboards",
             description: "Why the public leaderboard lies, and how to trust your own scores.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "public-and-private-leaderboards",
+                title: "Public and private leaderboards",
+                description:
+                  "Two slices of the test set, a shake-up, and the temptation to tune to the number you can see.",
+                type: "lesson",
+              },
+              {
+                slug: "choosing-a-validation-scheme",
+                title: "Choosing a validation scheme",
+                description:
+                  "Holdout, k-fold, grouped and time-based splits: choose one that looks like the private test set.",
+                type: "lesson",
+                notebook: "choosing-validation.ipynb",
+              },
+              {
+                slug: "leakage-and-shortcuts",
+                title: "Leakage and shortcuts",
+                description:
+                  "Duplicate rows, future information and target leaks that make a model look brilliant and score badly.",
+                type: "lesson",
+              },
+              {
+                slug: "project-build-a-trustworthy-leaderboard",
+                title: "Project: Build a trustworthy leaderboard",
+                description:
+                  "Design a validation scheme, simulate a public and private split, and report what you would trust.",
+                type: "project",
+                notebook: "trustworthy-leaderboard.ipynb",
+              },
+            ],
           },
           {
             slug: "feature-engineering",
             title: "Feature Engineering",
             description: "Turning raw columns into signals a model can use.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "features-from-dates-and-text",
+                title: "Features from dates and text",
+                description:
+                  "Turn timestamps into seasons, weekdays and gaps, and turn free text into counts and vectors.",
+                type: "lesson",
+              },
+              {
+                slug: "encoding-categorical-data",
+                title: "Encoding categorical data",
+                description:
+                  "One-hot, ordinal, frequency and target encoding, and what to do with categories the test set has never seen.",
+                type: "lesson",
+                notebook: "encoding-categories.ipynb",
+              },
+              {
+                slug: "choosing-features",
+                title: "Choosing features",
+                description:
+                  "More columns are not always better: correlations, importances and the cost of noise.",
+                type: "lesson",
+              },
+              {
+                slug: "project-engineer-features",
+                title: "Project: Engineer features",
+                description:
+                  "Build and test new features on the maize trials data, and keep only the ones that earn their place.",
+                type: "project",
+                notebook: "feature-engineering.ipynb",
+              },
+            ],
           },
         ],
       },
@@ -734,7 +920,37 @@ export const curriculum: LearningPath[] = [
             slug: "capstone-challenge",
             title: "Capstone Challenge",
             description: "Pick a live or past challenge and take it from data to submission.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "the-capstone-brief",
+                title: "The capstone brief",
+                description:
+                  "Choose a challenge you can finish, read its rules and metric, and decide what success means.",
+                type: "lesson",
+              },
+              {
+                slug: "planning-the-work",
+                title: "Planning the work",
+                description:
+                  "A realistic two-week plan: baseline, validation, experiments, submission and write-up.",
+                type: "lesson",
+              },
+              {
+                slug: "writing-up-a-solution",
+                title: "Writing up a solution",
+                description:
+                  "Explain the problem, your validation, what worked and what didn't, so someone else can reproduce it.",
+                type: "lesson",
+              },
+              {
+                slug: "project-capstone-submission",
+                title: "Project: Capstone submission",
+                description:
+                  "Take one challenge from raw data to a final submission, with a written solution and a score to defend.",
+                type: "project",
+                notebook: "capstone-submission.ipynb",
+              },
+            ],
           },
         ],
       },

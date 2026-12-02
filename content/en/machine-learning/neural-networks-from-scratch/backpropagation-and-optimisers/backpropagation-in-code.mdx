@@ -1,0 +1,150 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+You have the formulas. Now you need them to run. In this lesson you add a `backward` method to each class from the previous section, then call them in reverse order after every forward pass. The network you built by hand becomes a network that can learn.
+
+This lesson follows the book's chapter 8. The code is deliberately close to the book's, so you can read the two side by side.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How a dense layer passes gradients back to its inputs, weights and biases.
+- How ReLU passes a gradient through, or blocks it.
+- Why softmax and cross-entropy are implemented as one combined class.
+- The order of the backward calls, and how the weights are updated.
+
+## The forward pass, in reverse
+
+A forward pass goes through the network from left to right:
+
+```text
+X → dense1 → ReLU → dense2 → softmax → loss
+```
+
+The backward pass goes from right to left. Each step receives `dvalues`, the gradient of the loss with respect to that layer's output, and returns the gradient with respect to its input. It also stores the gradients for any weights it owns.
+
+```text
+loss → softmax + loss → dense2 → ReLU → dense1
+```
+
+The order matters. A layer cannot calculate its own gradients until it knows how much its output affected the loss, and that information comes from the layer after it.
+
+## The dense layer
+
+The dense layer already stores `self.inputs` during its forward pass. That is why it can calculate its gradients later:
+
+```python
+class Layer_Dense:
+    def __init__(self, n_inputs, n_neurons):
+        self.weights = 0.01 * np.random.randn(n_inputs, n_neurons)
+        self.biases = np.zeros((1, n_neurons))
+
+    def forward(self, inputs):
+        self.inputs = inputs
+        self.output = np.dot(inputs, self.weights) + self.biases
+
+    def backward(self, dvalues):
+        self.dinputs = np.dot(dvalues, self.weights.T)
+        self.dweights = np.dot(self.inputs.T, dvalues)
+        self.dbiases = np.sum(dvalues, axis=0, keepdims=True)
+```
+
+Read the three lines against the shapes from the last lesson:
+
+- `dvalues` is `(samples, neurons)` and `weights.T` is `(neurons, inputs)`, so `dinputs` is `(samples, inputs)`.
+- `inputs.T` is `(inputs, samples)`, so `dweights` is `(inputs, neurons)`, the shape of `weights`.
+- `dbiases` sums the rows, giving one gradient per neuron, the shape of `biases`.
+
+The weight gradient is the sum of every sample's contribution. A weight that affected 300 samples gets the total of those 300 pushes, which is why the forward pass has to keep `self.inputs`.
+
+## ReLU
+
+ReLU is even simpler. Its derivative is 1 where its input was above 0, and 0 everywhere else. So it passes the incoming gradient through for the neurons that were on, and blocks it for the neurons that were off:
+
+```python
+class Activation_ReLU:
+    def forward(self, inputs):
+        self.inputs = inputs
+        self.output = np.maximum(0, inputs)
+
+    def backward(self, dvalues):
+        self.dinputs = dvalues.copy()
+        self.dinputs[self.inputs <= 0] = 0
+```
+
+`dvalues.copy()` matters. Without it, zeroing the blocked neurons would also change the array that the next layer still needs.
+
+## Softmax and cross-entropy together
+
+The combined backward pass is the result from the last lesson:
+
+```python
+class Activation_Softmax_Loss_CategoricalCrossentropy:
+    def forward(self, inputs, y_true):
+        self.output = softmax(inputs)
+        self.y_true = y_true
+        return categorical_crossentropy(self.output, y_true)
+
+    def backward(self, dvalues, y_true):
+        samples = len(dvalues)
+        self.dinputs = dvalues.copy()
+        self.dinputs[range(samples), y_true] -= 1
+        self.dinputs = self.dinputs / samples
+```
+
+`dvalues` is the softmax output. For each sample, the code subtracts 1 from the entry for the true class, which is exactly `prediction − target`. Dividing by the number of samples turns the sum of the per-sample gradients into a mean, matching the loss that was averaged over the batch.
+
+<Note title="One-hot targets" variant="tip">
+  The line above assumes `y_true` is a list of class numbers, so it can index the true column. If your targets are one-hot, convert them first with `np.argmax(y_true, axis=1)`.
+</Note>
+
+## One training step
+
+Here is the whole loop for one batch. The forward pass is the same as before; the backward calls run in reverse:
+
+```python
+dense1.forward(X)
+activation1.forward(dense1.output)
+
+dense2.forward(activation1.output)
+loss = loss_activation.forward(dense2.output, y)
+
+loss_activation.backward(loss_activation.output, y)
+dense2.backward(loss_activation.dinputs)
+activation1.backward(dense2.dinputs)
+dense1.backward(activation1.dinputs)
+
+dense1.weights -= learning_rate * dense1.dweights
+dense1.biases -= learning_rate * dense1.dbiases
+dense2.weights -= learning_rate * dense2.dweights
+dense2.biases -= learning_rate * dense2.dbiases
+```
+
+That is gradient descent. The minus sign is the whole of the optimiser at this stage: move each parameter against its gradient.
+
+Run this on the spiral data for a few hundred epochs, printing the loss now and then, and you should see it fall from about `1.0986` towards `0.1` or lower. The project turns this sketch into a complete experiment.
+
+## Assignment
+
+<Assignment>
+  1. Read *Neural Networks from Scratch*, chapter 8, "Backpropagation", and follow its code alongside this lesson.
+  2. Watch sentdex's videos on backpropagation and stochastic gradient descent in the [Neural Networks from Scratch playlist](https://www.youtube.com/playlist?list=PLQVvvaa0QuDcjD5BAw2DxE6OF2tius3V3). They use the book's classes.
+  3. Complete the [practice notebook](#notebook) for this lesson. It asks you to add the backward methods yourself and check each gradient against a numerical estimate.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why does the backward pass run in the opposite order to the forward pass?](#the-forward-pass-in-reverse)
+- [What are the three gradients a dense layer calculates, and what shapes are they?](#the-dense-layer)
+- [Why does ReLU copy `dvalues` before zeroing some of it?](#relu)
+- [What does the combined softmax and cross-entropy backward pass calculate?](#softmax-and-cross-entropy-together)
+- [In which direction does the weight update move each weight?](#one-training-step)
+
+## Additional resources
+
+- The book's chapter 8 code on GitHub: [Sentdex/nnfs_book](https://github.com/Sentdex/nnfs_book).
+- Stanford CS231n's [backpropagation notes](https://cs231n.github.io/optimization-2/), for a second explanation of the same mechanics.

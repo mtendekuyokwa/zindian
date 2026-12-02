@@ -1,0 +1,148 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Your validation score is a promise about the test set. Whether the promise holds depends on whether your validation rows look like the test rows. A random holdout is honest when the test set is a random sample, and misleading when it is next year's harvest, a different district, or a set of new customers.
+
+This lesson is about choosing a split that matches the problem. It is the most important decision in a competition, and the one most often made by default.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- When a simple holdout is enough.
+- How k-fold cross-validation gives a more stable estimate.
+- When to split by group, and why random rows leak.
+- How to split by time without using the future.
+- How stratification changes the estimate on imbalanced data.
+
+## Matching the test set
+
+Ask one question: **how were the test rows collected?**
+
+- If they are a random sample of the same population, split rows at random.
+- If they come from farms, customers or districts that also appear in training, split by that group.
+- If they are later in time, split by date and never train on the future.
+- If the classes are imbalanced, stratify so each fold has the same mix.
+- If there are repeated measurements of the same subject, keep all of a subject's rows on one side.
+
+The test set is the ground truth for your validation design. When the description does not say, look at the IDs and dates, and ask in the forum.
+
+## Holdout splits
+
+A holdout is the simplest scheme: keep 20–25% of the rows for validation, fit on the rest, score once.
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_val, y_train, y_val = train_test_split(
+    X, y, test_size=0.25, random_state=0, stratify=y
+)
+```
+
+It is fast, easy to explain, and fine when you have plenty of data. Its weakness is variance: a different random seed gives a different score, sometimes by several points. If you tune many models against one holdout, you slowly overfit the holdout.
+
+Use a holdout for quick experiments and a final sanity check. Use cross-validation when you are choosing between models.
+
+## K-fold cross-validation
+
+K-fold splits the data into `k` parts. It trains `k` times, each time validating on one part and training on the other `k − 1`, and averages the scores:
+
+```python
+from sklearn.model_selection import cross_val_score
+
+scores = cross_val_score(model, X, y, cv=5, scoring="accuracy")
+print(scores.mean(), scores.std())
+```
+
+Every row is used for validation exactly once, so the estimate uses all the data and is less dependent on one lucky split. The standard deviation across folds tells you how stable the model is. A mean of 0.82 with a standard deviation of 0.01 is a different proposition from a mean of 0.82 with a standard deviation of 0.06.
+
+Five folds is a good default. More folds cost more time and give a slightly less biased estimate; ten is common on small datasets. For very small data, leave-one-out is possible but noisy and slow.
+
+<Note title="Cross-validation does not fix a bad split" variant="critical">
+  K-fold on randomly shuffled rows still leaks if the test set is grouped or in the future. The folding scheme must respect the same structure as the test set.
+</Note>
+
+## Grouped splits
+
+Suppose each farm contributes several fields, and the test set contains fields from farms the model has never seen. A random split puts fields from the same farm in both training and validation. The model can memorise the farm and look brilliant, then fail on new farms.
+
+`GroupKFold` keeps each group on one side of the split:
+
+```python
+from sklearn.model_selection import GroupKFold
+
+groups = df["farm_id"]
+cv = GroupKFold(n_splits=5)
+
+for train_idx, val_idx in cv.split(X, y, groups):
+    ...
+```
+
+The same idea applies to customers, schools, districts or patients. The group column is often an ID you were about to drop. Keep it until you have designed the split.
+
+## Time-based splits
+
+When the test set is in the future, random rows leak the future into training. A model that has seen next month's prices will look excellent and be useless in production.
+
+Use `TimeSeriesSplit`, which always trains on the past and validates on the next block:
+
+```python
+from sklearn.model_selection import TimeSeriesSplit
+
+cv = TimeSeriesSplit(n_splits=5)
+for train_idx, val_idx in cv.split(X):
+    ...
+```
+
+For a single holdout, choose a cut-off date: train on everything before it, validate on everything after. Never shuffle time-ordered rows before splitting.
+
+## Stratified splits
+
+On imbalanced data, a random split can put almost none of the rare class in validation. The score then jumps around, and some folds cannot even be scored.
+
+`StratifiedKFold` preserves the class proportions in every fold:
+
+```python
+from sklearn.model_selection import StratifiedKFold
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+```
+
+Use it for classification whenever the classes are not roughly equal. For regression, bin the target into quantiles and stratify on the bins if the distribution is skewed.
+
+## Choosing a scheme
+
+A practical checklist:
+
+- **Rows independent and exchangeable?** Random holdout or `KFold`.
+- **Groups repeated across rows?** `GroupKFold`.
+- **Test set later in time?** `TimeSeriesSplit` or a date cut-off.
+- **Imbalanced classes?** `StratifiedKFold`.
+- **Several of the above?** Combine them, or split by the strongest structure first. A grouped time split is usually the honest one.
+
+Then check the result: does the validation score move in the same direction as the public leaderboard when you make a real improvement? If not, your scheme is probably not matching the test set.
+
+## Assignment
+
+<Assignment>
+  1. Complete the [practice notebook](#notebook) for this lesson. It compares a random holdout, stratified k-fold, grouped folds and a time split on the same data, and shows how far apart the estimates can be.
+  2. For the last competition you looked at, write down which scheme you would use and why. Name the column that defines the group or the date.
+  3. Run `cross_val_score` with 5 and 10 folds on the same model. How much does the mean change? How large is the standard deviation?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What one question decides your validation scheme?](#matching-the-test-set)
+- [When is a holdout enough?](#holdout-splits)
+- [What does k-fold cross-validation give you that a holdout does not?](#k-fold-cross-validation)
+- [Why does a random split leak when rows are grouped?](#grouped-splits)
+- [How do you validate a model whose test set is in the future?](#time-based-splits)
+- [When should you stratify?](#stratified-splits)
+
+## Additional resources
+
+- scikit-learn's guide to [cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html), including the grouped and time-series splitters.
+- The [cross-validation lesson](/lessons/cross-validation) from the Evaluating Models section, for the mechanics of k-fold.

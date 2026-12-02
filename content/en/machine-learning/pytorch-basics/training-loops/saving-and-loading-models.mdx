@@ -1,0 +1,116 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+A trained model is only useful if you can use it later. Notebook sessions end, Colab runtimes reset, and the model that scored well yesterday is gone unless you saved it. Saving the wrong thing, or loading it without the matching architecture, is a common way to lose a day.
+
+This lesson is short and practical: save the weights, reload them, and make a prediction.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a `state_dict` contains, and why it is better than saving the whole model object.
+- How to save and load weights.
+- How to save a checkpoint that includes the optimiser and the epoch.
+- What to do when loading on a different device.
+
+## Save the weights, not the object
+
+The recommended way to save a PyTorch model is its **state dict**: a dictionary mapping every parameter and buffer name to its tensor.
+
+```python
+torch.save(model.state_dict(), "spiral_net.pt")
+```
+
+This file contains only tensors and names. It does not contain the Python class, so it is smaller and safer to move between machines.
+
+To load it, create the model with the same architecture first, then load the weights into it:
+
+```python
+model = SpiralNet()
+model.load_state_dict(torch.load("spiral_net.pt", weights_only=True))
+model.eval()
+```
+
+The architecture must match. If you rename a layer or change its size, `load_state_dict` raises an error listing the missing and unexpected keys. That error is useful: it tells you exactly which part of the model changed.
+
+<Note title="`weights_only=True`" variant="critical">
+  Since PyTorch 2.6, <code>torch.load</code> defaults to <code>weights_only=True</code>, which refuses to unpickle arbitrary Python objects. That is safer, and it is what you want for a state dict. Only set it to <code>False</code> for files you created yourself and trust.
+</Note>
+
+## A checkpoint
+
+During a long run you may want to resume training, not only make predictions. Save a checkpoint with the model, the optimiser and the epoch:
+
+```python
+checkpoint = {
+    "model": model.state_dict(),
+    "optimizer": optimizer.state_dict(),
+    "epoch": epoch,
+    "best_loss": best_loss,
+}
+torch.save(checkpoint, "checkpoint.pt")
+```
+
+The optimiser state matters for Adam and momentum: it contains running averages that affect the next step. If you resume without it, the first few steps behave differently.
+
+```python
+checkpoint = torch.load("checkpoint.pt", weights_only=True)
+model.load_state_dict(checkpoint["model"])
+optimizer.load_state_dict(checkpoint["optimizer"])
+start_epoch = checkpoint["epoch"] + 1
+```
+
+## Loading on another device
+
+A model saved on a GPU cannot be loaded directly on a CPU-only machine unless you tell PyTorch where to put it:
+
+```python
+state = torch.load("spiral_net.pt", map_location="cpu", weights_only=True)
+model.load_state_dict(state)
+```
+
+`map_location` rewrites the storage location while loading. Use `"cpu"` when you do not know the machine, and `"cuda"` when you know a GPU is available. Then move the model to the device you actually want with `model.to(device)`.
+
+## Making predictions
+
+Always call `model.eval()` and use `torch.no_grad()` before predicting:
+
+```python
+model.eval()
+with torch.no_grad():
+    logits = model(X_new)
+    probabilities = torch.softmax(logits, dim=1)
+    predictions = logits.argmax(dim=1)
+```
+
+`eval()` sets dropout and batch normalisation to inference mode. `no_grad()` stops the graph being built. Without both, predictions still work but are slower and can differ from what you saw during validation.
+
+<Note title="Save the preprocessing too" variant="tip">
+  A model file is not a complete solution. If you scaled the features, encoded categories or filled missing values, save those steps as well. The model expects exactly the same input preparation at prediction time as it saw in training.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read the PyTorch [save and load tutorial](https://pytorch.org/tutorials/beginner/basics/saveloadrun_tutorial.html).
+  2. In the project notebook for the previous section, save the trained spiral model, start a fresh Python session or restart the runtime, rebuild the model, load the weights and check that it gives the same predictions on the first five samples.
+  3. Save a checkpoint with the optimiser, epoch and best validation loss. Load it and confirm that the epoch number and loss come back.
+  4. Deliberately change the hidden size from 64 to 32 in the rebuilt model and try to load the weights. Read the error. It names the keys that do not match.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is a state dict?](#save-the-weights-not-the-object)
+- [Why create the model before loading the weights?](#save-the-weights-not-the-object)
+- [What does a checkpoint add to a state dict?](#a-checkpoint)
+- [What does `map_location` do?](#loading-on-another-device)
+- [Why call `model.eval()` and `torch.no_grad()` before predicting?](#making-predictions)
+
+## Additional resources
+
+- The PyTorch [serialization note](https://pytorch.org/docs/stable/notes/serialization.html), for the details behind `torch.save`.
+- The [TorchScript documentation](https://pytorch.org/docs/stable/jit.html), if you need to run a model outside Python.

@@ -1,0 +1,62 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+This project puts the whole training loop together: a train/validation split, two `DataLoader`s, a model with two hidden layers, a validation pass after every epoch, and the best weights saved to disk. It is the routine you will reuse in the capstone.
+
+You will use the spiral data again, because you already know what a good result looks like there. The loop is the part that is new.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Split the data.** Generate the spiral data. Shuffle the indices with a seeded generator, split 80/20, and wrap each part in a `TensorDataset`. Check the class counts in both parts.
+     <Revisit>[Splitting train and validation](/lessons/datasets-and-dataloaders#splitting-train-and-validation)</Revisit>
+  2. **Make the loaders.** Training loader with `batch_size=32, shuffle=True`; validation loader with a larger batch and `shuffle=False`. Print the number of batches in each.
+     <Revisit>[DataLoader](/lessons/datasets-and-dataloaders#dataloader)</Revisit>
+  3. **Build the model.** `2 → 64 → 64 → 3`, with ReLU after each hidden layer. Print the parameter count.
+     <Revisit>[A model is a class](/lessons/building-a-model#a-model-is-a-class)</Revisit>
+  4. **Write the loop.** Train for up to 100 epochs with `Adam(lr=0.01)`. Use `CrossEntropyLoss`, `zero_grad`, `backward` and `step`. After each epoch, evaluate on the validation set and record both losses and accuracies.
+     <Revisit>[The shape of the loop](/lessons/the-training-loop#the-shape-of-the-loop)</Revisit>
+  5. **Keep the best.** Save a deep copy of the state dict whenever validation loss improves. Stop early if it has not improved for 15 epochs. Restore the best weights at the end.
+     <Revisit>[Keeping the best epoch](/lessons/the-training-loop#keeping-the-best-epoch)</Revisit>
+  6. **Save and reload.** Save the best state dict, rebuild the model, load it, and check that it gives the same predictions as before. Then plot training and validation loss and accuracy.
+     <Revisit>[Save the weights](/lessons/saving-and-loading-models#save-the-weights-not-the-object)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: the split is not random">
+  <code>random_split</code> without a generator uses the global random state, so the split changes when you rerun the cell. Pass <code>generator=torch.Generator().manual_seed(0)</code>.
+</Hint>
+
+<Hint title="Requirement 4: validation loss is much higher than training loss">
+  That is expected at first, because training loss is measured while the model is changing. If the gap keeps growing while training loss falls, the model is overfitting. The best-epoch logic in requirement 5 is the fix.
+</Hint>
+
+<Hint title="Requirement 4: the loss does not move">
+  Check the order of the five calls, and check that you call <code>optimizer.zero_grad()</code> inside the batch loop, not once before it. Also check that <code>y</code> is <code>long</code>.
+</Hint>
+
+<Hint title="Requirement 6: predictions changed after reloading">
+  You probably saved during training, when the model was in training mode, or you forgot to call <code>model.eval()</code> before comparing. Set both models to <code>eval()</code> and use <code>torch.no_grad()</code>.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Both loaders have the expected number of batches, and the validation set has roughly the same class balance as training.
+- Validation accuracy passes **90%**, and the best epoch is restored from the saved state dict.
+- Reloading the model gives exactly the same predictions on the validation set.
+- Your plot shows training and validation loss and accuracy, and you can point to the epoch where overfitting starts.
+- You've posted your notebook and plot in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- The PyTorch [training a classifier tutorial](https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html), for the same loop on images.
+- The [PyTorch examples](https://github.com/pytorch/examples) repository, for complete scripts with argument parsing and checkpoints.

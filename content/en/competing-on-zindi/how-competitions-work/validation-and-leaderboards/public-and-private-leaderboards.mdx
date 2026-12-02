@@ -1,0 +1,94 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+You upload a submission, the score appears, and you move up the leaderboard. It feels like the truth. It is not. The public leaderboard is scored on a slice of the test set that the host chose, and the final ranking uses a different slice. Between the two, teams move up and down, sometimes by hundreds of places.
+
+Understanding that gap is the difference between a lucky week and a repeatable process. This lesson explains how the two leaderboards are built, why they disagree, and how to use the public score without being fooled by it.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How the test set is split into public and private parts.
+- Why the public score is a noisy estimate, especially on small test sets.
+- What a leaderboard shake-up is, and who gets shaken.
+- How to use the public leaderboard as a sanity check, not a tuning signal.
+
+## Two slices of the test set
+
+The host takes the test rows and splits them, often 30% public and 70% private, or 50/50. Your submission is scored on both. During the competition you see only the public score. When it closes, the private score is revealed and the final ranking is computed from it.
+
+The public slice exists so that you get feedback while you work. The private slice exists so that the final result is not the product of repeated guessing at the same rows. If you could see the private score during the competition, it would stop being a test.
+
+<Note title="The split is hidden" variant="tip">
+  You do not know which rows are public. Do not try to infer it from score changes; that is leaderboard probing, and most rules forbid it. Treat every test row as if it were private.
+</Note>
+
+## Why the scores differ
+
+Two things make the public and private scores disagree:
+
+1. **Sampling noise.** The public slice is a sample. A model's score on 300 rows has a real uncertainty of several percentage points. The private slice is a different sample, so it lands somewhere else.
+2. **Selection.** You, and everyone else, submit many models and keep the ones that score well publicly. That selects for models that happened to do well on the public rows, not necessarily on the problem. The effect is strongest when the public slice is small and the submission limit is generous.
+
+The first is ordinary statistics. The second is a subtle form of overfitting, and it is the one that causes the dramatic shake-ups.
+
+## The shake-up
+
+A **shake-up** is a large change in ranking between the public and private leaderboards. It is not random: the teams that tuned hardest to the public score tend to fall, and teams that used a stable validation scheme tend to hold or climb.
+
+The classic pattern:
+
+- A team tries dozens of models, pickles the one with the best public score, and gains a place or two.
+- On the private score, that model is average, and the team drops thirty places.
+- A team that chose its model by cross-validation, submitted once and stopped, moves up without doing anything.
+
+The lesson is not "ignore the leaderboard". It is "do not let the public score choose your model". Choose with validation; use the public score to catch mistakes, such as a broken feature or a file with the wrong rows.
+
+## Using the public score well
+
+A healthy routine looks like this:
+
+1. Choose the model and its settings on a validation scheme that mimics the private test set.
+2. Submit it, and check that the public score is in the range your validation predicted.
+3. If it is far outside that range, look for a bug before changing the model.
+4. Submit a small number of genuinely different, well-validated models.
+5. Stop. More submissions mostly increase the chance of selecting noise.
+
+If two models are within the uncertainty of your validation score, treat them as tied. Pick the simpler one, or the one that is more robust across folds.
+
+## Estimating the uncertainty
+
+A rough standard error for an accuracy on `n` rows is:
+
+```text
+se ≈ sqrt(p(1 − p) / n)
+```
+
+For `p = 0.8` and `n = 300`, that is about `0.023`, or 2.3 percentage points. A difference of one or two points between two submissions on the public leaderboard is therefore not evidence of anything. For RMSE the formula differs, but the principle is the same: small test sets give noisy scores.
+
+Bootstrap the validation predictions if you want a better estimate: resample the rows with replacement, recompute the metric, and look at the spread. It takes a few lines and stops you chasing noise.
+
+## Assignment
+
+<Assignment>
+  1. Work through the [public and private leaderboards project](/lessons/project-public-and-private-leaderboards) from the Evaluating Models section if you have not already. It lets you watch a shake-up happen with your own submissions.
+  2. For a test set of 500 rows and an accuracy of 0.8, calculate the standard error. How large a public–private difference would you expect by chance alone?
+  3. Find a past Zindi competition with a visible final leaderboard. Compare the public and private rankings of the top ten if both are shown. How many places did the winner move?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [How is the test set split between the two leaderboards?](#two-slices-of-the-test-set)
+- [What two things make public and private scores disagree?](#why-the-scores-differ)
+- [What is a leaderboard shake-up, and who falls?](#the-shake-up)
+- [How should you use the public leaderboard?](#using-the-public-score-well)
+- [How large is the uncertainty on an accuracy over 300 rows?](#estimating-the-uncertainty)
+
+## Additional resources
+
+- The [public and private leaderboards project](/lessons/project-public-and-private-leaderboards), for a hands-on demonstration.
+- *The Kaggle Book*'s chapter on leaderboard dynamics, if you want more examples of shake-ups.

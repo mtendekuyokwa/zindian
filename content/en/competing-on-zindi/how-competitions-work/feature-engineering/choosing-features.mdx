@@ -1,0 +1,131 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Feature engineering has a failure mode that feels like progress: every experiment adds columns, every new column gives a small lift on the validation split, and the model gets more complicated without getting better. By the end you have 80 features, a score that will not reproduce, and no idea which part mattered.
+
+Choosing features is the discipline that keeps that from happening. It is about measuring what each column contributes, and being willing to remove the ones that do not earn their place.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why more features can make a model worse.
+- How to use correlation and mutual information to screen columns.
+- How permutation importance measures a feature's contribution.
+- How to remove features without fooling yourself.
+- A simple routine for keeping a feature set small and honest.
+
+## More is not better
+
+Every extra feature adds a chance to overfit. A model with enough columns can fit noise in the training set, and the validation score will look fine until the test set disagrees. Extra features also cost time, memory and explanation: a model with 80 columns is harder for a host to trust and harder for you to debug.
+
+The features that help are the ones with a real relationship to the target that is not already captured by the others. Two copies of the same signal add nothing. A column that is mostly random adds noise.
+
+## Correlation
+
+For numeric features and a numeric target, the Pearson correlation is a quick screen:
+
+```python
+correlations = X.corrwith(y).sort_values()
+print(correlations)
+```
+
+It catches linear relationships and nothing else. A feature that matters only in combination, or only above a threshold, can have a correlation near zero and still be useful. Use correlation to spot obvious winners and obvious duplicates, not to make the final cut.
+
+For categorical features, compare the target distribution across categories, or use a test such as chi-squared. For any feature and any target, **mutual information** captures non-linear dependence:
+
+```python
+from sklearn.feature_selection import mutual_info_classif
+
+scores = mutual_info_classif(X, y, random_state=0)
+```
+
+Mutual information is a better first screen than correlation, but it is also noisier on small data. Treat both as hints, not verdicts.
+
+## Permutation importance
+
+Permutation importance asks a direct question: if I shuffle this one column, how much worse does the fitted model get?
+
+```python
+from sklearn.inspection import permutation_importance
+
+result = permutation_importance(model, X_val, y_val, n_repeats=10, random_state=0)
+importance = pd.Series(result.importances_mean, index=X_val.columns)
+print(importance.sort_values(ascending=False))
+```
+
+It is measured on validation data, so it reflects what the model actually uses to generalise. It works for any model, including pipelines. A feature with importance near zero can usually go.
+
+Two cautions:
+
+- **Correlated features share importance.** If two columns carry the same signal, shuffling either one alone may barely hurt, because the other covers for it. Drop one and re-measure.
+- **Importance is not causation.** A feature can be important because it is a proxy for something else, including a leak.
+
+<Note title="Built-in importances are not the same" variant="tip">
+  Tree models offer <code>feature_importances_</code>, which is computed from training splits and is biased towards high-cardinality columns. Prefer permutation importance on a validation set when you are deciding what to keep.
+</Note>
+
+## Recursive elimination
+
+If you want to remove several features, `RFE` (recursive feature elimination) fits the model repeatedly, dropping the weakest feature each time:
+
+```python
+from sklearn.feature_selection import RFECV
+
+selector = RFECV(model, step=1, cv=5, scoring="accuracy")
+selector.fit(X, y)
+print(selector.support_)
+```
+
+`RFECV` chooses the number of features by cross-validation rather than by hand. It is slower, but it is much less likely to keep a feature because of one lucky split.
+
+Use it on a modest number of columns. With hundreds, the repeated fitting becomes expensive, and a simpler filter first is usually enough.
+
+## Noise and cost
+
+A feature can be genuinely predictive and still not worth keeping:
+
+- It costs money or time to collect.
+- It is missing for a large share of rows.
+- It will not be available at prediction time.
+- It is a near-duplicate of another column.
+- It makes the model much larger for a tiny gain.
+
+The host has to run the model after the competition. A feature that adds 0.002 to the score and requires a new survey is not a good trade. Say so in your write-up; it is the kind of judgement that gets noticed.
+
+## A sensible routine
+
+1. Start with the columns the data dictionary says are available at prediction time.
+2. Fit a simple model and record the validation score. That is your reference.
+3. Add or remove **one group** of features at a time, and re-run the same validation scheme.
+4. Keep a change only if it improves the score by more than the fold-to-fold noise.
+5. At the end, check permutation importance and drop anything that contributes nothing.
+6. Re-run the whole pipeline from scratch and confirm the final score.
+
+One change at a time is slower to write and much faster to understand. If you change the features and the model and the split together, you learn nothing about which one helped.
+
+## Assignment
+
+<Assignment>
+  1. On the maize trials data, compute the correlation of each numeric feature with `yield_kg_ha`. Which has the strongest relationship? Which surprises you?
+  2. Fit a random forest and compute permutation importance on a validation split. Do the top features match the correlations?
+  3. Remove the three least important features and re-run cross-validation. Did the score change by more than the standard deviation?
+  4. Try `RFECV` with 5 folds. How many features does it keep, and does the score improve?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why can more features make a model worse?](#more-is-not-better)
+- [What does correlation miss?](#correlation)
+- [What question does permutation importance answer?](#permutation-importance)
+- [Why can two useful features both look unimportant?](#permutation-importance)
+- [What does `RFECV` do?](#recursive-elimination)
+- [What is the one-change-at-a-time routine?](#a-sensible-routine)
+
+## Additional resources
+
+- scikit-learn's guide to [feature selection](https://scikit-learn.org/stable/modules/feature_selection.html).
+- The [permutation importance example](https://scikit-learn.org/stable/auto_examples/inspection/plot_permutation_importance.html), for a worked comparison with tree importances.

@@ -1,0 +1,135 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+This is the loop you will write in almost every PyTorch project. It trains on batches, checks a validation set after each epoch, keeps the best model, and stops when there is no more to gain. The model and data change; the loop barely does.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- The difference between an epoch and a batch.
+- The exact order of the calls inside a training step.
+- How to write a validation pass that does not update anything.
+- How to track the best epoch and stop early.
+
+## The shape of the loop
+
+```python
+for epoch in range(epochs):
+    model.train()
+    for xb, yb in train_loader:
+        optimizer.zero_grad()
+        logits = model(xb)
+        loss = loss_fn(logits, yb)
+        loss.backward()
+        optimizer.step()
+
+    model.eval()
+    with torch.no_grad():
+        val_loss, val_accuracy = evaluate(model, val_loader)
+
+    print(epoch, val_loss, val_accuracy)
+```
+
+There are two nested loops. The outer one runs over **epochs**, one full pass through the training data. The inner one runs over **batches**, and each batch takes one optimiser step. With 300 samples and a batch size of 32, there are 10 batches per epoch, so 10 weight updates per epoch.
+
+`model.train()` and `model.eval()` set the mode for layers such as dropout and batch normalisation. For a plain `nn.Linear` model they make no difference, but get into the habit now: forgetting `model.eval()` is one of the most common reasons a validation score is worse than it should be.
+
+## A validation pass
+
+Write the validation pass as a function so that you cannot accidentally train during it:
+
+```python
+def evaluate(model, loader):
+    model.eval()
+    total_loss = 0.0
+    correct = 0
+    total = 0
+    with torch.no_grad():
+        for xb, yb in loader:
+            logits = model(xb)
+            total_loss += loss_fn(logits, yb).item() * len(yb)
+            correct += (logits.argmax(dim=1) == yb).sum().item()
+            total += len(yb)
+    return total_loss / total, correct / total
+```
+
+The loss is multiplied by the batch size before summing, then divided by the total number of samples. That gives the same average as one big batch, even when the last batch is smaller. `torch.no_grad()` stops PyTorch building a graph, which makes evaluation faster and uses less memory.
+
+## Keeping the best epoch
+
+Validation loss often falls and then rises while training loss keeps falling. The rising part is overfitting. Keep a copy of the weights from the epoch with the lowest validation loss:
+
+```python
+import copy
+
+best_loss = float("inf")
+best_weights = copy.deepcopy(model.state_dict())
+
+for epoch in range(epochs):
+    train_one_epoch(...)
+    val_loss, val_accuracy = evaluate(model, val_loader)
+
+    if val_loss < best_loss:
+        best_loss = val_loss
+        best_weights = copy.deepcopy(model.state_dict())
+
+model.load_state_dict(best_weights)
+```
+
+`state_dict()` is a dictionary of tensors. `deepcopy` is needed: without it, `best_weights` would keep pointing at the live parameters, which change on the next step.
+
+## Early stopping
+
+If the validation loss has not improved for several epochs, stop. The model is no longer learning anything useful, and more epochs only overfit:
+
+```python
+patience = 20
+epochs_without_improvement = 0
+
+if val_loss < best_loss:
+    best_loss = val_loss
+    best_weights = copy.deepcopy(model.state_dict())
+    epochs_without_improvement = 0
+else:
+    epochs_without_improvement += 1
+    if epochs_without_improvement >= patience:
+        print(f"Stopping at epoch {epoch}")
+        break
+```
+
+Choose patience from the shape of your curves. A noisy validation loss may need 20 or 30 epochs; a smooth one may need 5.
+
+<Note title="Accuracy is not the loss" variant="tip">
+  Keep the best epoch by validation <em>loss</em>, not accuracy, when the metric is a proper scoring rule. Accuracy is coarse: many different models tie on it, while the loss still separates them. If the competition metric is accuracy, report accuracy, but use loss to decide when to stop.
+</Note>
+
+## What to log
+
+At minimum, log the epoch, training loss, validation loss and validation metric. Print every epoch for small runs; for long runs, print every 10 or use a progress bar. Keep the numbers in lists so you can plot them afterwards.
+
+If the training loss falls but the validation loss does not, the model is memorising. If both are flat, the learning rate is probably too small or the model too small. If both are noisy, the learning rate or batch size is wrong. The curves tell you which.
+
+## Assignment
+
+<Assignment>
+  1. Read the PyTorch [optimisation tutorial](https://pytorch.org/tutorials/beginner/basics/optimization_tutorial.html) from "The training loop" onwards.
+  2. Complete the [practice notebook](#notebook) for this lesson. It gives you the spiral data and asks you to write the loop, the validation pass and the best-epoch logic.
+  3. Train the same model with and without shuffling. Does it make a difference on the spiral data? Why might the answer be different on a larger dataset?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is the difference between an epoch and a batch?](#the-shape-of-the-loop)
+- [Why call `model.train()` and `model.eval()`?](#the-shape-of-the-loop)
+- [Why multiply the batch loss by the batch size before averaging?](#a-validation-pass)
+- [Why deep-copy the state dict when keeping the best epoch?](#keeping-the-best-epoch)
+- [When should training stop early?](#early-stopping)
+
+## Additional resources
+
+- The PyTorch [training a classifier tutorial](https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html), which uses the same loop on images.
+- Andrej Karpathy's [recipe for training neural networks](https://karpathy.github.io/2019/04/25/recipe/), for the habits that separate a working experiment from a lucky one.

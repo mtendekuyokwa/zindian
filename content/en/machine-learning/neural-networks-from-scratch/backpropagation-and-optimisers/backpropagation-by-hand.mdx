@@ -1,0 +1,164 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+
+## Introduction
+
+The last project ended with a compromise: try thousands of random weights, keep the set that happened to give the lowest loss. It works on a network with 21 weights. A real network has millions, and no amount of guessing will find them.
+
+**Backpropagation** is the way out. For every weight, it works out whether the loss goes up or down when that weight moves a little, and by how much. That number is the **gradient**. Once you have it, training is simple: move each weight a small step in the direction that lowers the loss.
+
+This lesson goes with the first half of the book's chapter 7. You'll do the calculus once, on a single neuron, and see that the whole network is the same calculation repeated backwards.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a gradient is, and why it points towards a lower loss.
+- How the chain rule breaks a deep calculation into small, local pieces.
+- How to calculate the gradient for one weight in one neuron.
+- Why softmax plus cross-entropy has the beautifully simple gradient `prediction − target`.
+
+## The idea: follow the slope
+
+Imagine the loss as a landscape, with one weight on the horizontal axis and the loss on the vertical. For a fixed set of other weights, changing this one weight moves you along a curve. The gradient is the slope of that curve at your current position.
+
+If the slope is negative, increasing the weight lowers the loss, so you increase it. If the slope is positive, you decrease it. The update is always:
+
+```text
+new weight = old weight − learning rate × gradient
+```
+
+The **learning rate** decides how big a step to take. Too small and training crawls; too large and you jump over the valley. The next lesson is about choosing it well.
+
+For a network, there is one such slope for every weight and bias. Together they form the **gradient vector**, and the negative gradient is the direction of steepest descent.
+
+## One neuron, one weight
+
+Take the simplest possible network: one input, one neuron, one squared-error loss.
+
+```text
+z = w × x + b
+a = ReLU(z)
+loss = (a − y)²
+```
+
+Suppose `x = 2`, `w = 1`, `b = 0` and the true answer is `y = 3`. Then:
+
+```text
+z = 1 × 2 + 0 = 2
+a = max(0, 2) = 2
+loss = (2 − 3)² = 1
+```
+
+How does the loss change when `w` changes? The chain rule says to multiply the small effects along the path from `w` to the loss:
+
+| Piece | Value | Meaning |
+| --- | --- | --- |
+| `dL/da = 2(a − y)` | `2 × (2 − 3) = −2` | a bigger output lowers the loss |
+| `da/dz = 1` if `z > 0`, else `0` | `1` | ReLU is passing this neuron through |
+| `dz/dw = x` | `2` | a bigger weight gives a bigger `z` |
+
+Multiply them:
+
+```text
+dL/dw = −2 × 1 × 2 = −4
+```
+
+The gradient is negative, so increasing `w` lowers the loss. With a learning rate of `0.1`, the new weight is:
+
+```text
+w = 1 − 0.1 × (−4) = 1.4
+```
+
+Run the forward pass again: `z = 2.8`, `a = 2.8`, and the loss is `(2.8 − 3)² = 0.04`. One step took the loss from `1` to `0.04`. That is the whole idea.
+
+```python
+x, w, b, y = 2.0, 1.0, 0.0, 3.0
+learning_rate = 0.1
+
+z = w * x + b
+a = max(0, z)
+loss = (a - y) ** 2
+
+dL_da = 2 * (a - y)
+da_dz = 1.0 if z > 0 else 0.0
+gradient = dL_da * da_dz * x
+
+print(loss, gradient)  # 1.0 -4.0
+w -= learning_rate * gradient
+print((max(0, w * x + b) - y) ** 2)  # 0.04
+```
+
+## The chain rule through a layer
+
+A dense layer does `Z = X @ W + b`. `X` has one row per sample, `W` has one column per neuron, and `Z` has one output per sample and neuron.
+
+The loss depends on every number in `Z`, and each one depends on every weight feeding its neuron. The chain rule gives three useful results:
+
+```text
+dL/dW = Xᵀ @ dL/dZ
+dL/db = sum of dL/dZ down the rows
+dL/dX = dL/dZ @ Wᵀ
+```
+
+The third one matters even though `X` is data, not a parameter: the layer before this one needs `dL/dX` to continue the backward pass. That is how the error travels from the output layer back to the input, one layer at a time.
+
+Check the shapes. If `X` is `(n_samples, n_inputs)`, `W` is `(n_inputs, n_neurons)` and `dL/dZ` is `(n_samples, n_neurons)`:
+
+- `Xᵀ @ dL/dZ` is `(n_inputs, n_samples) @ (n_samples, n_neurons)` = `(n_inputs, n_neurons)`, the shape of `W`.
+- `dL/dZ @ Wᵀ` is `(n_samples, n_neurons) @ (n_neurons, n_inputs)` = `(n_samples, n_inputs)`, the shape of `X`.
+
+<Note title="Why transpose?" variant="tip">
+  The transpose is not decoration. It is what makes the shapes line up so that each weight receives the sum of its own contributions across all samples. If the shapes do not fit, you have found a bug before you have run anything.
+</Note>
+
+## Softmax plus cross-entropy
+
+The output layer of a classifier ends with softmax, then categorical cross-entropy. Applying the chain rule through both looks intimidating: softmax couples every output to every other output, and the loss contains a logarithm.
+
+Almost everything cancels. The combined gradient is:
+
+```text
+dL/dz = prediction − target
+```
+
+For a sample whose true class is 1 and whose softmax output is `[0.2, 0.6, 0.2]`, with one-hot target `[0, 1, 0]`, that is:
+
+```text
+[0.2, 0.6, 0.2] − [0, 1, 0] = [0.2, −0.4, 0.2]
+```
+
+The true class has a negative gradient, so training pushes its probability up. The other two have positive gradients, so training pushes them down. The size of each push is exactly how wrong that class's probability is.
+
+That is why the loss and softmax classes are often written as one combined class in code: it saves work, and it makes the backward pass a single subtraction.
+
+## Why backprop is cheap
+
+A naive way to find a gradient is to nudge each weight, rerun the forward pass, and see what happens. That needs one full forward pass per weight. For a network with a million weights and a million samples, it is hopeless.
+
+Backpropagation needs **one forward pass and one backward pass**. The backward pass does about as much arithmetic as the forward pass, so the cost is roughly double one forward pass, no matter how many weights there are. That is the trick that made deep learning practical.
+
+It works because each layer only needs to know two things: the gradient arriving from the layer above, and its own local derivative. It never needs to understand the whole network.
+
+## Assignment
+
+<Assignment>
+  1. Watch 3Blue1Brown's two videos on backpropagation, starting with [what backpropagation is really doing](https://www.3blue1brown.com/lessons/backpropagation) and then [the calculus of backpropagation](https://www.3blue1brown.com/lessons/backpropagation-calculus). The animations show the same chain rule, one layer at a time.
+  2. Read the first half of Stanford CS231n's notes on [backpropagation](https://cs231n.github.io/optimization-2/), up to "Backpropagation in practice". Work through the circuit diagrams by hand.
+  3. Work through the one-neuron example above with different values of `x`, `w` and `y`, including a case where `z < 0`. What happens to the gradient, and why?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does a gradient tell you about a weight?](#the-idea-follow-the-slope)
+- [In what direction does gradient descent move a weight?](#the-idea-follow-the-slope)
+- [What three pieces are multiplied to get the gradient for the one-neuron example?](#one-neuron-one-weight)
+- [What are the shapes of `dL/dW`, `dL/db` and `dL/dX` for a dense layer?](#the-chain-rule-through-a-layer)
+- [What is the combined gradient of softmax plus cross-entropy?](#softmax-plus-cross-entropy)
+- [Why is backpropagation cheaper than nudging every weight?](#why-backprop-is-cheap)
+
+## Additional resources
+
+- *Neural Networks from Scratch*, chapter 7, "Derivatives", and the start of chapter 8, "Backpropagation". The book builds the same calculation with code.
+- The [3Blue1Brown neural networks playlist](https://www.3blue1brown.com/topics/neural-networks), for the visual version of the whole training process.

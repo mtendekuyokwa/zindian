@@ -1,0 +1,125 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+A competition submission is a score. A solution write-up is an argument: this is the problem, this is what I did, this is why you should believe the result, and this is what I would do next. The second is what gets remembered, reused and hired for.
+
+This lesson is about writing that document. It does not need to be long. It needs to be honest, specific and reproducible.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why a write-up is part of the work, not an afterthought.
+- A structure that works for a competition or a capstone.
+- How to explain validation so that the score means something.
+- How to report what did not work.
+- What makes a solution reproducible.
+
+## Why write it up
+
+Three audiences read your solution:
+
+- **The host**, who wants to know whether the model is useful and whether they could run it.
+- **Other competitors**, who want to learn what worked and compare approaches.
+- **You, in six months**, who will have forgotten why you chose that validation scheme.
+
+A good write-up also forces clarity. Half the bugs in a modelling project become obvious when you try to explain the pipeline in plain language.
+
+## The structure
+
+A workable structure, in order:
+
+1. **Summary.** Three or four sentences: problem, approach, result.
+2. **Problem and data.** What a row is, what the target is, how many rows, and any quirks.
+3. **Validation.** The scheme, why it matches the test set, and the baseline score.
+4. **Approach.** Features, models, preprocessing and tuning, in enough detail to repeat.
+5. **Results.** Validation score, public score and private score, with the uncertainty.
+6. **What did not work.** The experiments you rejected, and why.
+7. **Limitations and next steps.** What could break, and what you would try with more time.
+8. **Reproduction.** How to run the code, and what it needs.
+
+Keep it to a few pages. A reader should be able to stop after the summary and still know what you did and whether it worked.
+
+## Explaining validation
+
+The validation section is where most write-ups lose credibility. "I got 0.87" means nothing without knowing what was held out.
+
+Say:
+
+- Which split you used: holdout, k-fold, grouped or time-based.
+- Why it matches the test set.
+- The mean and spread across folds, not just one number.
+- The baseline score, so the reader can see the gain.
+- Whether the public score agreed.
+
+For example: "Five-fold stratified cross-validation on the training rows gave 0.841 ± 0.012. The majority-class baseline scored 0.706. The public leaderboard score was 0.836, within one standard error of the validation estimate."
+
+That paragraph tells the reader more than a page of model description.
+
+<Note title="Report the spread" variant="tip">
+  A single validation number invites false precision. The fold-to-fold standard deviation tells the reader how much of your improvement is real. If two models differ by less than the spread, say they are tied.
+</Note>
+
+## Reporting what did not work
+
+The rejected experiments are often the most useful part of a write-up, and the part most people leave out.
+
+Report:
+
+- The idea, in one sentence.
+- What you measured.
+- Why you rejected it.
+
+For example: "Target encoding of district raised cross-validation accuracy to 0.91 but the public score fell to 0.80. The encoding was computed on the full training set, so it leaked. Recomputing it out-of-fold removed the gain."
+
+That paragraph teaches a reader more than the winning model does. It also shows that you understood the result rather than getting lucky.
+
+## Reproducibility
+
+A solution is reproducible if someone else can get the same submission from the same data. That requires:
+
+- **The code**, with the notebook or script that produces the final file.
+- **The environment**, including library versions. A `requirements.txt` or a note that it ran on Colab is enough.
+- **The seed**, set for splits and models.
+- **The steps**, in order, from raw files to submission.
+- **The data**, or a link to it, and a note on any external data you used.
+
+Run **Restart and run all** before you publish. If it fails, the reader cannot reproduce it, and the result is a claim rather than a finding.
+
+## The abstract
+
+Write the summary last, and make it stand alone. A reader who only sees the summary should learn:
+
+- What the problem was.
+- What you built, in one phrase.
+- How you validated it.
+- What score you got, and how it compares with the baseline.
+- One honest limitation.
+
+Avoid "we achieved a competitive score". Say the number, the metric and the baseline.
+
+## Assignment
+
+<Assignment>
+  1. Take the solution to one of the course projects and write a one-page version with the eight sections above.
+  2. Write the validation paragraph in the form shown, with a mean, a spread and a baseline.
+  3. Add one rejected experiment, with the measurement and the reason.
+  4. Give the write-up to someone else and ask them to reproduce your final submission from it. Fix whatever they cannot follow.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Who reads a solution write-up?](#why-write-it-up)
+- [What are the eight sections?](#the-structure)
+- [What must the validation section say?](#explaining-validation)
+- [Why report experiments that did not work?](#reporting-what-did-not-work)
+- [What makes a solution reproducible?](#reproducibility)
+- [What should the summary contain?](#the-abstract)
+
+## Additional resources
+
+- The [Zindi discussion forum](https://zindi.world/competitions), where winning solutions are often posted after a challenge closes.
+- The [cookiecutter data science](https://cookiecutter-data-science.drivendata.org/) project structure, for organising reproducible code.

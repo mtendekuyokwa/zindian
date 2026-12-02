@@ -1,0 +1,120 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+The description page is the most valuable file in a competition, and the one people skip. It contains the data dictionary, the metric, the submission format and the rules. Ten minutes of careful reading saves days of building the wrong thing.
+
+This lesson is a checklist for that reading. It uses the same three files you will meet in every challenge: a training set, a test set and a sample submission.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What each of the three files is for, and how to tell them apart.
+- How to read a data dictionary, and what to do when there isn't one.
+- Which parts of the rules change your approach.
+- How the metric tells you what to optimise.
+
+## The three files
+
+Almost every competition has these:
+
+| File | Answers included? | What you do with it |
+| --- | --- | --- |
+| `Train.csv` | Yes | Learn the relationship between features and target |
+| `Test.csv` | No | Predict the target for every row |
+| `SampleSubmission.csv` | N/A | Copy its shape, column names and row order |
+
+Always open the sample submission first. It tells you the exact column names, the number of rows, and the order the platform expects. If your submission has the same number of rows but a different order, the scorer may reject it or, worse, silently score the wrong rows.
+
+<Note title="Test rows are not always in the same order as the sample" variant="critical">
+  Check. In most competitions they are, but not all. Build your submission from the test file's IDs, not from a sorted or filtered copy, and compare the first few IDs with the sample.
+</Note>
+
+## The data dictionary
+
+A data dictionary explains each column: its meaning, its units, its allowed values, and how missing values are recorded. Read it with the data open beside it. A column called `yield` could be kilograms per hectare, tonnes per hectare or bags per acre; the unit changes what a sensible prediction looks like.
+
+Watch for:
+
+- **Units.** Mixing hectares and acres is a classic way to produce a plausible but wrong model.
+- **Missing-value codes.** `-999`, `NA`, empty strings and `0` may all mean "not recorded".
+- **Leakage.** A column that could only be known after the target was measured. It will make your validation score wonderful and your leaderboard score terrible.
+- **Identifiers.** An ID column is usually not a feature. Sometimes its format carries information, such as the year or the district, and then it is.
+- **Repeated rows.** Duplicates across train and test are a leak, and also a free score. The rules usually forbid exploiting them.
+
+If there is no data dictionary, inspect the data: value counts for categorical columns, ranges for numbers, and the share of missing values. Then ask in the forum. A host's answer is worth more than a guess.
+
+## Reading the rules
+
+Rules differ, but the questions are similar:
+
+- **External data.** May you use data from outside the competition? If so, must it be public and free?
+- **Pre-trained models.** May you start from a model trained on other data, or must you train from scratch?
+- **Teams.** How many people, and how do you merge?
+- **Submissions per day.** A limit is there to stop leaderboard probing.
+- **Code sharing.** Must the winner publish a reproducible solution?
+- **Private leaderboard.** Which submissions are eligible for prizes?
+
+The answers change what is worth trying. If external data is forbidden, a brilliant feature built from a government dataset is disqualified. If pre-trained models are allowed, fine-tuning may beat anything you can train from the competition data alone.
+
+## Checking the data
+
+Before modelling, do a five-minute audit:
+
+```python
+train = pd.read_csv("Train.csv")
+test = pd.read_csv("Test.csv")
+sample = pd.read_csv("SampleSubmission.csv")
+
+print(train.shape, test.shape, sample.shape)
+print(train.dtypes)
+print(train.isna().mean().sort_values(ascending=False).head(10))
+print(train.nunique().sort_values())
+```
+
+Then compare train and test:
+
+- Do they have the same columns, apart from the target?
+- Do categorical columns have the same values?
+- Are the numeric ranges similar?
+- Is the target balanced, or heavily skewed?
+
+Differences here are not necessarily problems, but they are things your validation scheme must respect. If the test set is next year's data, a random split will flatter you. The section on validation comes back to this.
+
+## What the metric rewards
+
+The metric is part of the problem statement, not an afterthought.
+
+- **Accuracy** treats every row equally. On imbalanced data, predicting the majority class can score well while being useless.
+- **F1** balances precision and recall for one class. It rewards finding positives, not just being right overall.
+- **RMSE** punishes large errors more than small ones. A few bad predictions can dominate.
+- **MAE** treats all errors in proportion. It is more forgiving of outliers.
+- **Log loss** punishes confident wrong answers. A model that is right but unsure scores worse than one that is right and confident.
+
+Train on a loss that suits the metric, and report the metric itself on validation. A model with lower log loss usually has better accuracy, but not always; check both.
+
+## Assignment
+
+<Assignment>
+  1. Choose any active or past Zindi competition and open its Data tab. Write down the shape of the training and test files, and the name of the target column.
+  2. Read the data dictionary and list every column with its unit or allowed values. Mark any column you do not understand.
+  3. Run the audit code above on the training and test files. Which columns have missing values? Do the categorical values match between train and test?
+  4. Write one sentence explaining what the metric rewards, and one thing it might tempt you to do that would be bad for the host.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What are the three files every competition gives you?](#the-three-files)
+- [Why open the sample submission first?](#the-three-files)
+- [What should you check in a data dictionary?](#the-data-dictionary)
+- [Which rule questions change your approach?](#reading-the-rules)
+- [What should you compare between train and test?](#checking-the-data)
+- [What does each common metric reward?](#what-the-metric-rewards)
+
+## Additional resources
+
+- The Zindi [competitions page](https://zindi.world/competitions), where every challenge has a Data tab and a discussion forum.
+- scikit-learn's guide to [metrics](https://scikit-learn.org/stable/modules/model_evaluation.html), for the full definitions behind the names.

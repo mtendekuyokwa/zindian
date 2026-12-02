@@ -1,0 +1,99 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+
+## Introduction
+
+A Zindi competition looks simple from the outside: download some data, upload a file of predictions, and watch your name move up a leaderboard. Underneath, it is a small, carefully run experiment. A host has a problem they cannot solve alone, a dataset they are allowed to share, and a way of scoring answers. Your job is to produce the best answers you can before the clock runs out.
+
+This course is about doing that well, rather than about any one model. The habits that separate a good competitor from a lucky one are mostly about reading the problem carefully, validating honestly, and submitting reliably.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Who the people in a competition are, and what each one wants.
+- What you are given at the start, and what you must hand in.
+- How a leaderboard turns a submission into a score.
+- The main kinds of challenge you will meet on Zindi.
+
+## The cast
+
+Every competition has three groups of people:
+
+- **The host** owns the problem. A ministry, a company, a research group or an NGO wants to predict something: crop yields, loan defaults, disease outbreaks, water points that need repair. They provide the data and the question.
+- **The participants** are you. You build models, make submissions, and share what you learn.
+- **The platform**, Zindi in this course, runs the competition: it hosts the data, checks submissions, scores them, and keeps the leaderboard.
+
+The host usually cares about the *problem*, not the leaderboard position. A model that is slightly less accurate but explainable and cheap to run may be more useful to them than the winner. Keep that in mind when you decide what to submit and how to describe it.
+
+## What you are given
+
+Almost every competition provides the same basic pieces:
+
+| Piece | What it is |
+| --- | --- |
+| Training data | Rows with the answer column filled in. You learn from these. |
+| Test data | Rows with the answer column removed. You predict these. |
+| Sample submission | A file showing the exact format the platform expects. |
+| Description | The problem, the data dictionary, the metric and the rules. |
+| Leaderboard | Scores for submissions, usually split into public and private parts. |
+
+Sometimes there is more: extra files, a starter notebook, a discussion forum, or a list of allowed external data. Read the description before you touch the data. It is short, and it answers most of the questions you will have later.
+
+## What you must produce
+
+You hand in a **submission file**, usually a CSV. It contains one row per test case, with an ID column and one or more prediction columns. The sample submission tells you the column names, their order, and the row order.
+
+That is the only thing the platform scores. Your notebook, your beautiful chart and your carefully written explanation do not affect your rank, although they matter for learning and for the host's trust. A perfect model in a malformed file scores nothing.
+
+<Note title="The file is the deliverable" variant="critical">
+  Check the submission format before you spend a week on the model. A file with the right columns and a stupid baseline beats a brilliant model in a file the scorer cannot read.
+</Note>
+
+## How you are scored
+
+The host chooses a **metric**: a function that compares your predictions with the true answers. Accuracy, root mean squared error, F1 and mean absolute error are common. The metric decides what "good" means, and sometimes it decides which model is best.
+
+The platform keeps the test answers secret. When you submit, it scores your file and puts the result on the leaderboard. Most competitions split the test rows into a **public** part, shown during the competition, and a **private** part, used for the final ranking. The next section is about why that split matters so much.
+
+## Why hosts run competitions
+
+Competitions are a way to buy many attempts at a hard problem for the price of a prize. A host gets dozens or hundreds of teams trying different approaches, and often learns as much from the discussion as from the winning model. Participants get real data, a deadline and a score: a much better learning environment than another tutorial on a tidy toy dataset.
+
+That is also why the rules matter. A competition is only useful to the host if the winning solution could actually be used. Rules about external data, pre-trained models and sharing code exist to keep the result honest and reproducible.
+
+## Kinds of challenge
+
+Zindi hosts several broad kinds of problem:
+
+- **Regression**, where you predict a number: yield, price, rainfall, demand.
+- **Binary classification**, where you predict yes or no: disease, default, failure.
+- **Multi-class classification**, where you predict one of several categories.
+- **Forecasting**, where the test set is in the future and time matters.
+- **Optimisation and ranking**, where the best answer is not a single prediction but a plan or an ordering.
+
+The first three are where most beginners should start. They use the scikit-learn skills from the earlier courses, and the feedback loop is fast.
+
+## Assignment
+
+<Assignment>
+  1. Open [Zindi's competitions page](https://zindi.world/competitions) and find one active competition. Read its description without downloading anything. Write down the host, the problem, the metric and the deadline.
+  2. Look at its Data tab. Identify the training file, the test file and the sample submission. Which columns are features, and which is the target?
+  3. Find the rules. What does the host say about external data, team size and code sharing?
+  4. In the discussion forum, find one question someone asked about the data or the metric. Was it answered?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Who are the three groups of people in a competition?](#the-cast)
+- [What files does a competition usually give you?](#what-you-are-given)
+- [What is the only thing the platform scores?](#what-you-must-produce)
+- [What does the metric decide?](#how-you-are-scored)
+- [Why do hosts run competitions?](#why-hosts-run-competitions)
+- [Which kinds of challenge are best for a beginner?](#kinds-of-challenge)
+
+## Additional resources
+
+- Zindi's [courses page](https://zindi.world/courses), for short introductions to the platform and its tools.
+- The "Getting Started" section of any Kaggle competition, which uses the same structure even though the platform is different.

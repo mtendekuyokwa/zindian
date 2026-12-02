@@ -1,0 +1,77 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+You have the pieces: a dense layer that can pass gradients back, a ReLU that can block them, and a softmax-plus-loss class whose backward pass is one subtraction. Now put them together and train a network that actually learns.
+
+This is the project for the section. It replaces the random search from the last section with gradient descent, and it gives you a number to compare against: random search reached a loss of about `0.497` and `74.7%` accuracy on the spirals. A trained network should do much better, and in far fewer passes over the data.
+
+<Note title="Same made-up data" variant="note">
+  The spiral data is generated inside the notebook with <code>spiral_data</code>. It is made up for practice, not measured from real plants.
+</Note>
+
+## The network
+
+Start with the network from the lessons: two inputs, one hidden layer, three outputs.
+
+| Layer | Shape | Activation |
+| --- | --- | --- |
+| `dense1` | 2 inputs, 64 neurons | ReLU |
+| `dense2` | 64 inputs, 3 neurons | softmax |
+
+That is `2 × 64 + 64 + 64 × 3 + 3 = 387` weights and biases. Random search would never find them. Gradient descent has a direction for every one.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Finish the classes.** Add `backward` to `Layer_Dense` and `Activation_ReLU`, and write the combined `Activation_Softmax_Loss_CategoricalCrossentropy` with its `forward` and `backward`. Check the shapes before you train.
+     <Revisit>[The dense layer](/lessons/backpropagation-in-code#the-dense-layer)</Revisit>
+  2. **Build and train.** Make the spiral data with `samples=100, classes=3`, seed NumPy with 0, and build a `2 → 64 → 3` network. Train for 10,000 full-batch epochs with learning rate `0.1`. Record the loss and accuracy at the end of every epoch, and print them every 1,000 epochs.
+     <Revisit>[One training step](/lessons/backpropagation-in-code#one-training-step)</Revisit>
+  3. **Plot the curves.** Plot loss and accuracy against epoch, on two charts or two lines with a legend. Does the loss flatten? Does accuracy follow it?
+     <Revisit>[Reading the curves](/lessons/optimisers-and-learning-rates#reading-the-curves)</Revisit>
+  4. **Compare learning rates.** Train fresh networks with learning rates `0.001`, `0.01`, `0.1` and `1.0` for 1,000 epochs each. Plot the four loss curves on one chart, and write a sentence about each.
+     <Revisit>[Choosing a learning rate](/lessons/optimisers-and-learning-rates#choosing-a-learning-rate)</Revisit>
+  5. **Beat random search.** Compare your best trained network with the random-changes result from the last project (`0.497` loss, `74.7%` accuracy, about `375` accepted changes). Which got a better result, and which used the data more efficiently?
+     <Revisit>[Project: Searching for weights](/lessons/project-searching-for-weights#checklist)</Revisit>
+  6. **Add a second hidden layer.** Try `2 → 64 → 64 → 3`, with ReLU after both hidden layers. Keep the same learning rate and number of epochs. How much does the extra layer help?
+     <Revisit>[Why the bend matters](/lessons/activation-functions#why-the-bend-matters)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: the shapes do not fit">
+  Write the shape of every array on paper before writing the line. <code>dvalues</code> from the loss has the shape of the network's output, <code>(300, 3)</code>. A dense layer's <code>dweights</code> must have the shape of its weights. If a product will not fit, one of the two arrays needs transposing.
+</Hint>
+
+<Hint title="Requirement 2: the loss stays at 1.0986">
+  That is the loss of a network that gives every class probability <code>1/3</code>, so no learning is happening. Check, in order: the backward calls are in reverse order; the softmax-loss backward subtracts 1 from the true class of each row; the weights are updated with a minus sign; ReLU's backward zeroes the entries where the forward input was negative.
+</Hint>
+
+<Hint title="Requirement 2: the loss becomes nan">
+  The learning rate is too large for this network, or an <code>exp</code> overflowed. Lower the learning rate to <code>0.01</code> and run again. If it still happens, print the loss every epoch to find the first bad step.
+</Hint>
+
+<Hint title="Requirement 4: four curves on one chart">
+  Keep a list of losses for each learning rate, then loop over the lists and call <code>plt.plot</code> once per list, with a <code>label</code>. Call <code>plt.legend()</code>. Use <code>plt.yscale("log")</code> if the curves differ by a lot.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The `2 → 64 → 3` network, trained for 10,000 epochs at learning rate `0.1`, reaches a loss of about **0.13** and an accuracy of about **96%**.
+- Your learning-rate chart shows all four runs, and your notes identify the run that learns too slowly, the run that learns well, and any run that is unstable.
+- Your trained network beats the random-search result on both loss and accuracy, and you explain why it needed far fewer passes over the data.
+- The two-hidden-layer network reaches **above 98%** accuracy.
+- You've posted your notebook and chart in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- *Neural Networks from Scratch*, chapters 8 and 9. Its spiral network uses two hidden layers of 64 neurons, so its numbers are higher than the one-layer checklist.
+- 3Blue1Brown's [backpropagation video](https://www.3blue1brown.com/lessons/backpropagation), if you want the visual explanation again before you debug.

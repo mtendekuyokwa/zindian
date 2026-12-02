@@ -1,0 +1,95 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+The capstone is one real challenge, taken from raw data to a final submission and a written solution. It is the last piece of the course, and the one that looks most like the work you will do afterwards: an unclear problem, a deadline, and no single right answer.
+
+This lesson helps you choose the challenge and write the brief. Choosing well matters more than choosing ambitiously. A finished small challenge teaches more than an abandoned big one.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to choose a challenge you can finish.
+- What to put in a one-page capstone brief.
+- How to read the rules and metric before committing.
+- How to define success for yourself, not only for the leaderboard.
+
+## Choosing a challenge
+
+Use these filters, in order:
+
+1. **Is the data downloadable and small enough?** You should be able to load it on a laptop or a free Colab runtime. If the files are tens of gigabytes, pick something else.
+2. **Is the metric clear?** Accuracy, RMSE, F1: something you can compute yourself. A custom metric with no public implementation is a trap.
+3. **Is there a sensible baseline?** If you cannot think of a dumb prediction, the problem may be badly posed.
+4. **Is there time?** A challenge you can finish in two weeks beats one that needs a month.
+5. **Does it interest you?** You will spend a lot of hours with this data.
+
+Past challenges are often better than live ones for a first capstone: the leaderboard is closed, the discussions are full of hints, and there is no pressure to submit before you understand the data. A live challenge gives you the real deadline, which is its own lesson.
+
+<Note title="Do not pick the hardest challenge" variant="critical">
+  A capstone is assessed on the quality of your process and write-up, not on your rank. A modest challenge done thoroughly is a stronger piece of work than a famous challenge abandoned in week two.
+</Note>
+
+## Reading before committing
+
+Before you commit, read the description twice and answer:
+
+- **Who is the host, and what decision will the model support?** This shapes what "useful" means.
+- **What is the target, and what does a row represent?** A row might be a field, a visit, a day or a loan. The unit changes the validation scheme.
+- **What is the metric, and is it higher-is-better?** Write it down.
+- **What are the rules on external data, teams and submissions?** A disqualification is a failed capstone.
+- **What files are provided?** Train, test, sample submission, and anything extra.
+- **Is there a time component or a group?** This decides whether you need a time or group split.
+
+If the answers are not on the page, ask in the forum before you start. A reply in a day can save you a week.
+
+## The brief
+
+Write a one-page brief and keep it at the top of your notebook. It should contain:
+
+- **Problem.** One paragraph, in plain language, for someone who has not seen the competition.
+- **Data.** Files, rows, target, and the unit of a row.
+- **Metric.** The exact metric and whether higher or lower is better.
+- **Validation.** The scheme you will use, and why it matches the test set.
+- **Baseline.** The dumbest sensible prediction, and its score.
+- **Success.** What you will consider a good result: a score, a completed submission, a clear write-up, or all three.
+- **Risks.** Anything that could make the work invalid: leakage, missing data, a rule you are unsure about.
+
+The brief is for you. When you are deep in feature engineering and cannot remember why you chose a grouped split, the brief tells you.
+
+## Defining success
+
+The leaderboard is one measure, and a noisy one. Add two or three of your own:
+
+- A submission that passes every format check.
+- A validation score you can explain and defend.
+- A write-up that a classmate could follow.
+- A model that is simple enough for the host to run.
+- A clear statement of what you would do with more time.
+
+Write these down before you see your rank. It is much easier to be honest about success when the number is not yet on the screen.
+
+## Assignment
+
+<Assignment>
+  1. Browse [Zindi's competitions page](https://zindi.world/competitions) and shortlist three challenges using the filters above. For each, write the host, target, metric and data size.
+  2. Choose one. Write the seven-part brief in a notebook cell, including the validation scheme and the baseline you will try first.
+  3. Read the rules and the discussion forum. Note any constraint that changes your plan, and any question you would ask the host.
+  4. Write your three success criteria, before you have a score.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What five filters help you choose a challenge?](#choosing-a-challenge)
+- [What should you know before committing to a challenge?](#reading-before-committing)
+- [What goes in the capstone brief?](#the-brief)
+- [Why define success beyond the leaderboard?](#defining-success)
+- [Why might a past challenge be better than a live one?](#choosing-a-challenge)
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.world/competitions), where every challenge lists its data, metric and rules.
+- The [capstone project](/lessons/project-capstone-submission), for the notebook template you will use.

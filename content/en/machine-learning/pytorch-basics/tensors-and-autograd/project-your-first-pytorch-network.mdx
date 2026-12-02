@@ -1,0 +1,70 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+You have built this network twice: once with NumPy, and once with random search. Now build it in PyTorch. The point is not that the code is shorter, although it is. The point is that every line you wrote by hand has a name in PyTorch, and once you recognise the names you can read other people's training code.
+
+This project is the bridge between the NumPy section and the training loops that follow.
+
+## The task
+
+Train a `2 → 64 → 3` network on the spiral data with full-batch gradient descent. Use `nn.Linear`, `nn.ReLU`, `nn.CrossEntropyLoss` and `torch.optim.SGD`. Then compare the result with the NumPy network from the last project.
+
+<Note title="The data is made up" variant="note">
+  <code>spiral_data</code> generates the same three made-up spiral arms you used in the NumPy section. It is not real data.
+</Note>
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page) and run its first cell. Then complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **Make tensors.** Generate the spiral data with `samples=100, classes=3`. Convert `X` to `float32` and `y` to `long`, and print their shapes and dtypes. Why does the loss need `long` targets?
+     <Revisit>[Creating tensors](/lessons/tensors#creating-tensors)</Revisit>
+  2. **Build the model.** Write a class or an `nn.Sequential` with a `2 → 64` linear layer, ReLU, and a `64 → 3` linear layer. Print the number of parameters with `sum(p.numel() for p in model.parameters())`.
+     <Revisit>[A model is a class](/lessons/building-a-model#a-model-is-a-class)</Revisit>
+  3. **One step.** Use `CrossEntropyLoss` and `SGD(lr=0.1)`. Take one step, and print the loss before and after. It should fall.
+     <Revisit>[One step](/lessons/building-a-model#one-step)</Revisit>
+  4. **Train.** Train for 10,000 full-batch epochs. Record the loss and accuracy after every epoch, and print them every 1,000 epochs. Your accuracy should pass 90%.
+     <Revisit>[Autograd](/lessons/autograd#a-loss-with-several-parameters)</Revisit>
+  5. **Plot.** Plot loss and accuracy against epoch. Does the shape look like the NumPy network's curves? Where does it flatten?
+     <Revisit>[Reading the curves](/lessons/optimisers-and-learning-rates#reading-the-curves)</Revisit>
+  6. **Compare.** Compare the final loss and accuracy with the NumPy project's `2 → 64 → 3` result. Which was easier to write, and which ran faster? Explain in a text cell.
+     <Revisit>[Project: Train the spiral network](/lessons/project-train-the-spiral#checklist)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: dtype errors">
+  <code>CrossEntropyLoss</code> wants class numbers as <code>torch.long</code>, not floats. If you see an error about <code>Long</code> or <code>expected scalar type</code>, run <code>y = y.long()</code>. Features should be <code>X.float()</code>.
+</Hint>
+
+<Hint title="Requirement 3: the loss did not change">
+  Check the order: <code>optimizer.zero_grad()</code>, forward, loss, <code>loss.backward()</code>, <code>optimizer.step()</code>. If you call <code>step()</code> before <code>backward()</code>, there are no gradients yet, and the parameters do not move.
+</Hint>
+
+<Hint title="Requirement 4: accuracy is stuck near 33%">
+  The network is predicting one class for everything. Check that you call <code>model(X)</code> and not <code>model.forward(X)</code>, that the learning rate is not tiny, and that you are using the logits, not the labels, in the loss.
+</Hint>
+
+<Hint title="Requirement 6: timing the two versions">
+  Use <code>%%time</code> at the top of a cell to time it. Do not compare a GPU run with a CPU run; use the same device for both.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The model has **387** trainable parameters.
+- The loss falls from about `1.0986` to below `0.3`, and accuracy passes **90%**.
+- Your plot has both loss and accuracy, with a legend or clear labels.
+- You compared the PyTorch model with the NumPy version, and explained one thing that was easier and one thing that was harder.
+- You've posted your notebook and chart in the chapter group, and looked at one other person's.
+
+## Additional resources
+
+- The PyTorch [optimisation tutorial](https://pytorch.org/tutorials/beginner/basics/optimization_tutorial.html), which builds a similar model on FashionMNIST.
+- The [PyTorch examples repository](https://github.com/pytorch/examples), for complete training scripts you can read after this course.

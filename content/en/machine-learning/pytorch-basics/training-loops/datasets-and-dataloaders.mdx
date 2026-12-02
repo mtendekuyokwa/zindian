@@ -1,0 +1,129 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+So far every training step has used the whole dataset at once. That is fine for 300 spiral points and impossible for a real dataset with millions of rows. You need to feed the model a few samples at a time, shuffle them, and keep a separate set for validation.
+
+PyTorch's `Dataset` and `DataLoader` do that bookkeeping. Once you have them, the training loop is the same for a tiny spiral and a large image set.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a `Dataset` must provide.
+- How `TensorDataset` wraps arrays you already have.
+- How `DataLoader` batches, shuffles and iterates.
+- Why the validation set must not be shuffled, and how to split before you normalise.
+
+## A dataset is an indexed collection
+
+A PyTorch `Dataset` is any object with two methods:
+
+```python
+class MyDataset:
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, index):
+        return self.features[index], self.labels[index]
+```
+
+`__len__` says how many samples there are. `__getitem__` returns one sample and its label as tensors. That is all the `DataLoader` needs.
+
+For arrays that already fit in memory, `TensorDataset` saves you writing the class:
+
+```python
+from torch.utils.data import TensorDataset
+
+dataset = TensorDataset(X, y)      # X is (n, features), y is (n,)
+print(len(dataset))                # n
+features, label = dataset[0]
+```
+
+## Splitting train and validation
+
+Split **before** you create the loaders, and split the data, not the loaded batches:
+
+```python
+from torch.utils.data import random_split
+
+n = len(dataset)
+n_val = int(0.2 * n)
+n_train = n - n_val
+train_set, val_set = random_split(
+    dataset,
+    [n_train, n_val],
+    generator=torch.Generator().manual_seed(0),
+)
+```
+
+The generator makes the split reproducible. Without it, a different run gives a different validation set and your scores are not comparable.
+
+For classification, a random split can leave a class missing from one side, especially with small or unbalanced data. `random_split` does not stratify. If that matters, use scikit-learn's `train_test_split(..., stratify=y)` on the arrays first, then wrap each part in a `TensorDataset`.
+
+## DataLoader
+
+A `DataLoader` turns a dataset into an iterator of batches:
+
+```python
+from torch.utils.data import DataLoader
+
+train_loader = DataLoader(train_set, batch_size=64, shuffle=True)
+val_loader = DataLoader(val_set, batch_size=256, shuffle=False)
+
+for xb, yb in train_loader:
+    print(xb.shape, yb.shape)
+```
+
+`shuffle=True` reshuffles the training order every epoch, which stops the model from learning the order of the file. The validation loader should **not** shuffle: you want the same order every time so that predictions line up with labels. Since you only evaluate, a larger batch is fine.
+
+`drop_last=True` throws away the final batch if it is smaller than `batch_size`. It is useful when a layer or loss cannot handle a batch of one, such as batch normalisation in training mode. For most tabular models, leave it off.
+
+<Note title="Batch size and learning rate" variant="tip">
+  A larger batch gives a smoother gradient, so you can often use a larger learning rate. If you change the batch size, re-check the learning rate instead of assuming the old one still works.
+</Note>
+
+## Custom datasets
+
+When the data does not fit in memory, or each sample needs preprocessing, write your own `Dataset`. Load one row or one file in `__getitem__`, not everything in `__init__`:
+
+```python
+class FieldDataset(Dataset):
+    def __init__(self, frame):
+        self.frame = frame.reset_index(drop=True)
+
+    def __len__(self):
+        return len(self.frame)
+
+    def __getitem__(self, index):
+        row = self.frame.iloc[index]
+        features = torch.tensor(row[["humidity", "rain_days"]].values, dtype=torch.float32)
+        label = torch.tensor(row["disease"], dtype=torch.long)
+        return features, label
+```
+
+That is slower per sample than a `TensorDataset`, but it scales. For the course's tabular data, `TensorDataset` is enough.
+
+## Assignment
+
+<Assignment>
+  1. Work through the PyTorch [datasets and DataLoaders tutorial](https://pytorch.org/tutorials/beginner/basics/data_tutorial.html).
+  2. In a notebook, wrap the spiral data in a `TensorDataset`, split it 80/20 with a seeded generator, and make a shuffled training loader with batch size 32 and an unshuffled validation loader.
+  3. Iterate once over the training loader and print the shape of each batch. How many batches are there, and why is the last one smaller?
+  4. Print the class counts in the training and validation sets. Are they roughly equal? What could you do if one class were missing from validation?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What two methods does a Dataset need?](#a-dataset-is-an-indexed-collection)
+- [Why split before creating the loaders?](#splitting-train-and-validation)
+- [Why is the training loader shuffled but the validation loader not?](#dataloader)
+- [What does `drop_last=True` do?](#dataloader)
+- [When would you write a custom Dataset instead of TensorDataset?](#custom-datasets)
+
+## Additional resources
+
+- The PyTorch [data loading and processing tutorial](https://pytorch.org/tutorials/beginner/data_loading_tutorial.html), which writes a custom Dataset for images.
+- scikit-learn's [`train_test_split`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.train_test_split.html), for stratified splits before wrapping the arrays.

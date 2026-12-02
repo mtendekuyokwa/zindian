@@ -29,6 +29,9 @@ import nb_evaluating
 import nb_trees
 import nb_neurons
 import nb_activations
+import nb_backprop
+import nb_pytorch
+import nb_zindi
 
 
 # ---------------------------------------------------------------- practice data
@@ -443,6 +446,9 @@ def main():
     nb_trees.build()
     nb_neurons.build()
     nb_activations.build()
+    nb_backprop.build()
+    nb_pytorch.build()
+    nb_zindi.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / "malawi-market-prices-practice.csv"

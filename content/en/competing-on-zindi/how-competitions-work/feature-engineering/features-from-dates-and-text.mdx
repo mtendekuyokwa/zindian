@@ -1,0 +1,138 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+A timestamp is not a useful feature. "2026-03-14 09:17:42" is one number that means nothing to a linear model, and almost nothing to a tree. The useful parts are the ones you extract: the month, the weekday, the hour, the gap since the last visit, whether it was a public holiday.
+
+Text has the same problem. A comment, a crop name or an address is a string of characters. To use it, you turn it into numbers that carry meaning: counts, flags, or vectors.
+
+This lesson is about that translation, for the two kinds of raw column that beginners most often leave unused.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why raw dates and strings need feature engineering.
+- How to extract calendar features, durations and cyclical encodings from dates.
+- How to turn free text into counts and simple vectors.
+- When text features help, and when they add noise.
+
+## Dates are not numbers
+
+If you pass a date as a Unix timestamp to a model, you are telling it that 2026 is bigger than 2025, and that the difference between January and February is the same as between January and December. Neither is what you mean.
+
+Convert the date column first:
+
+```python
+df["date"] = pd.to_datetime(df["date"])
+```
+
+Then extract the parts that could matter:
+
+```python
+df["year"] = df["date"].dt.year
+df["month"] = df["date"].dt.month
+df["day_of_week"] = df["date"].dt.dayofweek
+df["day_of_year"] = df["date"].dt.dayofyear
+df["is_weekend"] = df["day_of_week"] >= 5
+```
+
+Which ones are useful depends on the problem. Retail sales care about weekday and payday. Crop yields care about month and season. Loan defaults care about the age of the account, not the day of the week.
+
+<Note title="Keep the raw date" variant="tip">
+  Extract features into new columns, but keep the original date for splitting and for computing gaps. You will need it for a time-based validation scheme, and you cannot recover it from the parts.
+</Note>
+
+## Durations and gaps
+
+The distance between two dates is often more informative than either date:
+
+```python
+df["days_since_last_visit"] = (df["visit_date"] - df["last_visit_date"]).dt.days
+df["account_age_days"] = (df["snapshot_date"] - df["opened_date"]).dt.days
+df["days_until_harvest"] = (df["harvest_date"] - df["planting_date"]).dt.days
+```
+
+These are the features that encode behaviour and stage. A field planted three weeks ago is in a different state from one planted three months ago, even on the same calendar day.
+
+Compute gaps relative to a **snapshot date** that is the same for every row, not relative to today. If you use today's date, the feature changes every day and your validation no longer matches your training.
+
+## Cyclical features
+
+Months and weekdays go round in a circle: December is next to January, and Sunday is next to Monday. A plain integer encoding puts them at opposite ends.
+
+Encode the position on a circle with sine and cosine:
+
+```python
+import numpy as np
+
+df["month_sin"] = np.sin(2 * np.pi * df["month"] / 12)
+df["month_cos"] = np.cos(2 * np.pi * df["month"] / 12)
+df["dow_sin"] = np.sin(2 * np.pi * df["day_of_week"] / 7)
+df["dow_cos"] = np.cos(2 * np.pi * df["day_of_week"] / 7)
+```
+
+The model can now see that December and January are close. Keep the plain integer too if trees are doing the splitting; they can handle it, and the pair of cyclic columns is mainly for linear models and neural networks.
+
+## Text as counts
+
+Free text is everywhere: complaint descriptions, crop names, addresses, product titles. The simplest useful features are counts and flags:
+
+```python
+df["word_count"] = df["description"].str.split().str.len()
+df["has_fertiliser"] = df["description"].str.contains("fertiliser", case=False)
+df["exclamation_marks"] = df["description"].str.count("!")
+```
+
+These are cheap, interpretable and often surprisingly strong. A long complaint is different from a short one; a description that mentions a specific crop is different from one that does not.
+
+## Bag of words
+
+To use the words themselves, turn each document into a vector of word counts. scikit-learn's `CountVectorizer` does this, and `TfidfVectorizer` down-weights words that appear in every document:
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+vectoriser = TfidfVectorizer(max_features=200, stop_words="english")
+X_text = vectoriser.fit_transform(df["description"])
+```
+
+Fit the vectoriser on the training data only, then apply it to validation and test. If you fit on everything, the vocabulary and the weights leak information from the rows you are supposed to be predicting.
+
+For a first attempt, cap the vocabulary at a few hundred words and combine the text vectors with the numeric features. A huge sparse matrix with one column per word will overfit a small dataset.
+
+## When not to use text
+
+Text features are not always worth it:
+
+- If the text is an ID or a free-form note that was written after the outcome, it may leak.
+- If almost every row has the same text, there is no signal.
+- If the dataset is tiny, a bag of words adds thousands of columns and very little information.
+- If the text is in a language the stop-word list does not cover, the default preprocessing may remove the wrong words.
+
+Start with counts and flags. Add a small TF-IDF only if validation improves by more than its noise.
+
+## Assignment
+
+<Assignment>
+  1. Take a dataset with a date column, such as the rainfall records or a competition table. Extract year, month, weekday and one duration. Check that the duration is computed from a fixed snapshot date.
+  2. Add sine and cosine encodings for month. Plot them against month and convince yourself that December sits next to January.
+  3. Take a text column and build three count features: word count, a keyword flag and a punctuation count. Do they correlate with the target?
+  4. Fit a `TfidfVectorizer` with `max_features=100` on the training rows only. How many columns does it produce, and does validation improve?
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why is a raw date a bad feature?](#dates-are-not-numbers)
+- [Which parts of a date are worth extracting?](#dates-are-not-numbers)
+- [Why compute gaps from a fixed snapshot date?](#durations-and-gaps)
+- [Why encode months with sine and cosine?](#cyclical-features)
+- [What simple features can you get from text?](#text-as-counts)
+- [When is a bag of words a bad idea?](#when-not-to-use-text)
+
+## Additional resources
+
+- The [pandas datetime guide](https://pandas.pydata.org/docs/user_guide/timeseries.html), for the full set of date properties.
+- scikit-learn's [text feature extraction guide](https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction), for `CountVectorizer` and `TfidfVectorizer`.

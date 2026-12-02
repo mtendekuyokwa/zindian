@@ -1,0 +1,94 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+This is the final project. You will take one challenge, real or past, from raw data to a submission you can defend, and write the solution up so that someone else could follow it.
+
+There is no fixed dataset and no single score to hit. The deliverable is a notebook, a submission file and a write-up. The checklist below is what a finished capstone looks like.
+
+## The task
+
+Choose a challenge from [Zindi](https://zindi.world/competitions) or use a dataset from this course with a clear target. Work through the full pipeline:
+
+1. Brief.
+2. Baseline submission.
+3. Validation scheme.
+4. Feature engineering.
+5. Model selection and tuning.
+6. Final submission and format checks.
+7. Write-up.
+
+The notebook template in this project has a cell for each step. You can use any model from the course: logistic regression, random forest, gradient boosting, or a small neural network.
+
+<Note title="One challenge, finished" variant="critical">
+  Do not switch challenges halfway. A finished modest capstone is the goal. If your chosen data turns out to be unusable, switch in the first two days, not in the second week.
+</Note>
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) (button at the top of this page). It is a template with the seven steps and nothing filled in. Complete each requirement in its own cell. Under each one is a link back to the lesson that covers what it needs. If you're stuck for a while, try the [hints](#hints).
+
+  1. **The brief.** Write the problem, data, metric, validation plan, baseline and success criteria at the top of the notebook.
+     <Revisit>[The capstone brief](/lessons/the-capstone-brief#the-brief)</Revisit>
+  2. **A working submission.** Load the data, build a baseline, write the file and submit it. It should pass every format check before you improve anything.
+     <Revisit>[Start with a baseline](/lessons/making-a-submission#start-with-a-baseline)</Revisit>
+  3. **The validation scheme.** Implement the scheme from your brief and record the baseline's validation score. Explain in one paragraph why it matches the test set.
+     <Revisit>[Matching the test set](/lessons/choosing-a-validation-scheme#matching-the-test-set)</Revisit>
+  4. **Features and models.** Run at least five logged experiments. Each changes one thing, uses the same folds, and records the validation score. Keep the changes that beat the noise.
+     <Revisit>[Running experiments](/lessons/planning-the-work#running-experiments)</Revisit>
+  5. **Final model and submission.** Refit the best setting on all the training data, write the submission, run the format assertions, and submit.
+     <Revisit>[Format checks](/lessons/making-a-submission#format-checks)</Revisit>
+  6. **The write-up.** Write the eight-section solution, including validation, results with uncertainty, and at least one rejected experiment.
+     <Revisit>[The structure](/lessons/writing-up-a-solution#the-structure)</Revisit>
+  7. **Reproduce it.** Restart the runtime, run the whole notebook, and confirm that the final submission file is identical. Note the library versions.
+     <Revisit>[Reproducibility](/lessons/writing-up-a-solution#reproducibility)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives the answer.
+
+<Hint title="Requirement 1: I cannot find a challenge I like">
+  Use the maize trials data and predict <code>yield_kg_ha</code>, with RMSE as the metric. It is small, the relationships are real enough to find, and you already know the data. Write the brief as if a seed company had commissioned it.
+</Hint>
+
+<Hint title="Requirement 2: the submission format is unclear">
+  Open the sample submission and copy it. Replace only the prediction column, keeping the ID column and row order exactly as they are. Write it with <code>index=False</code>.
+</Hint>
+
+<Hint title="Requirement 3: the validation score is much higher than the leaderboard">
+  That is the signal to check for leakage. Look for a feature recorded after the target, duplicates across train and test, or preprocessing fitted on all the data. Fix the leak before tuning anything else.
+</Hint>
+
+<Hint title="Requirement 4: every experiment scores the same">
+  On a small or noisy dataset, real improvements are often smaller than the fold-to-fold variation. Record the spread and say the models are tied. Choosing the simplest of a set of tied models is a good result, not a failure.
+</Hint>
+
+<Hint title="Requirement 6: the write-up feels too short">
+  Short is fine. Four pages that explain the validation and one rejected experiment are worth more than ten pages of model names. Use the eight sections as headings and keep each one to a few paragraphs.
+</Hint>
+
+<Hint title="Requirement 7: the rerun gives a different file">
+  Check every random seed, and check that you are not relying on cells run out of order. If the model is stochastic and the metric is close, a small difference is acceptable; note it in the write-up.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The brief, validation plan and success criteria are written at the top.
+- A baseline submission exists and passed the format checks.
+- At least five experiments are logged with the same folds and a recorded spread.
+- The final submission passes all five format assertions and has been uploaded.
+- The write-up has the eight sections, including a validation paragraph with a mean and a spread.
+- At least one rejected experiment is reported with the measurement and the reason.
+- The notebook reproduces the final submission after a restart, and library versions are noted.
+- You've posted the notebook, submission and write-up in the chapter group, and reviewed one other person's.
+
+## Additional resources
+
+- [Zindi's competitions page](https://zindi.world/competitions), for a challenge and its discussion forum.
+- The [writing up a solution](/lessons/writing-up-a-solution) lesson, for the eight-section structure.
+- The [maize trials competition project](/lessons/project-maize-trials-competition), if you want a worked example of a full pipeline on course data.

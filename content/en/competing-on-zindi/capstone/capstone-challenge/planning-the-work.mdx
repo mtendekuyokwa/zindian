@@ -1,0 +1,117 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+A capstone has a deadline, and the deadline is usually closer than it feels. The teams that finish are not the ones with the most ideas; they are the ones who put the boring parts first: a working submission, a validation scheme, and a written record of what they tried.
+
+This lesson is a two-week plan. Adjust the days to your schedule, but keep the order.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- A realistic two-week plan for a capstone.
+- Why the baseline and submission come before the modelling.
+- How to run experiments so that you learn from each one.
+- What to do in the last two days, when time is short.
+
+## The two-week plan
+
+### Days 1–2: understand and submit
+
+- Read the description and rules. Write the brief.
+- Load the data, check shapes, target and missing values.
+- Make a baseline submission and upload it. It will be bad; that is fine.
+- Set up the validation scheme and record the baseline validation score.
+
+The goal of these two days is a working pipeline end to end. Once a submission exists, every later change is an improvement rather than a rescue.
+
+### Days 3–5: explore and feature-engineer
+
+- Look at distributions and relationships. Plot the target against the main features.
+- Build one group of features, re-run the same validation, keep it only if it helps.
+- Try one or two model families with default settings.
+- Keep a log: date, change, validation score, public score.
+
+Do not tune hyperparameters yet. You are looking for a direction, not a final model.
+
+### Days 6–9: model and tune
+
+- Choose the two most promising model families.
+- Tune a small number of hyperparameters with cross-validation. A random search of 20–40 settings is plenty.
+- Compare on the same folds, with the same metric.
+- Refit the best setting on all the training data and submit it.
+
+Resist the urge to try every model in the library. Depth beats breadth, especially with a week left.
+
+### Days 10–12: robustness and leakage
+
+- Re-check the validation scheme against the test set.
+- Look for leakage: duplicates, future information, a feature that is too good.
+- Check that the model handles unseen categories and missing values.
+- Try a simple ensemble of two or three diverse models if time allows.
+- Submit the best validated model, not the best public score.
+
+### Days 13–14: write-up and final submission
+
+- Freeze the model. No new experiments unless something is broken.
+- Write the solution: problem, data, validation, model, results, what did not work, what you would do next.
+- Run the notebook from top to bottom. Check the submission format one last time.
+- Submit, then stop.
+
+<Note title="Freeze early" variant="critical">
+  The last two days are for writing, not for a new idea. A model that is not written up is worth less than a slightly worse model with a clear explanation. Freeze the model on day 13.
+</Note>
+
+## Running experiments
+
+An experiment is only useful if you can compare it with the last one. Keep three things fixed:
+
+- The validation folds.
+- The metric.
+- The preprocessing, unless that is what you are testing.
+
+Change one thing at a time, and write the result down immediately. A simple table in a notebook cell is enough:
+
+| Date | Change | CV score | Public score | Kept? |
+| --- | --- | --- | --- | --- |
+| Day 3 | Baseline logistic regression | 0.812 | 0.806 | yes |
+| Day 4 | Add district frequency | 0.819 | 0.811 | yes |
+| Day 4 | Add target encoding | 0.874 | 0.809 | no, leak |
+
+The last row is the most valuable one in the table. It records a mistake and why it was rejected.
+
+## When time runs short
+
+If you are behind, cut in this order:
+
+1. **Drop extra models.** Keep the one that validates best.
+2. **Drop hyperparameter tuning.** Defaults are often close.
+3. **Drop the ensemble.** A single model is easier to explain.
+4. **Keep the submission and the write-up.** They are the deliverables.
+
+Never cut the validation check or the format check. A working, honest, modest solution is a finished capstone. A brilliant model with no submission is not.
+
+## Assignment
+
+<Assignment>
+  1. Write your own two-week plan with dates, using the structure above. Put it at the top of your capstone notebook.
+  2. Put the first three tasks on the list: brief, baseline submission, validation scheme. Do them today.
+  3. Create the experiment log table with the five columns. Add the baseline as the first row.
+  4. Decide now what you will drop if you are two days behind. Write it down.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [Why submit a baseline in the first two days?](#days-12-understand-and-submit)
+- [What should you do in the exploration phase?](#days-35-explore-and-feature-engineer)
+- [How many hyperparameters should you tune?](#days-69-model-and-tune)
+- [Why freeze the model before the write-up?](#days-1314-write-up-and-final-submission)
+- [What do you cut first when time runs short?](#when-time-runs-short)
+
+## Additional resources
+
+- Andrej Karpathy's [recipe for training neural networks](https://karpathy.github.io/2019/04/25/recipe/), for a disciplined experiment routine.
+- The [capstone project](/lessons/project-capstone-submission), for the notebook template and checklist.

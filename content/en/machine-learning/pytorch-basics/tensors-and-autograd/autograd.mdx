@@ -1,0 +1,116 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+In the last section you calculated every gradient by hand, and wrote a `backward` method for every class. PyTorch does that work for you. Tell it which tensors are **parameters**, and it builds a graph of every operation; call `backward()` on the loss, and it fills in the gradients.
+
+That feature is called **autograd**, and it is the main reason PyTorch code is so much shorter than the NumPy network you wrote.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What `requires_grad=True` does, and what `.grad` holds.
+- How to call `backward()` and read a gradient.
+- Why gradients accumulate, and why training loops call `zero_grad()`.
+- When to stop PyTorch tracking operations, with `torch.no_grad()` and `.detach()`.
+
+## One variable
+
+Start with something you can check by hand. If `y = x²`, then `dy/dx = 2x`. At `x = 3`, the gradient should be 6:
+
+```python
+import torch
+
+x = torch.tensor(3.0, requires_grad=True)
+y = x ** 2
+y.backward()
+
+print(x.grad)   # tensor(6.)
+```
+
+`requires_grad=True` tells PyTorch to record every operation involving `x`. `y` is a tensor with a `grad_fn` that points back to the multiplication. `y.backward()` walks that graph and adds the derivative to `x.grad`.
+
+The gradient is stored on the tensor that asked for it, not returned. If `x` did not have `requires_grad=True`, `x.grad` would be `None`.
+
+## A loss with several parameters
+
+Real training has more than one parameter and a scalar loss. Here is a straight line fitted to three points with mean squared error:
+
+```python
+x = torch.tensor([1.0, 2.0, 3.0])
+y = torch.tensor([3.0, 5.0, 7.0])
+
+w = torch.tensor(1.0, requires_grad=True)
+b = torch.tensor(0.0, requires_grad=True)
+
+prediction = w * x + b
+loss = ((prediction - y) ** 2).mean()
+loss.backward()
+
+print(w.grad)   # tensor(-13.3333)
+print(b.grad)   # tensor(-6.)
+```
+
+Both gradients are negative, so increasing either `w` or `b` would lower the loss. The true line is `y = 2x + 1`, so that is the right direction.
+
+Notice that the code never mentions a derivative. PyTorch knows the derivative of subtraction, squaring, multiplication and mean, and applies the chain rule through them.
+
+## Gradients accumulate
+
+PyTorch **adds** a new gradient to `.grad`; it does not replace the old one. That is useful for some techniques, but in a training loop it is almost never what you want. Call `zero_grad()` before each backward pass:
+
+```python
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()
+```
+
+If you forget, the gradients from the previous batch are added to the new ones, and the updates become larger and larger until training collapses. If a loss suddenly explodes for no clear reason, check this first.
+
+<Note title="Why accumulate at all?" variant="note">
+  Accumulating gradients lets you simulate a larger batch than fits in memory: run several small batches, call <code>backward()</code> on each, and only then take one step. That is why the behaviour exists.
+</Note>
+
+## Turning tracking off
+
+During evaluation you do not need gradients. Tracking them wastes memory and time, so wrap the evaluation in `torch.no_grad()`:
+
+```python
+with torch.no_grad():
+    logits = model(X_val)
+    predictions = logits.argmax(dim=1)
+```
+
+Inside that block, no graph is built and no `.grad` is filled. The tensors still behave like normal tensors; they just do not remember how they were made.
+
+`.detach()` is the other tool. It returns a tensor that shares the data but is cut off from the graph. You need it when you want to keep a tensor for logging or for a NumPy conversion without dragging the whole history along:
+
+```python
+loss_value = loss.detach().item()
+```
+
+`.item()` alone would also work for a scalar, but it is only allowed when the tensor has exactly one element.
+
+## Assignment
+
+<Assignment>
+  1. Work through the PyTorch [autograd tutorial](https://pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html). It uses the same straight-line example and then a small neural network.
+  2. Complete the [practice notebook](#notebook) for this lesson. It checks the gradient of `x²`, the straight-line gradients above, and what happens when you forget `zero_grad()`.
+  3. Work out the two gradients above by hand before running the code. If your numbers do not match, check the mean: the loss divides by the number of points.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does `requires_grad=True` tell PyTorch to do?](#one-variable)
+- [Where is a gradient stored after `backward()`?](#one-variable)
+- [Why do training loops call `zero_grad()` before each backward pass?](#gradients-accumulate)
+- [What does `torch.no_grad()` save during evaluation?](#turning-tracking-off)
+- [What is the difference between `.detach()` and `.item()`?](#turning-tracking-off)
+
+## Additional resources
+
+- 3Blue1Brown's [backpropagation video](https://www.3blue1brown.com/lessons/backpropagation), for the intuition behind the graph.
+- The PyTorch [autograd mechanics](https://pytorch.org/docs/stable/notes/autograd.html) note, for what happens under the hood when a graph is freed.

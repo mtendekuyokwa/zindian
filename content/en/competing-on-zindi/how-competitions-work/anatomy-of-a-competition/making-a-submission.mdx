@@ -1,0 +1,147 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+A submission is the result of a pipeline, even if the pipeline is one notebook. The teams that do well submit early and often, and every submission is produced by the same steps so that a change in score means a change in the model, not a change in the file.
+
+This lesson is about building that pipeline once, getting a baseline onto the leaderboard, and making sure the file is correct before you upload it.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to organise a competition notebook so it can be rerun.
+- Why your first submission should be a baseline.
+- How to go from a validation score to a test prediction.
+- Which format checks catch most rejected submissions.
+
+## A reproducible pipeline
+
+Write the notebook in the order the data flows:
+
+1. **Setup.** Imports, file paths, random seeds.
+2. **Load.** Read the competition files by name.
+3. **Prepare.** One function that turns either train or test into the same feature table.
+4. **Validate.** Split the training data, fit, and score.
+5. **Fit.** Refit on all the training data with the chosen settings.
+6. **Predict.** Apply the model to the test features.
+7. **Write.** Build the submission from the test IDs and the predictions.
+
+Each step in its own cell, and the whole notebook runnable from top to bottom. If you cannot press **Restart and run all** and get the same submission, you do not yet have a pipeline; you have a sequence of lucky states.
+
+<Note title="Set the seed once, at the top" variant="tip">
+  Put <code>random_state=0</code> in every split and model that accepts one, and set <code>np.random.seed(0)</code> for anything that does not. A reproducible score is the only way to tell whether a change helped.
+</Note>
+
+## Start with a baseline
+
+A baseline is the simplest prediction that could possibly work. It gets a number on the board and gives every later model something to beat.
+
+| Problem | Baseline |
+| --- | --- |
+| Binary classification | Predict the majority class, or the training prevalence |
+| Multi-class | Predict the most common class |
+| Regression | Predict the training mean, or the median |
+| Forecasting | Predict the last observed value |
+
+Submit the baseline before you tune anything. It catches file-format problems while the stakes are low, and it stops you from celebrating a complicated model that is worse than "always predict no".
+
+## From validation to test
+
+Your validation score estimates how the model will do on unseen rows. The test set is another sample of unseen rows, so the estimate should be close, within the uncertainty of the metric.
+
+The usual sequence is:
+
+```python
+# 1. Choose settings on a validation split
+model.fit(X_train, y_train)
+print(score(y_val, model.predict(X_val)))
+
+# 2. Refit the same settings on all the training data
+model.fit(X, y)
+
+# 3. Predict the test set
+predictions = model.predict(X_test)
+```
+
+Refitting on all the data is standard. The validation split was for choosing; once the choice is made, more training data usually gives a slightly better model. Do not refit with different settings and assume the validation score still applies.
+
+For models that need scaling or encoding, put those steps in a `Pipeline` so that fitting on all the data applies exactly the same transformations:
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))
+```
+
+A `Pipeline` is fitted on the training data and applied to the test data in one call. It is the easiest way to avoid the classic bug of scaling before splitting.
+
+## Write the file
+
+Build the submission from the test IDs and the predictions, in that order:
+
+```python
+submission = pd.DataFrame({
+    "field_id": test["field_id"],
+    "disease": predictions,
+})
+submission.to_csv("submission.csv", index=False)
+```
+
+`index=False` matters. Without it, pandas writes the row number as an extra column, and the scorer sees a file with three columns instead of two.
+
+If the metric needs probabilities, write probabilities. If it needs a class label, write the label the metric expects, not the probability rounded in your head. Read the sample submission to see which.
+
+## Format checks
+
+Run these before every upload:
+
+- The file has exactly the columns in the sample submission, with the same names and order.
+- It has exactly as many rows as the test file.
+- The ID column matches the test IDs, in the same order.
+- There are no missing values.
+- Values are in the allowed range: 0/1 for a binary label, non-negative for a count, and so on.
+- The file opens with `pd.read_csv` and looks like the sample.
+
+```python
+sub = pd.read_csv("submission.csv")
+sample = pd.read_csv("SampleSubmission.csv")
+
+assert list(sub.columns) == list(sample.columns)
+assert len(sub) == len(sample)
+assert sub.iloc[:, 0].tolist() == sample.iloc[:, 0].tolist()
+assert not sub.iloc[:, 0].duplicated().any()
+assert sub.notna().all().all()
+print(sub.head())
+```
+
+These five checks catch most rejected submissions. Keep them in the notebook and run them every time, and add a range check for your own target: 0/1 for a binary label, non-negative for a count.
+
+<Note title="Keep every submission" variant="tip">
+  Save each file with a name that says what produced it, such as <code>sub_lr_v3.csv</code>, and keep a short log of the validation score and the leaderboard score. When a later model is worse, you will want the old file back.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. In a notebook, build the seven-step pipeline above for a dataset you already know, such as the grey leaf spot practice data. Run it from top to bottom twice and check that the submission is identical both times.
+  2. Add the five format assertions. Then break the file on purpose: remove a column, shuffle the IDs, and add a missing value. Which assertion catches each one?
+  3. Write a one-line log entry for each submission: file name, model, validation score and leaderboard score. You will use it in the project.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What are the seven steps of a reproducible competition notebook?](#a-reproducible-pipeline)
+- [What is a baseline, and why submit one first?](#start-with-a-baseline)
+- [When do you refit on all the training data?](#from-validation-to-test)
+- [Why build the submission from the test IDs?](#write-the-file)
+- [Which checks catch most rejected submissions?](#format-checks)
+
+## Additional resources
+
+- The [pandas `to_csv` documentation](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_csv.html), for the options that matter when writing a submission.
+- scikit-learn's guide to [pipelines](https://scikit-learn.org/stable/modules/compose.html), for keeping preprocessing and model together.

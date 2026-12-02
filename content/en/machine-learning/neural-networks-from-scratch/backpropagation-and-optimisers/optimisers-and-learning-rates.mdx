@@ -1,0 +1,94 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+
+## Introduction
+
+The gradient tells you which way is downhill. The **optimiser** decides how far to walk, and how often. The simplest optimiser, gradient descent, takes one step for every batch of data. Its most important setting is the **learning rate**, and getting it wrong is the most common reason a network fails to learn.
+
+This lesson is about the choices between the gradient and the weight update. The maths is small; the habits take longer.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How the learning rate changes what training does.
+- The difference between full-batch, stochastic and mini-batch gradient descent.
+- What an epoch is, and how batch size and learning rate interact.
+- What momentum and Adam add, and when the defaults are good enough.
+- How to tell whether a network is learning, stuck, or overfitting.
+
+## One step at a time
+
+The update is the same for every weight:
+
+```text
+weight = weight − learning rate × gradient
+```
+
+The gradient is an average over the batch. If the batch is the whole training set, the step is smooth and points at the true downhill direction, but each step is expensive and there are few of them. That is **full-batch** gradient descent.
+
+If the batch is one sample, the step is cheap but noisy: one unusual sample can pull the weights in a direction that is bad for everyone else. That is **stochastic** gradient descent, or SGD.
+
+Most training is in between. A **mini-batch** of 32, 64 or 256 samples gives a gradient that is a good estimate of the full one, at a fraction of the cost. The noise is useful too: it shakes the network out of small dips and can help it generalise.
+
+One pass over the whole training set is an **epoch**. A network might train for 10 epochs on a large dataset or 1,000 on a tiny one. What matters is the total number of updates, not the number of epochs on its own.
+
+## Choosing a learning rate
+
+The learning rate is the step size. There is no single correct value, but the failure modes are easy to recognise:
+
+| Learning rate | What you see |
+| --- | --- |
+| Too small | The loss falls, but very slowly. Training takes forever. |
+| Good | The loss falls quickly, then flattens. Validation loss follows it down. |
+| Too large | The loss jumps around, goes up, or becomes `nan`. |
+
+Start with a value that is known to work for the model and optimiser, such as `0.1` for plain SGD on a small network, or `0.001` for Adam. Then try a factor of 10 either side. Plot the loss on a logarithmic scale if it falls a long way; the shape is easier to read.
+
+A common schedule is to start larger and reduce the learning rate later, when progress slows. PyTorch calls these **learning rate schedulers**; you do not need them for the small networks in this course, but they are one of the first things to try when a real model stops improving.
+
+<Note title="Loss going up is information" variant="tip">
+  If the training loss rises, do not immediately change the model. Lower the learning rate by a factor of 10 and run again. If it still rises, there is probably a bug in the gradients or the data, not a lack of capacity.
+</Note>
+
+## Momentum and Adam
+
+Plain SGD uses only the current gradient. **Momentum** keeps a running average of recent gradients, so a direction that has been consistently downhill builds up speed, while a noisy single step is damped. It helps in long, narrow valleys, where plain SGD zig-zags.
+
+**Adam** goes further: it keeps a running average of the gradient and of the squared gradient, and scales each weight's step by its own recent size. Weights with consistently large gradients take smaller steps; quiet weights take larger ones. It is a good default for most deep learning, especially when you do not want to tune the learning rate by hand.
+
+The details are less important than the habit: use a standard optimiser, use its standard learning rate, and compare on a validation set. The next course, PyTorch Basics, uses `torch.optim.SGD` and `torch.optim.Adam` directly.
+
+## Reading the curves
+
+Plot two lines: training loss and validation loss, both against epoch or update number.
+
+- **Both fall, then flatten.** The model is learning and has probably gone as far as it can with this setup.
+- **Training falls, validation rises.** The model is memorising the training set. Stop earlier, add regularization, or get more data.
+- **Both are flat and high.** The learning rate may be too small, the model too small, or the features uninformative.
+- **Both are jagged.** The learning rate may be too large, or the batches too small.
+
+Accuracy is worth plotting too, because loss and accuracy do not always move together. But train on the loss: it responds to small changes in confidence, while accuracy only counts the final yes or no.
+
+## Assignment
+
+<Assignment>
+  1. Read Google's Machine Learning Crash Course pages on [gradient descent](https://developers.google.com/machine-learning/crash-course/linear-regression) and [learning rate](https://developers.google.com/machine-learning/crash-course/linear-regression/hyperparameters). Try their learning-rate slider.
+  2. In the project notebook, train the spiral network with learning rates `0.001`, `0.01`, `0.1` and `1.0`, and plot all four loss curves on one chart. Which is too small, which is right, and which is unstable? Save the chart for the checklist.
+  3. Read the PyTorch [optimization tutorial](https://pytorch.org/tutorials/beginner/basics/optimization_tutorial.html) as a preview. You do not need to run it yet; notice how little code the optimiser takes.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does the learning rate control?](#one-step-at-a-time)
+- [What is the difference between full-batch, stochastic and mini-batch gradient descent?](#one-step-at-a-time)
+- [What is an epoch?](#one-step-at-a-time)
+- [What do you see when the learning rate is too large?](#choosing-a-learning-rate)
+- [What does momentum add to plain gradient descent?](#momentum-and-adam)
+- [What does it mean when training loss falls but validation loss rises?](#reading-the-curves)
+
+## Additional resources
+
+- *Neural Networks from Scratch*, chapter 9, "Optimizers", for momentum, AdaGrad, RMSProp and Adam implemented by hand.
+- Andrej Karpathy's [micrograd](https://github.com/karpathy/micrograd), a tiny autograd engine that makes the relationship between gradients and updates concrete.

@@ -140,11 +140,31 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   (https://github.com/karpathy/micrograd)
 - World Bank LSMS (real household and farm surveys, including Malawi): https://www.worldbank.org/en/programs/lsms
 
+## PyTorch and backpropagation
+
+- PyTorch basics tutorials, in six short sections (tensors, autograd, datasets,
+  transforms, models, optimisation, save/load):
+  https://pytorch.org/tutorials/beginner/basics/intro.html
+  Assigned across the PyTorch Basics course.
+- PyTorch documentation, for modules, serialization and autograd mechanics:
+  https://pytorch.org/docs/stable/index.html
+- PyTorch examples repository: https://github.com/pytorch/examples
+- The *Neural Networks from Scratch* videos P.9–P.11 cover optimisation and
+  backpropagation and are assigned in Backpropagation and Optimisers. The spiral
+  network in the book's chapter 9 has two hidden layers of 64 neurons; the course
+  project's checklist uses one hidden layer so the target numbers can be checked
+  independently in NumPy.
+
 ## Zindi
 
 - Zindi (zindi.africa now redirects here): https://zindi.world
+- Competitions: https://zindi.world/competitions (used in every Competing on
+  Zindi lesson as the place to find a live or past challenge)
 - Beginner courses: https://zindi.world/courses?difficulties%5B%5D=beginner
 - Candidate capstone challenge: https://zindi.world/competitions/climate-risk-health-prediction-challenge
+- Kaggle's [Intermediate Machine Learning](https://www.kaggle.com/learn/intermediate-machine-learning)
+  course is the additional resource for leakage. Kaggle blocks automated link
+  checks, so the URL was checked by hand.
 
 ## Talks by Prof. Vukosi Marivate
 
@@ -198,6 +218,11 @@ Bank, 2 min). It's used as a short "AI startups in Africa" clip.
 - The spiral data in Neurons and Layers is made up too, generated inside the notebooks
   (and for the diagram by `scripts/nb_neurons.py`, which produces identical points).
   The "vertical" data in the Searching for Weights project is made up the same way.
+- The Competing on Zindi notebooks reuse those synthetic tables: the validation and
+  leakage notebooks use the grey leaf spot survey, the encoding and feature-engineering
+  notebooks use the maize trials. The practice competition and capstone notebooks are
+  templates. The practice competition is filled with the grey leaf spot files so that it
+  runs end to end; the capstone asks the learner to supply a real challenge's files.
 
 ## Design
 
