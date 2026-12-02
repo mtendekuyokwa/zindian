@@ -68,6 +68,19 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   series that follows the book (P.3 The Dot Product, P.4 Batches, Layers, and Objects)
   are assigned in Maths Intuition for ML. The lessons on vectors and matrices follow
   the order of the book's chapter 2; derivatives and gradients follow chapters 7–8.
+  The Neural Networks from Scratch course follows the book chapter by chapter, with its
+  example numbers. Neurons and Layers covers chapters 1–3 and assigns P.1 Intro and
+  Neuron Code, P.2 Coding a Layer and the rest of P.4, plus the animations at nnfs.io/bru,
+  mxo, qtb, ntr, lqw, vyu and gjw. The book is paid; lessons never assume learners have it.
+  The book's chapter code: https://github.com/Sentdex/nnfs_book. Its `nnfs` package is not
+  used: the notebooks define their own `spiral_data` (CS231n's formula, Python's `random`).
+- 3Blue1Brown, "But what is a neural network?" (Deep learning chapter 1):
+  https://www.youtube.com/watch?v=aircAruvnKk (assigned in What is a neural network?)
+- Python tutorial, "A First Look at Classes":
+  https://docs.python.org/3.13/tutorial/classes.html#a-first-look-at-classes
+  (assigned in The dense layer class; the course hadn't covered classes before)
+- Stanford CS231n notes: https://cs231n.github.io/neural-networks-1/ and the spiral
+  data case study https://cs231n.github.io/neural-networks-case-study/
 - 3Blue1Brown, Essence of linear algebra, as text lessons and videos:
   https://www.3blue1brown.com/topics/linear-algebra
 - *Mathematics for Machine Learning*, Deisenroth, Faisal and Ong (free PDF):
@@ -172,6 +185,8 @@ Bank, 2 min). It's used as a short "AI startups in Africa" clip.
   None of it is real. The grey leaf spot field survey (Train/Test/SampleSubmission
   in the First Models project) is also made up; the disease is real. So are the maize
   variety trials (Trees and Ensembles), generated with plausible non-linear effects.
+- The spiral data in Neurons and Layers is made up too, generated inside the notebooks
+  (and for the diagram by `scripts/nb_neurons.py`, which produces identical points).
 
 ## Design
 

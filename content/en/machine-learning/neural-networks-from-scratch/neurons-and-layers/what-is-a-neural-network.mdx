@@ -1,0 +1,129 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { NetworkBuilder, NeuronKnobs } from "~/components/viz/Neurons";
+
+## Introduction
+
+Neural networks are behind the models that recognise objects in photos, transcribe speech, translate between languages and write text. On tables of numbers, the gradient boosting you've just used is often still the model to beat. But for images, sound and text, neural networks are the main tool, and many Zindi competitions are about exactly that kind of data.
+
+In this course you'll build a neural network from scratch, in plain Python and NumPy, so that nothing about it is a mystery. Then, in the next course, you'll do the same in a few lines of PyTorch. The lessons follow the book ***Neural Networks from Scratch in Python***, by Harrison Kinsley and Daniel Kukieła, chapter by chapter, and use its example numbers so you can follow along.
+
+<Note title="You don't need the book">
+  The book is paid, but its animations at <a href="https://nnfs.io/">nnfs.io</a> and the video series by one of its authors, sentdex, are free, and the lessons link to them. These lessons, the videos and the notebooks cover everything you need. If you do have the book, this lesson goes with chapter 1 and the first half of chapter 2.
+</Note>
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a single neuron calculates.
+- What its weights and bias do.
+- How neurons make up a layer, and layers make up a network.
+- What the input, hidden and output layers are, and what makes a network "deep".
+- How many parameters a network has, and what training does to them.
+
+## A neuron
+
+You met the neuron in the maths section: [a neuron is a dot product](/lessons/the-dot-product#a-neuron-is-a-dot-product). It takes some inputs, multiplies each by a **weight**, adds them up, and adds a **bias**. Here's the book's first example, in plain Python:
+
+```python
+inputs = [1, 2, 3]
+weights = [0.2, 0.8, -0.5]
+bias = 2
+
+output = inputs[0] * weights[0] + inputs[1] * weights[1] + inputs[2] * weights[2] + bias
+print(output)
+```
+
+```text
+2.3
+```
+
+The inputs are data: the features of a sample, or the outputs of other neurons. The weights and the bias are the neuron's **parameters**, the numbers that training adjusts. A weight says how much its input matters, and whether it pushes the output up or down. The name comes from brain cells, which inspired the idea, but an artificial neuron is only this arithmetic.
+
+## What the weight and bias do
+
+A neuron with a single input computes `weight * x + bias`: a straight line, like the `y = mx + c` you know, and like linear regression. Move the sliders to see the weight change the slope and the bias shift the line. Then switch on a **step function**, which turns the output into 1 if it's above 0 and 0 otherwise:
+
+<NeuronKnobs />
+
+With a step function, the neuron becomes a switch that "fires" or doesn't. The earliest artificial neurons, from the 1940s and 1950s, worked like this. Modern networks use smoother **activation functions** instead, the subject of the next section, but the idea is the same: the weights and bias decide *where* a neuron switches on, and the activation decides *how*.
+
+## A layer of neurons
+
+A **layer** is a group of neurons that all receive the **same inputs**, each with its own weights and its own bias. The layer's output is a list, one number per neuron. With three neurons and four inputs, and a loop instead of writing every multiplication out:
+
+```python
+inputs = [1, 2, 3, 2.5]
+weights = [[0.2, 0.8, -0.5, 1],
+           [0.5, -0.91, 0.26, -0.5],
+           [-0.26, -0.27, 0.17, 0.87]]
+biases = [2, 3, 0.5]
+
+layer_outputs = []
+for neuron_weights, neuron_bias in zip(weights, biases):
+    neuron_output = 0
+    for n_input, weight in zip(inputs, neuron_weights):
+        neuron_output += n_input * weight
+    neuron_output += neuron_bias
+    layer_outputs.append(neuron_output)
+
+print(layer_outputs)
+```
+
+```text
+[4.8, 1.21, 2.385]
+```
+
+How do you know this layer has three neurons? It has three lists of weights and three biases. Each list has four weights, because each neuron needs one weight for each input. You decide how many neurons a layer has; the number of inputs decides how many weights each one needs.
+
+## From layers to a network
+
+A network passes data through layers in turn: each layer's outputs are the next layer's inputs.
+
+- The **input layer** is the data itself, one value per feature. It doesn't calculate anything.
+- The **hidden layers** are the layers in the middle. You don't look at their outputs directly, which is where the name comes from, though you can.
+- The **output layer** gives the answer. For regression, that's often one neuron. For classification, it's usually **one neuron per class**, and the network's prediction is the class whose neuron gives the biggest number.
+
+When every neuron in a layer is connected to every neuron in the layer before, as here, the layer is called **dense** or **fully connected**. A network with two or more hidden layers is called a **deep** neural network, which is where the name "deep learning" comes from. Change the network below and watch the number of parameters:
+
+<NetworkBuilder />
+
+The network in 3Blue1Brown's video, in the assignment, reads handwritten digits from images of 28 × 28 pixels: 784 inputs, two hidden layers of 16 neurons and 10 outputs. That's 13,002 parameters. Large language models have billions.
+
+## What training does
+
+When a network is created, its weights are random, and its outputs are nonsense. **Training** adjusts all the weights and biases, a little at a time, to make a **loss** smaller: exactly the [gradient descent](/lessons/gradient-descent) you did by hand. What's new is how to find the gradient for every weight, in every layer. That's **backpropagation**, two sections from now.
+
+And as with every model, the goal isn't to do well on the training data but on data the network hasn't seen. A network with thousands of parameters can [overfit](/lessons/overfitting-and-validation) badly, so you'll still check it on a validation set.
+
+## Assignment
+
+<Assignment>
+  1. Watch 3Blue1Brown's introduction. It gives one of the clearest pictures of what a network does:
+     <Watch href="https://www.youtube.com/watch?v=aircAruvnKk" title="But what is a neural network? | Deep learning chapter 1" by="3Blue1Brown" length="19 min" />
+  2. Look at these animations from *Neural Networks from Scratch*: [how weights and biases change a neuron's output](https://nnfs.io/bru/), [a layer of 3 neurons with 4 inputs](https://nnfs.io/mxo/), [an example classifier for cats and dogs](https://nnfs.io/qtb/) and [how quickly network sizes grow](https://nnfs.io/ntr/).
+  3. Watch the first two videos of sentdex's series, which code a neuron and a layer in plain Python:
+     <Watch href="https://www.youtube.com/watch?v=Wo5dMEP_BbI" title="Neural Networks from Scratch - P.1 Intro and Neuron Code" by="sentdex" length="17 min" />
+     <Watch href="https://www.youtube.com/watch?v=lGLto9Xd7bU" title="Neural Networks from Scratch - P.2 Coding a Layer" by="sentdex" length="15 min" />
+  4. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does a single neuron calculate?](#a-neuron)
+- [What does a neuron's weight change, and what does its bias change?](#what-the-weight-and-bias-do)
+- [In a layer, what do all the neurons share, and what does each have of its own?](#a-layer-of-neurons)
+- [How can you tell how many neurons a layer has from its weights?](#a-layer-of-neurons)
+- [What are the input, hidden and output layers?](#from-layers-to-a-network)
+- [How does a classification network make its prediction?](#from-layers-to-a-network)
+- [What makes a neural network "deep"?](#from-layers-to-a-network)
+- [What does training change?](#what-training-does)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- The book's [website](https://nnfs.io/), with all of its animations, and its [code on GitHub](https://github.com/Sentdex/nnfs_book), chapter by chapter.
+- Stanford CS231n's notes on [neural networks](https://cs231n.github.io/neural-networks-1/), more mathematical, with a section comparing artificial and biological neurons.

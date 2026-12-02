@@ -1,0 +1,167 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+import { SpiralPlot } from "~/components/viz/Neurons";
+
+## Introduction
+
+Writing out `weights`, `biases`, `weights2` and `biases2` by hand doesn't scale to a real network. The book's answer, in the rest of chapter 3, is to wrap a layer in a Python **class**: a blueprint you can use to make as many layers as you like, each holding its own weights. Deep learning libraries, PyTorch included, build their layers the same way.
+
+This course hasn't covered classes yet, so this lesson starts with them. Then you'll write the book's `Layer_Dense` class, see why its weights start random, and pass the course's first non-linear dataset through it.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What classes, objects, attributes and methods are.
+- How to write a class with `__init__` and `self`.
+- How the book's `Layer_Dense` class works.
+- Why weights start small and random, and how a seed makes them repeatable.
+- What the spiral dataset is, and why it's hard.
+
+## You've been using objects all along
+
+A pandas DataFrame is an **object**. It holds data, such as `df.shape` and `df.columns`, and it has functions that belong to it, such as `df.head()`. A scikit-learn model is an object too: `LinearRegression()` creates one, `model.fit(X, y)` changes it, and afterwards `model.coef_` holds the weights it learned.
+
+Values stored on an object, like `df.shape` and `model.coef_`, are its **attributes**. Functions that belong to an object, like `df.head()` and `model.fit()`, are its **methods**. A **class** is the blueprint an object is made from: `LinearRegression` is a class, and each model you create from it is a separate object, with its own weights.
+
+## Writing a class
+
+Here's a class for a single neuron:
+
+```python
+import numpy as np
+
+class Neuron:
+    def __init__(self, weights, bias):
+        self.weights = weights
+        self.bias = bias
+
+    def forward(self, inputs):
+        return np.dot(inputs, self.weights) + self.bias
+
+n1 = Neuron([0.2, 0.8, -0.5, 1.0], 2.0)
+n2 = Neuron([0.5, -0.91, 0.26, -0.5], 3.0)
+
+print(n1.forward([1.0, 2.0, 3.0, 2.5]))
+print(n2.forward([1.0, 2.0, 3.0, 2.5]))
+```
+
+```text
+4.8
+1.21
+```
+
+Line by line:
+
+- `class Neuron:` starts the blueprint. Class names start with a capital letter by convention.
+- A `def` inside a class defines a **method**. `__init__` (two underscores on each side) is special: Python runs it automatically when you create an object, as `Neuron(...)` does.
+- `self` is the object itself. Every method takes it as its first parameter, but you never pass it: when you write `n1.forward(...)`, Python passes `n1` as `self` for you.
+- `self.weights = weights` stores the weights as an **attribute** of this object, so its other methods can use them later.
+
+`n1` and `n2` are two objects made from the same class, each with its own weights and bias. That's the whole idea: write the code once, and make as many as you need.
+
+## The dense layer
+
+Here's the book's class for a dense layer:
+
+```python
+class Layer_Dense:
+    def __init__(self, n_inputs, n_neurons):
+        self.weights = 0.01 * np.random.randn(n_inputs, n_neurons)
+        self.biases = np.zeros((1, n_neurons))
+
+    def forward(self, inputs):
+        self.output = np.dot(inputs, self.weights) + self.biases
+```
+
+Three things to notice:
+
+- The weights have shape `(n_inputs, n_neurons)`, one **column** per neuron, so the forward pass needs no transpose.
+- The biases have shape `(1, n_neurons)`: a single row, which broadcasting adds to every sample's row of outputs.
+- `forward` doesn't return its result: it stores it in `self.output`. Later, when the network learns, each layer will need to remember what it calculated.
+
+You create a layer by saying how many inputs it takes and how many neurons it has, and the class makes weights of the right shape. A second layer only needs its number of inputs to match the first layer's number of neurons: `Layer_Dense(2, 3)` followed by `Layer_Dense(3, 3)`.
+
+## Why random weights?
+
+Why not start every weight at 0, or at 1? Because then every neuron in a layer would calculate exactly the same thing, and during training they'd all receive exactly the same changes, so they would stay identical forever. A layer of 64 identical neurons is no better than one. Random starting weights make each neuron different from the start.
+
+`np.random.randn` draws numbers from a normal distribution with a mean of 0 and a standard deviation of 1, and the book multiplies them by `0.01` to make them small. Networks train best when the numbers flowing through them stay roughly between -1 and 1, and small starting weights keep the early outputs small. Biases usually start at 0.
+
+To make random numbers repeatable, set a **seed** first, as you did with `random.seed` in the Python section:
+
+```python
+np.random.seed(0)
+print(np.random.randn(2, 5))
+```
+
+```text
+[[ 1.76405235  0.40015721  0.97873798  2.2408932   1.86755799]
+ [-0.97727788  0.95008842 -0.15135721 -0.10321885  0.4105985 ]]
+```
+
+These are the numbers the book prints in chapter 3, where they're shown with fewer digits.
+
+<Note title="Two ways to make random numbers">
+  In the statistics section you used <code>np.random.default_rng(seed)</code>, NumPy's newer, recommended way. The book uses the older <code>np.random.seed</code> and <code>np.random.randn</code>, which still work and give the same numbers in every version of NumPy. This section uses the book's way so that your numbers match the book's.
+</Note>
+
+## Spiral data
+
+Until now, the course's practice data has been tables of farms and trials. Neural networks earn their place on problems where the pattern is too tangled for simpler models, so the book switches to a famous made-up example: points arranged in **spirals**, where the task is to say which spiral arm a point belongs to.
+
+<SpiralPlot />
+
+Each sample has 2 features, its coordinates, so the first layer needs 2 inputs. With 100 points in each of 3 arms, `X` has shape `(300, 2)`, and `y` holds each point's class: 0, 1 or 2. Following an arm with your eye is easy, but no straight line can split one arm from the others. Keep that in mind: it's what the project for this section is about.
+
+The book makes this data with a function from its own package, `nnfs`. The notebooks define a `spiral_data` function for you instead, so there's nothing to install. It's based on the same Stanford CS231n code the book's version was adapted from, so the points look alike, though they aren't exactly the same as the book's.
+
+## A forward pass
+
+Put it all together: make the data, create a layer with 2 inputs and 3 neurons, and pass the data through it.
+
+```python
+X, y = spiral_data(samples=100, classes=3)
+
+np.random.seed(0)
+dense1 = Layer_Dense(2, 3)
+dense1.forward(X)
+print(dense1.output[:5])
+```
+
+```text
+[[ 0.          0.          0.        ]
+ [ 0.00017776  0.00017372 -0.00011931]
+ [ 0.00043238  0.00037226 -0.00020803]
+ [ 0.00076989  0.0005787  -0.00023295]
+ [ 0.00087495  0.00074718 -0.00041098]]
+```
+
+Five samples, three neurons each. The numbers are tiny because the weights are tiny. The first row is all zeros because the first point sits exactly at the centre, `(0, 0)`, and the biases start at 0. You now have a layer that can take any batch of data, of any size, in one line. What it can't do yet is anything that a straight line can't.
+
+## Assignment
+
+<Assignment>
+  1. Read [A First Look at Classes](https://docs.python.org/3.13/tutorial/classes.html#a-first-look-at-classes) in the official Python tutorial, up to the end of "Method Objects". It's more formal than this lesson, but it's the definitive explanation.
+  2. Watch the rest of sentdex's P.4 video, from where classes start. It writes the same `Layer_Dense` class:
+     <Watch href="https://www.youtube.com/watch?v=TEWy9vZcxW4" title="Neural Networks from Scratch - P.4 Batches, Layers, and Objects" by="sentdex" length="34 min" />
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What is the difference between a class and an object?](#youve-been-using-objects-all-along)
+- [What are attributes and methods?](#youve-been-using-objects-all-along)
+- [When does `__init__` run, and what is `self`?](#writing-a-class)
+- [What shapes are `Layer_Dense`'s weights and biases, and why?](#the-dense-layer)
+- [Why do weights start random, and not all the same?](#why-random-weights)
+- [Why does setting a seed matter?](#why-random-weights)
+- [Why is the spiral data hard for a simple model?](#spiral-data)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- Stanford CS231n's [case study](https://cs231n.github.io/neural-networks-case-study/) that the spiral data comes from. It trains a linear classifier and a small network on the spirals, a preview of where this course is going.
+- The chapter 3 code from the book, on [GitHub](https://github.com/Sentdex/nnfs_book).

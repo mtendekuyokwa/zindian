@@ -1,0 +1,145 @@
+import { Assignment, Note } from "~/components/lesson";
+import { LayerChain } from "~/components/viz/Neurons";
+
+## Introduction
+
+The loops in the last lesson work, but they're slow, and they get harder to read with every layer you add. NumPy does a whole layer in one line, for a whole **batch** of samples at once, using the [matrix multiplication](/lessons/matrices#multiplying-two-matrices) from the maths section. This lesson goes with the second half of the book's chapter 2 and the start of chapter 3.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to calculate a layer's outputs with `np.dot`.
+- What a batch is, and why networks work on batches.
+- Why the weights need transposing, and what the output's rows and columns mean.
+- How to pass one layer's outputs into a second layer.
+
+## A layer in one line
+
+Here's the layer from the last lesson, in NumPy:
+
+```python
+import numpy as np
+
+inputs = [1.0, 2.0, 3.0, 2.5]
+weights = [[0.2, 0.8, -0.5, 1.0],
+           [0.5, -0.91, 0.26, -0.5],
+           [-0.26, -0.27, 0.17, 0.87]]
+biases = [2.0, 3.0, 0.5]
+
+layer_outputs = np.dot(weights, inputs) + biases
+print(layer_outputs)
+```
+
+```text
+[4.8   1.21  2.385]
+```
+
+`weights` has shape `(3, 4)`, one row per neuron, and `inputs` has shape `(4,)`. `np.dot` takes the dot product of each row of `weights` with `inputs`, giving one number per neuron, and adding `biases` adds each neuron's bias to its own output. NumPy turns the plain lists into arrays for you.
+
+## A batch of samples
+
+So far the input has been a single sample. In practice, networks take in a **batch** of samples at once, for two reasons: it's much faster, because the computer can do the arithmetic for many samples in parallel, and, when training, adjusting the weights based on many samples at a time gives steadier changes than reacting to one sample at a time.
+
+A batch is a matrix with one **row per sample**. Here are three samples:
+
+```python
+inputs = [[1.0, 2.0, 3.0, 2.5],
+          [2.0, 5.0, -1.0, 2.0],
+          [-1.5, 2.7, 3.3, -0.8]]
+```
+
+Every sample needs a dot product with every neuron's weights. That's a matrix product, but the shapes don't fit yet: `inputs` is `(3, 4)` and `weights` is `(3, 4)`, and for a matrix product the 4 columns of the first must match the rows of the second.
+
+```python
+np.dot(inputs, weights)
+```
+
+```text
+ValueError: shapes (3,4) and (3,4) not aligned: 4 (dim 1) != 3 (dim 0)
+```
+
+[Transposing](/lessons/matrices#when-the-shapes-dont-fit) the weights turns them into a `(4, 3)` matrix, with one **column** per neuron, and then it works:
+
+```python
+layer_outputs = np.dot(inputs, np.array(weights).T) + biases
+print(layer_outputs)
+```
+
+```text
+[[ 4.8    1.21   2.385]
+ [ 8.9   -1.81   0.2  ]
+ [ 1.41   1.051  0.026]]
+```
+
+The result has one **row per sample** and one **column per neuron**. The first row is the same `[4.8, 1.21, 2.385]` as before. The biases, shape `(3,)`, are added to every row by [broadcasting](/lessons/array-maths-and-axes#broadcasting), so each neuron's bias reaches its own column.
+
+The inputs come first in `np.dot` because the next layer needs a batch of samples, one per row, just like the inputs to this one.
+
+## A second layer
+
+A second layer is the same calculation again, with the first layer's outputs as its inputs. Its neurons each need **3 weights**, because the layer before has 3 neurons:
+
+```python
+weights2 = [[0.1, -0.14, 0.5],
+            [-0.5, 0.12, -0.33],
+            [-0.44, 0.73, -0.13]]
+biases2 = [-1, 2, -0.5]
+
+layer1_outputs = np.dot(inputs, np.array(weights).T) + biases
+layer2_outputs = np.dot(layer1_outputs, np.array(weights2).T) + biases2
+print(layer2_outputs)
+```
+
+```text
+[[ 0.5031  -1.04185 -2.03875]
+ [ 0.2434  -2.7332  -5.7633 ]
+ [-0.99314  1.41254 -0.35655]]
+```
+
+Both of these layers are hidden layers: there's no output layer yet. Click any output to see exactly where it comes from:
+
+<LayerChain />
+
+## Keeping track of shapes
+
+Almost every bug in neural network code is a shape that doesn't fit. These are the shapes to keep in your head:
+
+| Array | Shape | Here |
+| --- | --- | --- |
+| A batch of inputs | `(samples, features)` | `(3, 4)` |
+| A layer's weights, one row per neuron | `(neurons, inputs)` | `(3, 4)` |
+| The same weights transposed | `(inputs, neurons)` | `(4, 3)` |
+| A layer's biases | `(neurons,)` | `(3,)` |
+| A layer's outputs | `(samples, neurons)` | `(3, 3)` |
+
+The one rule that links them: **a layer's number of inputs must equal the number of neurons in the layer before it**. In the next lesson, the weights are stored as `(inputs, neurons)` from the start, so there's nothing to transpose.
+
+<Note title="np.dot or @?">
+  The book uses <code>np.dot</code>, and the maths section used <code>@</code>. For the 1- and 2-dimensional arrays in this course, they give exactly the same result. This section uses <code>np.dot</code> so that your code matches the book's.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Look at these animations from *Neural Networks from Scratch*: [a single sample compared with a batch](https://nnfs.io/lqw/), [how batches help a model fit](https://nnfs.io/vyu/) and [the matrix product with a batch of inputs](https://nnfs.io/gjw/).
+  2. If you didn't watch it in the maths section, watch sentdex's P.4 video, [Batches, Layers, and Objects](https://www.youtube.com/watch?v=TEWy9vZcxW4), up to where it starts using classes. You'll come back to the rest in the next lesson.
+  3. Complete the [practice notebook](#notebook) for this lesson. Each exercise has a check cell that tells you if your answer is right.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to jump back to the part that covers it.
+
+- [What does `np.dot(weights, inputs)` calculate for a single sample?](#a-layer-in-one-line)
+- [What is a batch, and why do networks use them?](#a-batch-of-samples)
+- [Why do the weights need transposing for a batch?](#a-batch-of-samples)
+- [In a layer's output, what do the rows and the columns stand for?](#a-batch-of-samples)
+- [How many weights does each neuron in a second layer need?](#a-second-layer)
+- [What rule links the shapes of one layer to the next?](#keeping-track-of-shapes)
+
+## Additional resources
+
+Optional extras if you want to go further.
+
+- NumPy's documentation for [`np.dot`](https://numpy.org/doc/stable/reference/generated/numpy.dot.html), which also says what it does with arrays of more than two dimensions.

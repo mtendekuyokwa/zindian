@@ -27,6 +27,7 @@ import nb_statistics
 import nb_first_models
 import nb_evaluating
 import nb_trees
+import nb_neurons
 
 
 # ---------------------------------------------------------------- practice data
@@ -439,6 +440,7 @@ def main():
     nb_first_models.build()
     nb_evaluating.build()
     nb_trees.build()
+    nb_neurons.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = DATA_DIR / "malawi-market-prices-practice.csv"

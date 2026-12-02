@@ -590,7 +590,40 @@ export const curriculum: LearningPath[] = [
             slug: "neurons-and-layers",
             title: "Neurons and Layers",
             description: "A neuron is a weighted sum. A layer is many of them.",
-            lessons: [],
+            lessons: [
+              {
+                slug: "what-is-a-neural-network",
+                title: "What is a neural network?",
+                description:
+                  "Neurons, weights, biases and layers: what a network is made of, coded in plain Python.",
+                type: "lesson",
+                notebook: "what-is-a-neural-network.ipynb",
+              },
+              {
+                slug: "layers-in-numpy",
+                title: "Layers in NumPy",
+                description:
+                  "Run a layer on a whole batch of samples at once, and stack a second layer on top.",
+                type: "lesson",
+                notebook: "layers-in-numpy.ipynb",
+              },
+              {
+                slug: "the-dense-layer-class",
+                title: "The dense layer class",
+                description:
+                  "Python classes from scratch, then the book's Layer_Dense, random weights and spiral data.",
+                type: "lesson",
+                notebook: "the-dense-layer-class.ipynb",
+              },
+              {
+                slug: "project-a-network-without-activations",
+                title: "Project: A network without activations",
+                description:
+                  "Build a two-layer network for spiral data, then prove it's really just one layer, and see what that costs.",
+                type: "project",
+                notebook: "a-network-without-activations.ipynb",
+              },
+            ],
           },
           {
             slug: "activations-and-loss",
