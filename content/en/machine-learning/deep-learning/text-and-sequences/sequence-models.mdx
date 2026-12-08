@@ -1,0 +1,133 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Some data only makes sense in order. A price series rising for a week is a
+different signal from the same readings shuffled. A sentence's meaning
+depends on which word came first. Averaging throws the order away — fine for
+routing short messages, wrong for anything where sequence is the signal.
+
+**Sequence models** process one step at a time and carry a summary forward.
+The classic design is the **recurrent neural network** (RNN), and its
+long-lived descendant, the **LSTM**. This lesson classifies made-up price
+series into rising, falling and flat patterns.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a recurrent network carries from step to step.
+- How LSTM gates decide what to keep, add and forget.
+- How to classify a whole sequence from its last hidden state.
+- When a simple summary beats a sequence model anyway.
+
+## Order carries information
+
+Each series here has 24 daily readings. The classes differ only in order:
+rising means later readings exceed earlier ones. Any model that averages the
+readings (all three classes average near the same value over a full window,
+given noise) is blind to the difference. You need a model that sees *change
+over time*.
+
+## Recurrent networks and LSTMs
+
+A recurrent network reads step by step. At each step it combines the new
+input with a **hidden state** from the previous step, and produces a new
+hidden state. After 24 steps, the hidden state summarises the whole series
+"so far". The same weights are reused at every step — like the shared filter
+in a CNN, reused across positions.
+
+Plain RNNs struggle over long sequences: gradients fade as they pass back
+through many steps, so early readings stop influencing learning. **LSTMs**
+(long short-term memory) add gates:
+
+- a **forget gate** decides what to drop from memory;
+- an **input gate** decides what new information to store;
+- an **output gate** decides what to expose as the hidden state.
+
+You rarely hand-tune gates. `nn.LSTM` builds them for you:
+
+```python
+lstm = nn.LSTM(input_size=1, hidden_size=32, batch_first=True)
+out, (h_n, c_n) = lstm(series)   # series: (batch, 24, 1)
+# out: (batch, 24, 32) — one vector per step
+# h_n: (1, batch, 32)  — the final hidden state per series
+```
+
+`input_size=1` because each step is one reading. With `batch_first=True` the
+tensor is `(batch, time, features)`, matching our data.
+
+## Classify a whole sequence
+
+Take the last hidden state (or the last row of `out`) and add a dense layer:
+
+```python
+class TrendClassifier(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.lstm = nn.LSTM(1, 32, batch_first=True)
+        self.fc = nn.Linear(32, 3)
+
+    def forward(self, x):
+        out, _ = self.lstm(x)
+        return self.fc(out[:, -1, :])
+```
+
+Training mirrors earlier loops: batches of series, Adam, cross-entropy. In
+the notebook, 12 epochs on 360 training series reaches **1.00** test
+accuracy — matching a logistic regression on four summaries (first, last,
+mean, last-minus-first), which also scores 1.00. That tie is the honest
+result: when a trend can be summarised by last-minus-first, you do not need
+an LSTM. Sequence models earn their keep when the pattern is richer — a peak
+in the middle, a level shift after day 10 — than any fixed summary.
+
+<Note title="Always run the summary baseline first">
+  Before reaching for an RNN, try first/last/mean/min/max features with
+  logistic regression or a forest. If that ties the LSTM, ship the simple
+  model: it is faster, easier to explain, and easier to debug.
+</Note>
+
+## When sequences are the wrong tool
+
+- The pattern is a simple trend or average: summaries win.
+- Sequences are very long (thousands of steps): RNNs are slow and forgetful;
+  attention or convolution over time usually fits better.
+- You need to parallelise training: RNNs process steps in order and cannot
+  be fully parallelised, which matters at scale. That limitation is why
+  transformers took over text.
+
+RNNs still appear inside larger systems and are excellent for moderate
+lengths — our 24-step series is exactly that regime.
+
+## Assignment
+
+<Assignment>
+  1. Read Dive into Deep Learning's [recurrent neural networks](https://d2l.ai/chapter_recurrent-neural-networks/rnn.html)
+     chapter for the step-by-step build-up.
+  2. Follow the sequence-model parts of PyTorch's
+     [NLP from scratch series](https://pytorch.org/tutorials/intermediate/nlp_from_scratch_index.html).
+  3. Complete the [practice notebook](#notebook) for this lesson. It classifies
+     the trend series with a summary baseline and an LSTM, and inspects hidden
+     state shapes.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What does a recurrent network carry from step to step?](#recurrent-networks-and-lstms)
+- [What do LSTM gates decide?](#recurrent-networks-and-lstms)
+- [Why take the last hidden state for classification?](#classify-a-whole-sequence)
+- [What are the shapes of `out` and `h_n` for a batch of series?](#recurrent-networks-and-lstms)
+- [Why run a summary baseline before an LSTM?](#when-sequences-are-the-wrong-tool)
+- [Why did transformers replace RNNs for long text?](#when-sequences-are-the-wrong-tool)
+
+## Additional resources
+
+- Dive into Deep Learning's [recurrent neural networks](https://d2l.ai/chapter_recurrent-neural-networks/rnn.html)
+  and LSTM chapters.
+- PyTorch's [NLP from scratch series](https://pytorch.org/tutorials/intermediate/nlp_from_scratch_index.html),
+  including the sequence-classification tutorial.
+- The [PyTorch LSTM documentation](https://pytorch.org/docs/stable/generated/torch.nn.LSTM.html)
+  for the exact shapes.

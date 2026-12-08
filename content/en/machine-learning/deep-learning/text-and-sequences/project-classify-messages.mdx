@@ -1,0 +1,103 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A market office receives hundreds of short messages a day: price enquiries,
+delivery questions, complaints and orders. Staff must read every one to route
+it. Build a classifier that sorts the messages, evaluate it honestly, and
+recommend how the output should be used — a sorting aid for staff, not an
+automatic reply machine.
+
+<Note title="This data is made up" variant="critical">
+  The messages were generated from a handful of templates with a small
+  vocabulary. They are far cleaner than real messages, which contain typos,
+  mixed languages and brand-new topics. Your write-up must say so.
+</Note>
+
+## The data
+
+The starter notebook generates 600 messages and labels: 150 price enquiries
+(0), 150 delivery questions (1), 150 complaints (2) and 150 order requests
+(3). The messages are shuffled, so the first 480 are training data and the
+last 120 a test set.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) and run its first cell. Then complete
+  each requirement in its own cell. Try the [hints](#hints) only after you've
+  been stuck a while.
+
+  1. **Explore.** Print the class counts, three examples per class, the
+     vocabulary size and the ten most common words.
+  2. **TF-IDF baseline.** Fit a `TfidfVectorizer` on the 480 training messages
+     only, then a `LogisticRegression`. Report the test accuracy in
+     `baseline_acc`.
+     <Revisit>[Why one-hot is not enough](/lessons/embeddings-and-word-vectors#why-one-hot-is-not-enough)</Revisit>
+  3. **EmbeddingBag classifier.** Train an `EmbeddingBag` model (mean mode,
+     embedding size 32) for about 40 epochs on the same training messages.
+     Store the test accuracy in `test_acc` and predictions in `preds`.
+     <Revisit>[EmbeddingBag: average then classify](/lessons/embeddings-and-word-vectors#embeddingbag-average-then-classify)</Revisit>
+  4. **Compare and inspect.** Print a confusion matrix for the neural model.
+     Collect every misclassified test index in `errors` and print those
+     messages with true and predicted classes.
+  5. **Recommend.** Write 4 to 6 sentences to the market office: what the
+     classifier does, its score on this made-up data, why real messages would
+     be harder, which error matters most, and how staff should use it.
+</Assignment>
+
+## Hints
+
+<Hint title="Requirement 2: fit the vectorizer on training text only">
+  Fitting TF-IDF on all 600 messages leaks test vocabulary into training.
+  Fit on `rows[:480]` texts, transform both splits, then train the logistic
+  regression. On this templated data the baseline is expected to score very
+  high — report it, do not hide it.
+</Hint>
+
+<Hint title="Requirement 3: reuse the lesson model">
+  The EmbeddingBag classifier from
+  [Embeddings and word vectors](/lessons/embeddings-and-word-vectors#embeddingbag-average-then-classify)
+  works unchanged. Keep the same 480/120 split so the comparison with the
+  baseline is fair.
+</Hint>
+
+<Hint title="Requirement 4: zero errors is a result to explain">
+  The templates make the classes almost separable by single keywords, so the
+  neural model may make no test errors at all. Say that plainly, and still
+  print the confusion matrix: a clean diagonal on synthetic data is a reason
+  to distrust the data, not to trust the model blindly.
+</Hint>
+
+<Hint title="Requirement 5: name the expensive error">
+  A complaint routed as a price enquiry waits unanswered; a price enquiry
+  routed as a complaint costs a staff member one read. Say which mistake the
+  office should mind most, and whether staff should review low-confidence
+  messages first.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The data has **600 messages**, 150 per class.
+- Your TF-IDF baseline scores **above 0.90** on the 120-message test set.
+- Your EmbeddingBag classifier scores **above 0.95** on the same test set.
+- Your confusion matrix is printed and `errors` holds every misclassified
+  test index (possibly zero, with an explanation).
+- Your recommendation discusses typos, mixed language and new topics, and
+  one error that matters more than the others.
+- You've posted your notebook in the chapter group and looked at one other
+  person's.
+
+## Additional resources
+
+- PyTorch's [NLP from scratch series](https://pytorch.org/tutorials/intermediate/nlp_from_scratch_index.html)
+  for the full text-classification workflow.
+- The Hugging Face [NLP course](https://huggingface.co/learn/nlp-course):
+  the pretrained-transformer rung of the ladder, when real messages stop
+  being this clean.
+- scikit-learn's
+  [TF-IDF documentation](https://scikit-learn.org/stable/modules/feature_extraction.html#tfidf-vectorizer-examples)
+  for the baseline you built.

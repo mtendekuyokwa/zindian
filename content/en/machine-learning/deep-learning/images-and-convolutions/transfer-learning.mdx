@@ -1,0 +1,142 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+You have a few hundred labelled leaf photos, not millions. Training a CNN
+from scratch on that little data usually overfits: the network memorises the
+training pictures instead of learning what a spot looks like. There is a
+better starting point.
+
+**Transfer learning** reuses a network trained on a huge dataset — usually
+ImageNet, with over a million photos — and adapts it to your task. The early
+layers already detect edges, colours and textures. You keep them, replace the
+last layer, and train only what needs changing.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a backbone and a head are.
+- How to freeze a backbone and train only a linear head.
+- When fine-tuning helps, and what it costs.
+- How to judge whether transfer learning is worth it on your data.
+
+## What transfer learning means
+
+Think of a trained CNN as two parts:
+
+- The **backbone**: everything except the final dense layer. It turns an
+  image into a feature vector — for ResNet-18, 512 numbers.
+- The **head**: the final dense layer, which turns features into class scores.
+  ResNet's original head outputs 1,000 ImageNet classes.
+
+Transfer learning keeps the backbone and replaces the head with your number
+of classes. The features were learned from photos of dogs, cars and plants;
+they are generic enough to describe leaves too.
+
+## A backbone and a head
+
+```python
+from torchvision import models
+
+resnet = models.resnet18(weights=None)          # architecture only
+backbone = nn.Sequential(*list(resnet.children())[:-1])
+```
+
+`weights=None` gives you random weights — no download. In Colab you would
+normally pass `weights=models.ResNet18_Weights.DEFAULT` to load the ImageNet
+weights (about 45 MB the first time). The notebook uses random weights so
+nothing needs downloading, which also makes the didactic point: even random
+features separate our simple colour classes.
+
+Extract features for every image once, in evaluation mode under
+`torch.no_grad()`:
+
+```python
+backbone.eval()
+with torch.no_grad():
+    features = backbone(images_64)   # (batch, 512, 1, 1)
+features = features.flatten(1)      # (batch, 512)
+```
+
+Note the input size: ResNet expects at least roughly 56 by 56 pixels, so the
+notebook resizes our 32 by 32 leaves up to 64 by 64 with bilinear
+interpolation. Upscaling adds no information, but it matches what the
+backbone was built for.
+
+## Freeze, train, then maybe fine-tune
+
+The standard recipe:
+
+1. **Freeze** the backbone: set `requires_grad_(False)` on its parameters.
+2. **Train the head only** on your features. This is fast — one dense layer
+   on 512 numbers — and hard to overfit badly.
+3. **Evaluate.** If accuracy is good enough, stop here.
+4. **Fine-tune** (optional): unfreeze the last block or two of the backbone
+   and train everything with a small learning rate. This adapts the features
+   to your domain, but needs more data and care.
+
+On the made-up leaves, a frozen random backbone plus a trained head reaches
+about **0.87 to 0.94** test accuracy across runs — below the from-scratch
+CNN's 1.00, because random features know nothing about leaves. With pretrained
+weights the features already encode edges and textures, and the head usually
+does at least as well, on far less training. The notebook shows the workflow;
+the optional last exercise tries the downloaded weights in Colab.
+
+<Note title="Freeze means freeze">
+  Freezing is not `eval()` mode. `eval()` switches off dropout and batch-norm
+  updates; freezing stops gradients for those parameters. For feature
+  extraction you want both: `backbone.eval()` and `requires_grad_(False)`.
+</Note>
+
+## When transfer learning helps
+
+Use it when:
+
+- your labelled set is small (hundreds to a few thousand images);
+- your images are ordinary photos, similar in spirit to ImageNet;
+- you need a strong baseline quickly.
+
+Be careful when:
+
+- your images are very different — satellite tiles, microscope slides,
+  spectrograms. ImageNet features may transfer poorly;
+- you need to run the model on a cheap phone: ResNet-18 is fine, larger
+  backbones may not be;
+- the download is not possible: check whether `torchvision` weights are
+  cached, or plan to train from scratch.
+
+Always compare against training from scratch on the same split. Transfer
+learning is a tool, not a ritual.
+
+## Assignment
+
+<Assignment>
+  1. Read PyTorch's [fine-tuning tutorial](https://pytorch.org/tutorials/beginner/finetuning_torchvision_models_tutorial.html),
+     which freezes and unfreezes parts of ResNet step by step.
+  2. Browse the [torchvision models](https://pytorch.org/vision/stable/models.html)
+     page: note the parameter counts and input sizes for ResNet-18, MobileNet
+     and the vision transformers.
+  3. Complete the [practice notebook](#notebook) for this lesson. It extracts
+     frozen ResNet features from the leaf images and trains a linear head.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What is the difference between a backbone and a head?](#what-transfer-learning-means)
+- [What does freezing a parameter do?](#freeze-train-then-maybe-fine-tune)
+- [Why resize the leaf images to 64 by 64?](#a-backbone-and-a-head)
+- [What is the difference between freezing and `eval()` mode?](#freeze-train-then-maybe-fine-tune)
+- [When is transfer learning a bad idea?](#when-transfer-learning-helps)
+
+## Additional resources
+
+- PyTorch's
+  [transfer learning / finetuning tutorial](https://pytorch.org/tutorials/beginner/finetuning_torchvision_models_tutorial.html).
+- The [torchvision model zoo](https://pytorch.org/vision/stable/models.html),
+  including mobile-friendly backbones.
+- Dive into Deep Learning's chapters on CNNs, for the theory behind the
+  features: [convolutions](https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html).

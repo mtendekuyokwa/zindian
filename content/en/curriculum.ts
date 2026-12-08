@@ -453,7 +453,7 @@ export const curriculum: LearningPath[] = [
     slug: "machine-learning",
     title: "Machine Learning",
     description:
-      "Train classic models, find structure without labels, build a neural network from scratch, then use PyTorch.",
+      "Train classic models, find structure without labels, build a neural network from scratch, use PyTorch, then tackle images and text with deep learning.",
     courses: [
       {
         slug: "classic-ml",
@@ -867,6 +867,92 @@ export const curriculum: LearningPath[] = [
                   "Train a PyTorch classifier on a tabular dataset, track validation loss, and keep the best epoch.",
                 type: "project",
                 notebook: "pytorch-classifier.ipynb",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "deep-learning",
+        title: "Deep Learning",
+        description:
+          "Go beyond tabular data: convolutional networks for images, and embeddings, sequence models and attention for text.",
+        sections: [
+          {
+            slug: "images-and-convolutions",
+            title: "Images and Convolutional Networks",
+            description: "Teach a network to see local patterns, then borrow a pretrained one.",
+            lessons: [
+              {
+                slug: "convolutions-and-feature-maps",
+                title: "Convolutions and feature maps",
+                description:
+                  "Slide small filters across an image, shrink the picture with pooling, and count the parameters.",
+                type: "lesson",
+                notebook: "convolutions.ipynb",
+              },
+              {
+                slug: "building-a-cnn",
+                title: "Building a convolutional network",
+                description:
+                  "Stack conv-pool blocks into a working image classifier and test it with flipped images.",
+                type: "lesson",
+                notebook: "building-a-cnn.ipynb",
+              },
+              {
+                slug: "transfer-learning",
+                title: "Transfer learning",
+                description:
+                  "Reuse a backbone pretrained on millions of photos and train only a small head on your data.",
+                type: "lesson",
+                notebook: "transfer-learning.ipynb",
+              },
+              {
+                slug: "project-crop-disease-images",
+                title: "Project: Classify crop disease images",
+                description:
+                  "Train a CNN on synthetic leaf images, beat a colour baseline honestly, and report its limits.",
+                type: "project",
+                notebook: "classify-leaves.ipynb",
+              },
+            ],
+          },
+          {
+            slug: "text-and-sequences",
+            title: "Text and Sequences",
+            description: "Turn words and ordered steps into vectors, then attend to what matters.",
+            lessons: [
+              {
+                slug: "embeddings-and-word-vectors",
+                title: "Embeddings and word vectors",
+                description:
+                  "Replace one-hot words with learned vectors and average a message into one classifiable vector.",
+                type: "lesson",
+                notebook: "embeddings.ipynb",
+              },
+              {
+                slug: "sequence-models",
+                title: "Sequence models",
+                description:
+                  "Read steps in order with an LSTM, and know when a simple summary does the same job.",
+                type: "lesson",
+                notebook: "sequence-models.ipynb",
+              },
+              {
+                slug: "attention-and-transformers",
+                title: "Attention and transformers",
+                description:
+                  "Let the model emphasise the words that matter, from attention pooling to self-attention.",
+                type: "lesson",
+                notebook: "attention.ipynb",
+              },
+              {
+                slug: "project-classify-messages",
+                title: "Project: Classify market messages",
+                description:
+                  "Sort made-up office messages with TF-IDF and EmbeddingBag baselines, and inspect every error.",
+                type: "project",
+                notebook: "classify-messages.ipynb",
               },
             ],
           },

@@ -32,6 +32,7 @@ import nb_neurons
 import nb_activations
 import nb_backprop
 import nb_pytorch
+import nb_deep_learning
 import nb_zindi
 
 
@@ -450,6 +451,7 @@ def main():
     nb_activations.build()
     nb_backprop.build()
     nb_pytorch.build()
+    nb_deep_learning.build()
     nb_zindi.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,138 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Averaging treats every word equally. Most long messages are filler around one
+important phrase: "Good morning, sorry to trouble you, the bags from Tuesday
+still have not arrived, please advise." A human reads for the load-bearing
+words. **Attention** lets a model do the same: learn which words to emphasise
+and which to ignore, then build its representation mostly from those.
+
+Attention is also the core of the **transformer**, the architecture behind
+modern language models. This lesson builds attention pooling on our market
+messages, then zooms out to self-attention.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How attention weights are computed with a softmax.
+- How attention pooling builds one vector from a sequence.
+- What self-attention adds: every token attends to every other token.
+- Why transformers replaced recurrent networks for text.
+
+## Attention picks what to emphasise
+
+Give each token a vector. Score each vector with a small linear layer, run
+the scores through a **softmax** so they are positive and sum to 1, and take
+the weighted sum of the vectors:
+
+```python
+scores = score_layer(token_vectors)          # one number per word
+weights = torch.softmax(scores, dim=1)       # emphasise some words
+pooled = (weights.unsqueeze(-1) * token_vectors).sum(dim=1)
+```
+
+Padding needs care: padded positions must get weight 0. Set their scores to a
+very negative number before the softmax (masking), so after exponentiation
+they vanish. If the weights do not sum to 1 over real tokens, the mask is
+wrong — the notebook checks exactly that.
+
+Train this on messages whose word order has been shuffled. Order carries no
+information now, so the model can only succeed by emphasising the right
+words. It reaches **1.00** test accuracy, and inspection shows the largest
+weights landing on words like "price", "delivery" and "unhappy" — the words
+a person would underline.
+
+Uniform weights would be plain mean pooling. Learned attention beats the
+average when the important signal is sparse: one keyword in twenty filler
+words. When every word matters equally, attention adds parameters for
+nothing.
+
+## Self-attention in one picture
+
+Attention pooling summarises a sequence into one vector. **Self-attention**
+goes further: every token builds a new vector by attending to *all* tokens,
+including itself. Each token asks three questions of every other token —
+in the standard jargon, it produces a **query**, and each token offers a
+**key** and a **value**. Attention weights come from query–key similarity;
+the output is the weighted sum of values.
+
+The result is a new vector per token, enriched by context: "bank" next to
+"river" gets a different vector from "bank" next to "loan". Stack these
+layers, and meaning builds up from words to phrases to whole passages.
+
+<Note title="One head is rarely enough">
+  Real transformers run several attention heads in parallel, each free to
+  track a different relationship — subject to verb, pronoun to antecedent,
+  word to keyword. Single-head attention pooling, as built here, is the
+  smallest honest version of the idea.
+</Note>
+
+## Transformers: attention in layers
+
+A transformer block is self-attention plus a small feed-forward network,
+with residual connections and normalisation holding the pieces together.
+Two properties made transformers dominant:
+
+- **Parallel training.** Every token attends to every other token at once;
+  there is no step-by-step chain to unroll, so training uses modern hardware
+  far better than RNNs.
+- **Long-range links.** Any word can attend directly to any other, however
+  far apart, so distant dependencies do not fade.
+
+Position still matters — "dog bites man" differs from "man bites dog" — so
+transformers add positional information to each token vector before the first
+layer. In PyTorch, `nn.TransformerEncoderLayer` assembles a block for you,
+and the tutorial below builds one by hand.
+
+You will rarely train a large transformer from scratch on a small dataset.
+The practical route is a **pretrained** model (BERT-style encoders for
+classification, decoder models for generation) fine-tuned or used as a frozen
+feature extractor — transfer learning again, now for text. The Hugging Face
+course below is the standard on-ramp.
+
+## Attention for your messages
+
+For office-message routing, the ladder of options is:
+
+1. TF-IDF + logistic regression (fast, strong, interpretable).
+2. EmbeddingBag averaging (adds learned word vectors).
+3. Attention pooling (learns which words matter per message).
+4. A pretrained transformer head (best accuracy on messy real text, heaviest
+   to run).
+
+The project next makes you climb the first two rungs and inspect the errors.
+On our templated messages every rung scores near-perfectly; on real messages
+with typos, mixed languages and new topics, the rungs separate — which is why
+you always keep the simple baseline on the page.
+
+## Assignment
+
+<Assignment>
+  1. Read Jay Alammar's [Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/)
+     with a pad nearby. It draws queries, keys and values step by step.
+  2. Follow PyTorch's [transformer tutorial](https://pytorch.org/tutorials/beginner/transformer_tutorial.html)
+     to see `nn.Transformer` assembled.
+  3. Complete the [practice notebook](#notebook) for this lesson. It trains
+     attention pooling on shuffled messages and inspects the weights.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [How are attention weights computed, and why must masked positions get near-zero weight?](#attention-picks-what-to-emphasise)
+- [How does attention pooling differ from mean pooling?](#attention-picks-what-to-emphasise)
+- [What are queries, keys and values in self-attention?](#self-attention-in-one-picture)
+- [Why can transformers train in parallel when RNNs cannot?](#transformers-attention-in-layers)
+- [How does a transformer know word order?](#transformers-attention-in-layers)
+- [When would you skip attention and keep the average?](#attention-for-your-messages)
+
+## Additional resources
+
+- Jay Alammar's [Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/).
+- PyTorch's [transformer tutorial](https://pytorch.org/tutorials/beginner/transformer_tutorial.html).
+- The Hugging Face [NLP course](https://huggingface.co/learn/nlp-course) for
+  using pretrained transformer models.

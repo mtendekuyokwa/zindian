@@ -176,6 +176,39 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   version differences change the labels and scores slightly. The project
   checklist quotes values from scikit-learn 1.6.1.
 
+## Deep learning
+
+- PyTorch tutorials assigned in the lessons: the
+  [CIFAR-10 tutorial](https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html)
+  (convolutional networks), the
+  [transfer learning / fine-tuning tutorial](https://pytorch.org/tutorials/beginner/finetuning_torchvision_models_tutorial.html),
+  the [transformer tutorial](https://pytorch.org/tutorials/beginner/transformer_tutorial.html)
+  and the [NLP from scratch series](https://pytorch.org/tutorials/intermediate/nlp_from_scratch_index.html).
+- PyTorch and torchvision references:
+  [Conv2d](https://pytorch.org/docs/stable/generated/torch.nn.Conv2d.html),
+  [LSTM](https://pytorch.org/docs/stable/generated/torch.nn.LSTM.html),
+  the [torchvision model zoo](https://pytorch.org/vision/stable/models.html)
+  and [transforms](https://pytorch.org/vision/stable/transforms.html).
+  The older blitz CNN and word-embedding tutorial URLs now return 404, so the
+  lessons link the current tutorials instead.
+- *Dive into Deep Learning* (d2l.ai) chapters assigned as additional reading:
+  [convolutions](https://d2l.ai/chapter_convolutional-neural-networks/conv-layer.html),
+  [LeNet](https://d2l.ai/chapter_convolutional-neural-networks/lenet.html),
+  [recurrent neural networks](https://d2l.ai/chapter_recurrent-neural-networks/rnn.html)
+  and word embeddings.
+- Jay Alammar, [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/),
+  assigned in Attention and transformers.
+- The Hugging Face [NLP course](https://huggingface.co/learn/nlp-course) is
+  linked as the route to pretrained transformer models; note that its
+  examples need an account for some exercises, so it is an additional
+  resource, not an assignment requirement.
+- scikit-learn's [TF-IDF documentation](https://scikit-learn.org/stable/modules/feature_extraction.html#tfidf-vectorizer-examples)
+  for the messages project baseline.
+- The transfer-learning notebook uses a randomly initialised ResNet-18
+  (`weights=None`) so nothing is downloaded; loading pretrained weights is an
+  optional exercise. Notebook check cells assert ranges, not exact accuracies,
+  because training is stochastic and results vary slightly by version.
+
 ## PyTorch and backpropagation
 
 - PyTorch basics tutorials, in six short sections (tensors, autograd, datasets,
@@ -260,6 +293,13 @@ Bank, 2 min). It's used as a short "AI startups in Africa" clip.
   lesson (`deliveries.csv`). The project uses a separate 600-delivery table with 30
   planted anomalies. The patterns are plausible; the farms, deliveries and anomalies
   are invented.
+- The Deep Learning course generates its practice data inside the notebooks
+  (`scripts/nb_deep_learning.py`): synthetic 32 by 32 leaf images in three classes
+  (healthy, leaf spot, yellowing) built from colour-and-spot rules, 600 templated
+  market messages in four classes, and 450 made-up price-trend series. All are
+  deliberately easy; the lessons and project checklists say so. Notebook results
+  were validated with PyTorch 2.15 (CPU), and check cells use ranges because
+  training is stochastic.
 - The Competing on Zindi notebooks reuse those synthetic tables: the validation and
   leakage notebooks use the grey leaf spot survey, the encoding and feature-engineering
   notebooks use the maize trials. The practice competition and capstone notebooks are

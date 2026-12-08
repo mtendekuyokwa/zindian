@@ -1,0 +1,140 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+One convolution layer makes feature maps. Stack a few, pool between them, and
+finish with a dense layer, and you have a classifier. That is most of what a
+CNN is. This lesson assembles the pieces on the made-up leaf images, where
+three classes — healthy, leaf spot, yellowing — follow simple rules.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to stack convolution and pooling blocks and read the shapes.
+- How to train a small CNN with the loop you already know.
+- How to use horizontal flips as data augmentation.
+- How to read a prediction count and a flip test.
+
+## The shape of a CNN
+
+Our network is deliberately tiny:
+
+| Step | Output shape for one image |
+| --- | --- |
+| Input | `(3, 32, 32)` |
+| Conv 3→8, padding 1, ReLU | `(8, 32, 32)` |
+| Max pool 2 | `(8, 16, 16)` |
+| Conv 8→16, padding 1, ReLU | `(16, 16, 16)` |
+| Max pool 2 | `(16, 8, 8)` |
+| Flatten | `(1024,)` |
+| Dense to 3 classes | `(3,)` |
+
+Two things shrink the picture: pooling halves each side, and there are only
+two pools, so the dense layer sees `16 × 8 × 8 = 1024` numbers instead of the
+original 3,072. The whole network has **4,467 parameters** — fewer than a
+single dense layer with the same input and output sizes.
+
+Shapes are your first debugging tool. If the flatten size is wrong, the dense
+layer will refuse to run with a clear size error. Check shapes before you
+check accuracy.
+
+## Build it in PyTorch
+
+```python
+class SmallCNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.conv1 = nn.Conv2d(3, 8, 3, padding=1)
+        self.conv2 = nn.Conv2d(8, 16, 3, padding=1)
+        self.pool = nn.MaxPool2d(2)
+        self.fc = nn.Linear(16 * 8 * 8, 3)
+
+    def forward(self, x):
+        x = self.pool(torch.relu(self.conv1(x)))   # (8, 16, 16)
+        x = self.pool(torch.relu(self.conv2(x)))   # (16, 8, 8)
+        return self.fc(x.flatten(1))               # (3,) per image
+```
+
+`x.flatten(1)` flattens everything after the batch dimension. Forgetting the
+`1` flattens the batch away too, which produces confusing shape errors one
+layer later.
+
+## Train and evaluate
+
+Training is the loop from PyTorch Basics, unchanged: Adam, cross-entropy,
+zeroed gradients, batches moved to the device. On 240 training images with
+batch size 32, 8 epochs takes well under a minute on a laptop CPU and
+seconds on a GPU.
+
+```python
+model.train()
+for xb, yb in train_loader:
+    xb, yb = xb.to(device), yb.to(device)
+    opt.zero_grad()
+    loss = loss_fn(model(xb), yb)
+    loss.backward()
+    opt.step()
+```
+
+On this made-up data the test accuracy reaches **1.00** (90 of 90 test
+images). Do not celebrate yet: the pictures follow colour rules, and even a
+logistic regression on mean red/green/blue per image scores 1.00. The project
+later in this section asks you to confront that honestly. Real leaf photos
+have varied lighting, soil backgrounds and overlapping diseases, and no model
+scores 100%.
+
+Predicted class counts on the test set are a useful sanity check: a real run
+predicted 28 healthy, 32 spot and 30 yellowing. With zero errors those are
+also the true test counts — the shuffle left the 90-image test set slightly
+uneven, which is normal.
+
+## Augmentation: more data from the same images
+
+**Data augmentation** creates new training examples by transforming existing
+ones in ways that should not change the class: horizontal flips, small
+shifts, slight brightness changes. A leaf photographed from the other side is
+still the same leaf.
+
+In the notebook you flip roughly half of each batch during training with
+`torch.flip(batch, dims=[3])`. Afterwards the trained model scores **1.00**
+again on flipped test images. On real data augmentation is rarely that
+decisive, but it is close to free performance, and it teaches the model that
+position is not the class.
+
+<Note title="Augment the training set only">
+  Flip training images during training. Never augment the test set when you
+  report accuracy — except as a separate robustness check, like the flip test
+  above, and then say so.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read Dive into Deep Learning's [LeNet](https://d2l.ai/chapter_convolutional-neural-networks/lenet.html)
+     chapter: the same conv-pool-dense pattern at MNIST scale.
+  2. Follow PyTorch's [CIFAR-10 tutorial](https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html)
+     until the batched training loop, and note which parts match yours.
+  3. Complete the [practice notebook](#notebook) for this lesson. It builds the
+     network above, trains it, and runs the flip test.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Why does the dense layer see 1,024 numbers, not 3,072?](#the-shape-of-a-cnn)
+- [What does `x.flatten(1)` do?](#build-it-in-pytorch)
+- [Why is a test accuracy of 1.00 suspicious here?](#train-and-evaluate)
+- [What does augmentation do, and why only on training data?](#augmentation-more-data-from-the-same-images)
+
+## Additional resources
+
+- PyTorch's [CIFAR-10 tutorial](https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html),
+  which trains a similar CNN on real photos.
+- The [torchvision transforms](https://pytorch.org/vision/stable/transforms.html)
+  documentation, for the standard augmentation toolkit.
+- Dive into Deep Learning's
+  [convolutional network](https://d2l.ai/chapter_convolutional-neural-networks/lenet.html)
+  chapter.

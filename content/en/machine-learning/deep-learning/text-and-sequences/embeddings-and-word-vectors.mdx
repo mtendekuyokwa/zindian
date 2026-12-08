@@ -1,0 +1,133 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Text is not numbers. To feed a sentence to a network you must turn words into
+vectors first. The obvious first try — one-hot encoding, one position per word
+in the vocabulary — has two problems: vectors are huge and sparse, and every
+word is equally unlike every other word. "Price" and "cost" should be close;
+one-hot vectors say they are exactly as far apart as "price" and "lorry".
+
+**Embeddings** fix both. Each word gets a short dense vector, learned during
+training, so words used in similar contexts end up with similar vectors. This
+lesson builds that idea on 600 made-up market messages.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- Why one-hot encoding is a poor start for text.
+- How an embedding layer turns word ids into vectors.
+- How EmbeddingBag averages a message into one vector for classification.
+- How to read what the learned vectors captured.
+
+## Why one-hot is not enough
+
+For our 600 messages the vocabulary has only **87 words**, so one-hot is
+feasible here — and still limited:
+
+- A message vector has 87 entries, mostly zeros. Real vocabularies have
+  hundreds of thousands of words.
+- The vector knows nothing about meaning beyond identity. The model must
+  learn from scratch that "price" and "cost" behave alike, from examples
+  alone.
+- Rare words get almost no training signal.
+
+Embeddings keep the model small and let similarity be *learned*: words that
+predict the same class get pushed together by gradient descent.
+
+## Words as vectors
+
+An embedding layer is a lookup table:
+
+```python
+emb = nn.Embedding(num_words, 32)   # table shape (num_words, 32)
+vectors = emb(token_ids)            # shape (..., 32)
+```
+
+Tokenise first: split text into words, map each word to an id with a
+vocabulary dict, keep `<pad>` (0) for padding and `<unk>` (1) for unseen
+words. The layer replaces each id by its row of the table. Row 0 (padding) is
+never trained meaningfully; `padding_idx=0` keeps it at zero.
+
+The embedding size (32 here) is a modelling choice: bigger vectors can hold
+more nuance, smaller ones train faster and generalise from less data. There
+is no formula; try a couple.
+
+## EmbeddingBag: average then classify
+
+For classifying a whole message, a simple recipe works surprisingly well:
+
+1. Look up every word's vector.
+2. **Average** them (mode `"mean"`).
+3. Classify the average with a dense layer.
+
+PyTorch's `nn.EmbeddingBag` does steps 1–2 efficiently on a flat tensor of
+ids plus offsets marking where each message starts:
+
+```python
+class BagClassifier(nn.Module):
+    def __init__(self, vocab_size, n_classes=4, dim=32):
+        super().__init__()
+        self.emb = nn.EmbeddingBag(vocab_size, dim, mode="mean")
+        self.fc = nn.Linear(dim, n_classes)
+
+    def forward(self, ids, offsets):
+        return self.fc(self.emb(ids, offsets))
+```
+
+Training runs for about 40 epochs on 480 messages. On this made-up data the
+test accuracy reaches **1.00** (120 of 120). Again, made-up templates are
+easy: the words "price", "delivery", "unhappy" and "order" almost give the
+class away. The project in this section asks for the same honesty.
+
+<Note title="Averaging forgets order">
+  "Dog bites man" and "man bites dog" average to the same vector. For routing
+  short office messages that rarely matters; for meaning-sensitive tasks you
+  need sequence models or attention. The next two lessons cover both.
+</Note>
+
+## Reading the learned vectors
+
+After training, inspect the table. The average vector for a whole message
+(EmbeddingBag output) is a **sentence vector**: messages of the same class
+should sit near each other. Nearest neighbours of the word "price" should be
+words like "cost" and "much" — the company it keeps in price enquiries.
+
+This is also how pretrained word vectors (word2vec, GloVe) work, trained on
+billions of words instead of 600 messages. In practice you usually start from
+pretrained vectors, or from a pretrained language model, rather than learning
+embeddings from scratch on a small dataset.
+
+## Assignment
+
+<Assignment>
+  1. Work through the first parts of PyTorch's
+     [NLP from scratch series](https://pytorch.org/tutorials/intermediate/nlp_from_scratch_index.html),
+     especially the word-embedding tutorial.
+  2. Read Dive into Deep Learning's introduction to
+     [word embeddings](https://d2l.ai/chapter_natural-language-processing-pretraining/word2vec.html)
+     for where the vectors come from at scale.
+  3. Complete the [practice notebook](#notebook) for this lesson. It trains an
+     EmbeddingBag classifier on the market messages and inspects the vectors.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Why is one-hot encoding a weak start for words?](#why-one-hot-is-not-enough)
+- [What does an embedding layer actually store?](#words-as-vectors)
+- [What do `<pad>` and `<unk>` mean, and why does id 0 matter?](#words-as-vectors)
+- [How does EmbeddingBag turn a message into one vector?](#embeddingbag-average-then-classify)
+- [Why can a perfect score here mislead you about real messages?](#embeddingbag-average-then-classify)
+- [What can word order change that averaging cannot see?](#embeddingbag-average-then-classify)
+
+## Additional resources
+
+- PyTorch's [NLP from scratch series](https://pytorch.org/tutorials/intermediate/nlp_from_scratch_index.html).
+- Dive into Deep Learning on
+  [word embeddings](https://d2l.ai/chapter_natural-language-processing-pretraining/word2vec.html).
+- The Hugging Face [NLP course](https://huggingface.co/learn/nlp-course) for
+  pretrained models, which you will meet properly in the project path.
