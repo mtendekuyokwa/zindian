@@ -1,0 +1,174 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+
+## Introduction
+
+PCA is a straight-line projection. It is fast, deterministic and easy to
+interpret, but when the structure in the data is curved, a two-dimensional PCA
+plot can collapse distinct groups on top of each other. **t-SNE** and **UMAP**
+are nonlinear methods built for a different job: making a picture of
+high-dimensional data in which nearby points stay nearby.
+
+They are wonderful for exploration and dangerous for conclusions. A t-SNE plot
+can make random noise look like clean islands, and the distances between
+clusters are not measurements. This lesson shows how to use them honestly.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What t-SNE tries to preserve, and what it ignores.
+- How `perplexity` and `random_state` change the picture.
+- What UMAP adds, and how to install it.
+- Why these embeddings are for exploration, not for scoring or distance
+  measurements.
+
+## What t-SNE does
+
+**t-distributed stochastic neighbour embedding** (t-SNE) starts by describing
+each point's neighbours as probabilities: points that are close in the original
+space have a high probability of being neighbours. It then places points in two
+dimensions and moves them until the neighbour probabilities in the picture
+match the original ones as closely as possible.
+
+The key word is **neighbours**. t-SNE works hard to keep local neighbourhoods
+together. It does not try to keep the global layout, the distances between
+clusters, or the relative sizes of clusters.
+
+```python
+from sklearn.manifold import TSNE
+
+embedding = TSNE(
+    n_components=2,
+    perplexity=30,
+    random_state=0,
+    init="pca",
+).fit_transform(X)
+```
+
+`perplexity` is roughly the number of neighbours each point tries to keep
+close. Small values (5 to 10) focus on very local structure; larger values
+(30 to 50) pull in more of the surrounding shape. There is no correct value:
+try several and see what is stable.
+
+`random_state` matters because t-SNE is stochastic. `init="pca"` gives a more
+reproducible starting layout than random initialisation, and often a cleaner
+result.
+
+<Note title="t-SNE is slow">
+  The algorithm compares points with each other, so it does not scale to
+  millions of rows. On a large table, run it on a random sample, or use PCA to
+  reduce to 50 dimensions first. Both are common in practice.
+</Note>
+
+## Reading a t-SNE picture
+
+A t-SNE plot is a map of neighbourhoods, not a map of distances. Keep these
+rules in mind:
+
+- **Close points are probably similar.** That is the part you can trust.
+- **The distance between two clusters is not meaningful.** Two islands may be
+  far apart on the page and almost identical in the data.
+- **Cluster sizes are not meaningful.** t-SNE can stretch a small dense group
+  into a large blob.
+- **Empty space is not meaningful.** It is a consequence of the layout, not
+  evidence that nothing exists between the groups.
+- **The picture changes with `perplexity` and the seed.** If a cluster appears
+  at perplexity 5 but vanishes at 50, do not build a story on it.
+
+Colour the points by a label you already have, such as a k-means cluster, a
+region, or a known class. Colour is for interpretation, not for tuning: do not
+try perplexities until the colours line up and then report only that one.
+
+On the farm survey, t-SNE with perplexity 30 keeps the neighbourhoods well: its
+trustworthiness score at 10 neighbours is about **0.99**, where 1 means every
+point's nearest neighbours are preserved. That is a reason to trust the local
+grouping, not a reason to measure the gaps between groups.
+
+## UMAP
+
+**Uniform Manifold Approximation and Projection** (UMAP) is another nonlinear
+embedding. It is often faster than t-SNE, scales to more rows, and tends to keep
+more of the global structure. It is not installed in Colab by default:
+
+```python
+!pip install umap-learn -q
+```
+
+```python
+import umap
+
+reducer = umap.UMAP(
+    n_neighbors=15,
+    min_dist=0.1,
+    random_state=0,
+)
+umap_embedding = reducer.fit_transform(X)
+```
+
+Two settings matter:
+
+- `n_neighbors`: how much of the local neighbourhood to balance against the
+  global picture. Small values focus on fine detail; larger values keep more
+  global structure.
+- `min_dist`: how tightly points are allowed to pack together. Small values
+  produce clumpier islands; larger values spread them out.
+
+UMAP is also stochastic. Set `random_state` if you need to reproduce a picture,
+and still try more than one setting before drawing conclusions.
+
+## t-SNE and UMAP are not for modelling
+
+It is tempting to use a two-dimensional t-SNE embedding as features for a
+supervised model. Resist that temptation:
+
+- The embedding is unstable: a different seed can produce a different layout.
+- It is fitted on all the rows, including validation rows, which leaks
+  information.
+- It is designed to preserve neighbours, not to predict the target. Important
+  variation for prediction may be thrown away.
+
+Use the original features, or a PCA projection fitted inside cross-validation,
+when you need features for a model. Use t-SNE and UMAP when you need to look at
+the data with your eyes.
+
+## Assignment
+
+<Assignment>
+  1. Read Distill's interactive [How to Use t-SNE Effectively](https://distill.pub/2016/misread-tsne/).
+     It lets you change perplexity and see when the picture misleads.
+  2. Read the [manifold learning](https://scikit-learn.org/1.6/modules/manifold.html)
+     section of the scikit-learn guide.
+  3. Complete the [practice notebook](#notebook) for this lesson. It draws the
+     farm survey with t-SNE at three perplexities, compares it with PCA, and
+     shows the optional UMAP path.
+</Assignment>
+
+<Watch
+  href="https://www.youtube.com/watch?v=NEaUSP4YerM"
+  title="StatQuest: t-SNE, Clearly Explained"
+  by="StatQuest with Josh Starmer"
+>
+  A visual explanation of neighbour probabilities and the two-dimensional map.
+</Watch>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What does t-SNE try to preserve?](#what-t-sne-does)
+- [What does `perplexity` control?](#what-t-sne-does)
+- [Why does the picture change when you change the random seed?](#what-t-sne-does)
+- [Can you measure the distance between two t-SNE clusters?](#reading-a-t-sne-picture)
+- [What can you trust in a t-SNE plot?](#reading-a-t-sne-picture)
+- [What does UMAP add compared with t-SNE?](#umap)
+- [Why should you not use a t-SNE embedding as model features?](#t-sne-and-umap-are-not-for-modelling)
+
+## Additional resources
+
+- Distill's [How to Use t-SNE Effectively](https://distill.pub/2016/misread-tsne/),
+  worth reading more than once.
+- The [UMAP documentation](https://umap-learn.readthedocs.io/en/latest/),
+  especially the pages on parameters and on what UMAP preserves.
+- scikit-learn's [manifold learning](https://scikit-learn.org/1.6/modules/manifold.html)
+  guide and its comparison of t-SNE and other embeddings.

@@ -27,6 +27,7 @@ import nb_statistics
 import nb_first_models
 import nb_evaluating
 import nb_trees
+import nb_unsupervised
 import nb_neurons
 import nb_activations
 import nb_backprop
@@ -444,6 +445,7 @@ def main():
     nb_first_models.build()
     nb_evaluating.build()
     nb_trees.build()
+    nb_unsupervised.build()
     nb_neurons.build()
     nb_activations.build()
     nb_backprop.build()

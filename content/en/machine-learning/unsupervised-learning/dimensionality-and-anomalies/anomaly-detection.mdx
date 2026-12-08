@@ -1,0 +1,197 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Sometimes the groups are not the point. A delivery record says 700 bags when
+the lorry carries 200. A loan application reports an income of 40 kwacha a
+month. A sensor reports a temperature of 90 °C in a cold room. In each case you
+want the odd rows, not the typical ones.
+
+**Anomaly detection** learns what normal looks like and flags rows that depart
+from it. Usually there are no labels: nobody has marked which past records were
+fraudulent or broken. That makes it an unsupervised problem, and it makes
+evaluation harder than in the supervised sections.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What kinds of anomaly exist, and why "unusual" is not the same as "wrong".
+- How robust z-scores and the IQR rule find extreme values.
+- How Isolation Forest finds rows that are easy to isolate.
+- How Local Outlier Factor uses local density.
+- How to evaluate flags when you have labels, and what to do when you don't.
+
+## What is an anomaly?
+
+An anomaly is a row that does not fit the pattern of the rest of the data. Three
+kinds are common:
+
+- **Point anomaly**: one value is extreme on its own, such as a bag count of
+  700.
+- **Contextual anomaly**: a value is normal in general but wrong in context, such
+  as 30 °C in a cold room.
+- **Collective anomaly**: a sequence of values is odd together, such as a
+  sudden run of identical prices. Most simple methods miss these.
+
+Not every anomaly is an error. The unusual farm might be the most innovative
+one; the strange sale might be the most important customer. A flag is a question
+for a person to answer, not a verdict to delete automatically.
+
+## Simple screens
+
+Two simple screens catch many point anomalies.
+
+The **robust z-score** uses the median and the median absolute deviation (MAD)
+instead of the mean and standard deviation:
+
+```python
+median = X.median()
+mad = (X - median).abs().median()
+robust_z = (X - median).abs() / (1.4826 * mad)
+flags = (robust_z > 3.5).any(axis=1)
+```
+
+The constant 1.4826 makes the MAD comparable to a standard deviation when the
+data is normal. The advantage of the median and MAD is that a few extreme values
+do not move them much; a mean and standard deviation would be dragged towards
+the very outliers you are trying to find.
+
+The **IQR rule** flags values below `Q1 - 1.5 × IQR` or above
+`Q3 + 1.5 × IQR`. It is the rule behind the whiskers of a box plot. It is easy
+to explain, but it assumes a roughly symmetric distribution and looks at one
+feature at a time.
+
+Both screens are **univariate**: a row can be normal in every column and still
+be strange as a combination. They are a good first pass, not the whole answer.
+
+## Isolation Forest
+
+**Isolation Forest** builds many random trees. Each tree repeatedly picks a
+feature and a random split value. A normal row sits among many similar rows, so
+it takes many splits to isolate it. An anomalous row is different, so a few
+splits separate it from the rest.
+
+The model gives each row an **anomaly score**. Lower means more anomalous.
+`predict` turns the score into a label: `-1` for anomalous, `1` for normal.
+
+```python
+from sklearn.ensemble import IsolationForest
+
+iso = IsolationForest(
+    n_estimators=300,
+    contamination=0.05,
+    random_state=0,
+)
+iso.fit(X)
+scores = iso.decision_function(X)
+flags = iso.predict(X)          # -1 or 1
+```
+
+`contamination` is your prior estimate of the share of anomalies. Setting it to
+0.05 tells the model to put about 5% of rows on the anomalous side. It is a
+choice about how many records you can review, not a property of the data. On
+400 deliveries, `contamination=0.05` flags 20 rows.
+
+Isolation Forest is fast, handles many features, and does not need scaling. It
+assumes anomalies are rare and different; if anomalies form their own dense
+group, it may miss them.
+
+## Local Outlier Factor
+
+**Local Outlier Factor** (LOF) compares each point's density with the density of
+its neighbours. A point in a sparse patch next to a dense cluster gets a high
+score, even if its absolute values are not extreme. That makes LOF good at
+finding local anomalies.
+
+```python
+from sklearn.neighbors import LocalOutlierFactor
+
+lof = LocalOutlierFactor(n_neighbors=20, contamination=0.05)
+lof_flags = lof.fit_predict(X)   # -1 or 1
+```
+
+With `novelty=False`, which is the default, LOF is fitted and scored on the same
+rows. Use `novelty=True` and `predict` if you want to score new rows after
+fitting. LOF is sensitive to `n_neighbors` and to scaling, so standardise first
+if the units differ.
+
+On the teaching deliveries, Isolation Forest catches 19 of the 20 planted
+anomalies; LOF catches 15. Neither is universally better. The right comparison
+is on your data, not on a leaderboard.
+
+## Evaluating without labels
+
+If you have labels, even on a small sample, use them:
+
+```python
+from sklearn.metrics import precision_score, recall_score
+
+precision_score(truth, flags == -1)
+recall_score(truth, flags == -1)
+```
+
+- **Precision**: of the rows you flagged, what share were truly anomalous?
+- **Recall**: of the true anomalies, what share did you catch?
+
+Accuracy is a poor guide here. If 1% of rows are anomalous, a model that flags
+nothing is 99% accurate and completely useless.
+
+Without labels, evaluate by inspection:
+
+- Sample the flagged rows and the unflagged rows. Do the flags make sense?
+- Ask a domain expert to review a batch. Their corrections become labels for
+  the next round.
+- Check stability: do different methods agree? Do the same rows keep appearing
+  when you change the seed or the contamination rate?
+- Measure the cost of a false alarm against the cost of a miss. A missed
+  fraudulent loan and a wasted phone call are not equally expensive.
+
+## Acting on flags
+
+A flag should lead to an action, not an automatic deletion:
+
+- **Correct** obvious data-entry errors, after checking the source.
+- **Investigate** suspicious records with the person or team who owns them.
+- **Ignore** flags that turn out to be legitimate unusual events, and record why.
+
+Keep the score and the reason, not just the label. A review list that says
+"delivery D0142: moisture 31%, price 1,100 kwacha/kg" is far more useful than a
+list of row numbers.
+
+## Assignment
+
+<Assignment>
+  1. Read scikit-learn's [Outlier detection](https://scikit-learn.org/1.6/modules/outlier_detection.html)
+     guide, especially the sections on Isolation Forest and Local Outlier
+     Factor.
+  2. Work through the [comparison of anomaly detection algorithms](https://scikit-learn.org/1.6/auto_examples/miscellaneous/plot_anomaly_comparison.html)
+     example. It shows how the methods behave on the same toy data.
+  3. Complete the [practice notebook](#notebook) for this lesson. It compares a
+     robust z-score, Isolation Forest and LOF on the delivery records, then
+     computes precision and recall against the planted answers.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What is the difference between a point anomaly and a contextual anomaly?](#what-is-an-anomaly)
+- [Why use the median and MAD instead of the mean and standard deviation?](#simple-screens)
+- [What does the IQR rule flag?](#simple-screens)
+- [Why can a row be normal in every column and still be anomalous?](#simple-screens)
+- [How does Isolation Forest decide that a row is unusual?](#isolation-forest)
+- [What does `contamination` mean, and why is it a choice?](#isolation-forest)
+- [What does Local Outlier Factor compare?](#local-outlier-factor)
+- [Why is accuracy a bad metric for anomaly detection?](#evaluating-without-labels)
+- [What should you do with a flagged row?](#acting-on-flags)
+
+## Additional resources
+
+- scikit-learn's [Outlier detection](https://scikit-learn.org/1.6/modules/outlier_detection.html)
+  guide.
+- The [Isolation Forest example](https://scikit-learn.org/1.6/auto_examples/ensemble/plot_isolation_forest.html),
+  which shows the score surface.
+- The [comparison of anomaly detection algorithms](https://scikit-learn.org/1.6/auto_examples/miscellaneous/plot_anomaly_comparison.html)
+  on toy datasets.

@@ -1,11 +1,12 @@
 # Contributing lessons
 
-Thank you for helping. Most of the course is still to be written: every section
-marked "being written" on the site needs lessons.
+Thank you for helping. Most of the course is now written, but every lesson can
+be improved and new sections can still be proposed.
 
 ## The short version
 
-1. Pick a section with no lessons in `content/en/curriculum.ts`.
+1. Pick a lesson that needs work, or propose a new section in
+   `content/en/curriculum.ts`.
 2. Add your lessons to its `lessons: []` list (slug, title, one-sentence
    description, `type: "lesson"` or `"project"`).
 3. Create `content/en/<path>/<course>/<section>/<slug>.mdx` for each, starting

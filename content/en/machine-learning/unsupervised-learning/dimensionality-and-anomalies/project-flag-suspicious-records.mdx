@@ -1,0 +1,133 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A produce buyer has 600 delivery records. Most are ordinary: about 125 bags of
+grain at 12 or 13% moisture, a price near the market rate, a distance of a few
+tens of kilometres, and a short wait to unload. A small number are not: a bag
+count that cannot fit on a lorry, grain that is far too wet, a price from
+another year, an impossible distance.
+
+Nobody has labelled the bad records. Your job is to build a review list of about
+30 deliveries, explain what looks wrong in each, and recommend what the buyer
+should do. At the end you will compare your list with the planted anomalies and
+report what you caught and what you missed.
+
+<Note title="This data is made up" variant="critical">
+  The deliveries and the planted anomalies were generated for practice. The
+  patterns are plausible, but every number is invented. Don't quote them.
+</Note>
+
+## The data
+
+The starter notebook saves `deliveries.csv`, with 600 rows and six columns:
+
+| Column | Meaning |
+| --- | --- |
+| `delivery_id` | Which delivery |
+| `bags` | Number of 50 kg bags delivered |
+| `moisture_pct` | Grain moisture, in % |
+| `price_mwk_per_kg` | Price paid, in kwacha per kg |
+| `distance_km` | Distance travelled from the farm |
+| `waiting_hours` | Hours spent waiting to unload |
+
+The planted anomalies are not in the file. `score(ids)` in the notebook compares
+a list of `delivery_id` values with the hidden answer key.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) and run its first cell. Then complete
+  each requirement in its own cell. Try the [hints](#hints) only after you've
+  been stuck for a while.
+
+  1. **Explore.** Check the shape, missing values and summary statistics. Draw a
+     histogram of each feature. Which values are impossible rather than merely
+     rare? Keep `delivery_id` out of the feature table.
+  2. **Robust z-score screen.** Flag a delivery if any feature has a robust
+     z-score above 3.5. Store the boolean flags and count them. Try thresholds
+     3 and 4 as well.
+     <Revisit>[Simple screens](/lessons/anomaly-detection#simple-screens)</Revisit>
+  3. **Isolation Forest.** Fit `IsolationForest(n_estimators=300,
+     contamination=0.05, random_state=0)`. Store the scores and flags. Then try
+     `contamination=0.03` and `0.08` and compare the size of the review list.
+     <Revisit>[Isolation Forest](/lessons/anomaly-detection#isolation-forest)</Revisit>
+  4. **A local method.** Fit `LocalOutlierFactor(n_neighbors=20,
+     contamination=0.05)`. Compare its flags with the Isolation Forest's: which
+     rows appear in both lists, and which are caught by only one method?
+     <Revisit>[Local Outlier Factor](/lessons/anomaly-detection#local-outlier-factor)</Revisit>
+  5. **Build the review list.** Choose about 30 deliveries. Make a table with
+     `delivery_id`, the method that flagged it, the feature or features that
+     look wrong, and a suggested action. Only then call `score()`.
+     <Revisit>[Acting on flags](/lessons/anomaly-detection#acting-on-flags)</Revisit>
+  6. **Explain the misses.** Look at the planted anomalies you missed. Why were
+     they hard? What extra column or human check would have caught them?
+  7. **Recommend.** Write 4 to 6 sentences to the buyer: how many records to
+     review, how the list was made, what kinds of problems it finds, and what it
+     will miss.
+     <Revisit>[Evaluating without labels](/lessons/anomaly-detection#evaluating-without-labels)</Revisit>
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives
+the answer.
+
+<Hint title="Requirement 2: which features go into the score?">
+  Use the five measurement columns, not `delivery_id`. Compute the median and
+  MAD for each column, then take the absolute z-score. A row is flagged if
+  **any** feature is extreme: `(robust_z > 3.5).any(axis=1)`.
+</Hint>
+
+<Hint title="Requirement 3: why does the review list change size?">
+  `contamination` is the share of rows you expect to flag. With 600 rows,
+  0.05 flags 30, 0.03 flags 18, and 0.08 flags 48. Choose based on how many
+  records the buyer can actually review, not on which number looks best.
+</Hint>
+
+<Hint title="Requirement 4: the two methods disagree">
+  Isolation Forest looks for rows that are easy to isolate anywhere in the
+  feature space. LOF looks for rows in locally sparse neighbourhoods. A row can
+  be extreme globally but normal locally, or the reverse. The overlap is the
+  most convincing part of the review list.
+</Hint>
+
+<Hint title="Requirement 5: a useful review list has reasons">
+  Do not just list row numbers. Join the flagged rows back to `deliveries` and
+  record which feature triggered the flag: "moisture 31%", "price 1,100", "700
+  bags". That is what the buyer needs in order to act.
+</Hint>
+
+<Hint title="Requirement 6: some anomalies look normal in every column">
+  A record can be only slightly odd in several features and fall between the
+  simple screens. That is why the methods disagree, and why a person still has
+  to look. Report the misses honestly rather than tuning until the score looks
+  perfect.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The data has **600 rows** and six columns, with no missing values.
+- The robust z-score screen flags about **26** rows and catches about **25** of
+  the 30 planted anomalies.
+- Isolation Forest with `contamination=0.05` flags **30** rows and catches about
+  **25** of the planted anomalies.
+- Local Outlier Factor with `contamination=0.05` flags **30** rows and catches
+  about **22** of the planted anomalies.
+- Your review list has about 30 rows, each with a reason and a suggested action.
+- You report precision and recall, and explain at least two misses.
+- You've posted your notebook and review list in the chapter group, and looked
+  at one other person's.
+
+## Additional resources
+
+- scikit-learn's [Outlier detection](https://scikit-learn.org/1.6/modules/outlier_detection.html)
+  guide, for the full set of methods.
+- The [comparison of anomaly detection algorithms](https://scikit-learn.org/1.6/auto_examples/miscellaneous/plot_anomaly_comparison.html)
+  example.
+- Zindi's [competitions page](https://zindi.world/competitions). Look for a past
+  challenge about fraud, failure or unusual events, and read how the winners
+  handled the lack of labels.

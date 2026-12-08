@@ -1,0 +1,179 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+k-means cannot start without `k`. In a supervised problem you can try different
+models and compare them on a validation set, because you have the answers. In
+clustering there are no answers to compare against. The data will not tell you
+the true number of groups; it can only tell you which choices describe the data
+more or less compactly.
+
+This lesson gives you three tools for the decision: the elbow method, the
+silhouette score, and your own judgement about what the clusters mean. Used
+together, they are much better than any single number.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to read an inertia curve and find an elbow.
+- What the silhouette score measures, and how to interpret it.
+- Why a statistically tidy clustering can still be useless.
+- How to check whether a clustering is stable.
+
+## The elbow method
+
+Fit k-means for a range of `k` values and record the inertia:
+
+```python
+inertias = []
+for k in range(1, 9):
+    model = KMeans(n_clusters=k, n_init=10, random_state=0).fit(X)
+    inertias.append(model.inertia_)
+```
+
+On the farm survey, the values are:
+
+| `k` | Inertia |
+| --- | --- |
+| 1 | 1,800.0 |
+| 2 | 1,035.2 |
+| 3 | 549.9 |
+| 4 | 372.7 |
+| 5 | 300.6 |
+| 6 | 269.6 |
+| 7 | 248.4 |
+| 8 | 229.8 |
+
+Plot `k` against inertia. The curve usually falls quickly at first, then more
+slowly. The point where it bends is the **elbow**. Here the biggest drops are
+from 1 to 2 and from 2 to 3, then from 3 to 4; after 4 the extra clusters buy
+much less tightness. That points to `k=4`.
+
+The elbow is a judgement, not a test. Some datasets have no clear bend, and
+some have several. If the curve is smooth, do not force an elbow: use the
+silhouette score and what you know about the problem.
+
+## The silhouette score
+
+The **silhouette score** asks, for each row, how much closer it is to its own
+cluster than to the nearest other cluster. For one row:
+
+- `a` is the mean distance to the other rows in its own cluster.
+- `b` is the mean distance to the rows in the nearest other cluster.
+- The silhouette is `(b - a) / max(a, b)`.
+
+The score is between -1 and 1:
+
+- near **1**: the row is well inside its cluster;
+- near **0**: the row sits on the boundary between two clusters;
+- **negative**: the row is closer to another cluster than to its own.
+
+The overall score is the mean over all rows. Compute it for each `k`:
+
+```python
+from sklearn.metrics import silhouette_score
+
+scores = []
+for k in range(2, 9):
+    labels = KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(X)
+    scores.append(silhouette_score(X, labels))
+```
+
+On the farm survey:
+
+| `k` | Silhouette |
+| --- | --- |
+| 2 | 0.453 |
+| 3 | 0.527 |
+| 4 | **0.537** |
+| 5 | 0.491 |
+| 6 | 0.435 |
+| 7 | 0.377 |
+| 8 | 0.360 |
+
+Four clusters have the highest mean silhouette, which agrees with the elbow.
+Notice that the score is not close to 1: real data is messy, and a score around
+0.5 is often a good result. The absolute number matters less than the shape of
+the curve.
+
+<Note title="Silhouette is expensive">
+  The score compares rows with each other, so its cost grows quickly with the
+  number of rows. On a large table, pass `sample_size=5000` and a
+  `random_state` to `silhouette_score` to estimate it from a sample.
+</Note>
+
+A silhouette plot shows one bar per row, grouped by cluster. Clusters with many
+bars below zero contain rows that may belong somewhere else. It is worth
+looking at even when the mean score is good, because a high average can hide
+one bad cluster.
+
+## Domain judgement and stability
+
+A clustering can be mathematically tidy and still be useless. Before you keep
+it, ask:
+
+- **Are the features relevant?** Clustering on a farm's distance to a road and
+  the colour of its gate will produce groups, but not useful ones.
+- **Do the groups mean something?** Can you describe each cluster in a sentence
+  and suggest an action for it?
+- **Are the groups stable?** Rerun k-means with different random seeds, or on
+  random 80% samples of the rows. If the same groups keep appearing, the result
+  is more trustworthy. If every run gives a different answer, the clusters are
+  probably an artefact of the algorithm.
+
+To compare two runs, use `adjusted_rand_score` from `sklearn.metrics`. It is 1
+when the two labellings agree perfectly, and about 0 when they are unrelated.
+On the farm survey, three runs with different seeds give an ARI of 1.0: the
+four groups are stable.
+
+Sometimes `k` is not yours to choose. A cooperative may be able to run three
+services, not four. In that case, fit `k=3` and describe the groups you get,
+rather than pretending the data chose for you.
+
+## Other scores
+
+Two other internal scores are common:
+
+- **Calinski-Harabasz**: the ratio of between-cluster to within-cluster
+  variance; higher is better.
+- **Davies-Bouldin**: the average similarity between each cluster and its
+  closest neighbour; lower is better.
+
+They are useful as a second opinion, but they share the same weakness as the
+silhouette: they reward compact, separated groups, whether or not those groups
+are meaningful. Do not optimise a score and stop thinking.
+
+## Assignment
+
+<Assignment>
+  1. Work through scikit-learn's example
+     [Selecting the number of clusters with silhouette analysis](https://scikit-learn.org/1.6/auto_examples/cluster/plot_kmeans_silhouette_analysis.html).
+     It draws the silhouette plot for several values of `k`.
+  2. Read the "Clustering performance evaluation" section of the
+     [Clustering](https://scikit-learn.org/1.6/modules/clustering.html) guide.
+  3. Complete the [practice notebook](#notebook) for this lesson. It plots the
+     elbow, the silhouette curve and a silhouette plot, then checks stability.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Why can't you choose `k` by picking the smallest inertia?](#the-elbow-method)
+- [What does an elbow in the inertia curve mean?](#the-elbow-method)
+- [What do a silhouette score near 1, near 0 and below 0 mean?](#the-silhouette-score)
+- [Why might a high silhouette score still give useless clusters?](#domain-judgement-and-stability)
+- [How can you check whether a clustering is stable?](#domain-judgement-and-stability)
+- [What do Calinski-Harabasz and Davies-Bouldin measure?](#other-scores)
+
+## Additional resources
+
+- scikit-learn's [Clustering performance evaluation](https://scikit-learn.org/1.6/modules/clustering.html#clustering-performance-evaluation)
+  guide.
+- The [silhouette analysis example](https://scikit-learn.org/1.6/auto_examples/cluster/plot_kmeans_silhouette_analysis.html)
+  again, this time changing the number of clusters and the sample size.
+- [k-means clustering](https://jakevdp.github.io/PythonDataScienceHandbook/05.11-k-means.html)
+  in the *Python Data Science Handbook*, which includes a short discussion of
+  choosing `k`.

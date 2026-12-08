@@ -48,7 +48,7 @@ export function Journey() {
       <p className="journey-foot">
         {done > 0
           ? `You've completed ${done} of ${allSlugs.length} published lessons and projects.`
-          : `${allSlugs.length} lessons and projects published so far, with more being written.`}
+          : `${allSlugs.length} lessons and projects to work through.`}
       </p>
     </div>
   );

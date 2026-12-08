@@ -1,0 +1,224 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+
+## Introduction
+
+Every model in the course so far has been **supervised**: you had a column of
+answers, such as a yield or a disease flag, and the model learned to predict
+it. Most data does not come with answers. A cooperative has a survey of its
+members but no column saying which kind of farmer each one is. A shop has
+sales records but no label saying which customers behave alike. A weather
+service has years of readings but no list of which stations are similar.
+
+Unsupervised learning looks for structure in the features themselves. The
+most common tool is **clustering**: putting rows that resemble each other into
+groups. You have already used distance in the maths section; clustering turns
+that distance into a decision about which rows belong together. Now you will do
+it on real-shaped tables, with all the awkward choices that come with them.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What clustering is, and how it differs from supervised learning.
+- How k-means alternates between assigning rows and moving cluster centres.
+- Why you scale features before measuring distance.
+- How to fit k-means in scikit-learn and read its clusters.
+
+## What clustering is
+
+Clustering takes a table of features, `X`, with no target `y`, and returns a
+group number for each row. The groups are called **clusters**. Rows in the same
+cluster should be more similar to each other than to rows in other clusters.
+
+Two warnings before you start:
+
+- There is no single correct answer. Different features, scaling and numbers of
+  clusters give different groupings. A clustering is useful if it helps someone
+  make a decision, not if it matches a hidden truth.
+- A cluster number is just a name. Cluster 0 is not better or worse than
+  cluster 3. You have to look at the rows and decide what each group means.
+
+Clustering is useful for market segmentation, grouping similar locations,
+finding duplicate records, compressing images, and creating new features for a
+supervised model. On Zindi it is often a first look at a dataset: which rows
+belong together, and which rows do not fit anywhere?
+
+## How k-means works
+
+**k-means** is the simplest and most widely used clustering algorithm. You
+choose the number of clusters, `k`, and it repeats two steps:
+
+1. **Assign** each row to the nearest centre.
+2. **Move** each centre to the mean of the rows assigned to it.
+
+It starts with `k` centres, often chosen at random from the data. scikit-learn
+defaults to **k-means++**, which chooses starting centres that are spread out.
+Then the algorithm alternates until the assignments stop changing.
+
+The quantity it minimises is **inertia**: the sum of squared distances from
+each row to its own centre. A lower inertia means tighter clusters. Inertia
+always falls when you add more clusters, even if the extra clusters are not
+useful, so it cannot choose `k` for you. The next lesson is about that choice.
+
+<Note title="Two things k-means assumes">
+  k-means works best when clusters are roughly round, similar in size, and
+  separated by clear gaps. It also uses straight-line distance, so a feature
+  measured in hundreds can drown out one measured between 0 and 1.
+</Note>
+
+Because the starting centres are random, two runs can give different answers.
+scikit-learn runs the algorithm several times and keeps the best result; that
+is what `n_init` controls. A high `n_init` costs more time but makes the answer
+more reliable.
+
+## Scale the features first
+
+Look at the units in the farm survey:
+
+| Feature | Typical range |
+| --- | --- |
+| `plot_ha` | 0.2 to 6.5 |
+| `maize_share` | 0 to 1 |
+| `fertiliser_kg_ha` | 0 to 300 |
+| `distance_to_market_km` | 1 to 75 |
+| `off_farm_income_mwk_month` | 0 to 745 |
+
+A difference of 50 in income is small; a difference of 50 in `maize_share` is
+impossible. If you cluster the raw table, distance is dominated by the columns
+with the biggest numbers. **Standardise** each feature first, so every column
+has mean 0 and standard deviation 1:
+
+```python
+from sklearn.preprocessing import StandardScaler
+
+features = [
+    "plot_ha",
+    "maize_share",
+    "fertiliser_kg_ha",
+    "distance_to_market_km",
+    "off_farm_income_mwk_month",
+]
+scaler = StandardScaler()
+X = scaler.fit_transform(farms[features])
+```
+
+Keep the scaler. You will need it to turn the cluster centres back into
+hectares, kilograms and kwacha.
+
+## Fit k-means in scikit-learn
+
+```python
+from sklearn.cluster import KMeans
+
+model = KMeans(n_clusters=4, n_init=10, random_state=0)
+labels = model.fit_predict(X)
+model.inertia_          # 372.7
+```
+
+`fit_predict` does both jobs: it fits the model and returns one label per row.
+The labels are stored in `model.labels_` as well. On the made-up farm survey,
+the four clusters contain 85, 90, 91 and 94 farms.
+
+## Reading the clusters
+
+The labels themselves tell you nothing. The next step is to compare the
+features across clusters:
+
+```python
+profile = (
+    farms.assign(cluster=labels)
+    .groupby("cluster")[features]
+    .mean()
+    .round(1)
+    .sort_values("plot_ha")
+)
+profile
+```
+
+```text
+         plot_ha  maize_share  fertiliser_kg_ha  distance_to_market_km  off_farm_income_mwk_month
+cluster
+3            0.8          0.1             119.3                    8.0                      246.5
+2            0.8          0.8               9.7                   14.2                       51.9
+0            1.2          0.5              52.2                   16.3                      433.2
+1            4.1          0.7             179.7                   31.3                      116.9
+```
+
+Now the groups have a story:
+
+- Cluster 1 farms the most land, uses the most fertiliser and is farthest from
+  a market: commercial maize farms.
+- Cluster 2 has little land, grows mostly maize, uses almost no fertiliser and
+  has low off-farm income: subsistence maize farms.
+- Cluster 0 has more land than cluster 2, a mixed maize share and the highest
+  off-farm income: diversified smallholders.
+- Cluster 3 has little land, grows almost no maize, uses a fair amount of
+  fertiliser and is close to a market: market gardeners.
+
+Those names are a judgement, not a result. Another analyst might call cluster 0
+"salaried households with a small farm". The test is whether the name helps
+someone act.
+
+You can also turn the centres back into the original units:
+
+```python
+centres = pd.DataFrame(
+    scaler.inverse_transform(model.cluster_centers_),
+    columns=features,
+)
+```
+
+## When k-means is the wrong tool
+
+k-means is a good default, not a universal answer. It struggles when:
+
+- clusters are long, curved or nested, like two crescents;
+- clusters have very different densities;
+- the data contains strong outliers, which pull centres towards them;
+- features are mostly categories, where "distance" is not obvious.
+
+The next lesson shows how to choose `k`; the one after that introduces
+hierarchical and density-based methods that handle some of these cases better.
+
+## Assignment
+
+<Assignment>
+  1. Read the "Overview of clustering methods" and "K-means" sections of
+     scikit-learn's [Clustering](https://scikit-learn.org/1.6/modules/clustering.html)
+     guide.
+  2. Try the [practice notebook](#notebook) for this lesson. Scale the farm
+     survey, fit four clusters, and name the segments.
+  3. Watch the video below if you like seeing the two steps drawn out.
+</Assignment>
+
+<Watch
+  href="https://www.youtube.com/watch?v=4b5d3muPQmA"
+  title="StatQuest: K-means clustering"
+  by="StatQuest with Josh Starmer"
+>
+  A short whiteboard walk through assignment, update and the inertia curve.
+</Watch>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What is the difference between supervised learning and clustering?](#what-clustering-is)
+- [Why is there no single correct clustering?](#what-clustering-is)
+- [Walk through one round of k-means: what happens to the centres?](#how-k-means-works)
+- [What is inertia, and why does it always fall as `k` grows?](#how-k-means-works)
+- [Why standardise features before clustering?](#scale-the-features-first)
+- [What do the numbers in `labels` mean?](#reading-the-clusters)
+- [Name two kinds of data where k-means is a poor choice.](#when-k-means-is-the-wrong-tool)
+
+## Additional resources
+
+- scikit-learn's [Clustering](https://scikit-learn.org/1.6/modules/clustering.html)
+  guide, especially the comparison table of methods.
+- The [k-means](https://scikit-learn.org/1.6/modules/clustering.html#k-means)
+  section of the user guide.
+- scikit-learn's example on the
+  [importance of feature scaling](https://scikit-learn.org/1.6/auto_examples/preprocessing/plot_scaling_importance.html).
+- [Clustering](https://jakevdp.github.io/PythonDataScienceHandbook/05.11-k-means.html)
+  in the *Python Data Science Handbook*, for another worked example.

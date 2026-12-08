@@ -1,0 +1,196 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+
+## Introduction
+
+k-means gives you round clusters of roughly equal size, and it needs `k` before
+it starts. Neither is always a good fit. Some data forms long curved groups;
+some has a few dense patches surrounded by sparse noise; sometimes you want to
+see the whole hierarchy of merges rather than commit to one number of clusters.
+
+This lesson introduces two families of methods that relax those assumptions:
+**hierarchical clustering**, which builds a tree of merges, and **density-based
+clustering**, which grows clusters out of regions where points are packed
+closely together.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How agglomerative clustering builds a dendrogram, and how to cut it.
+- How DBSCAN finds clusters of arbitrary shape and labels noise.
+- What `eps` and `min_samples` control, and how to choose them.
+- When to use k-means, hierarchical clustering or DBSCAN.
+
+## Hierarchical clustering
+
+**Agglomerative** clustering works from the bottom up:
+
+1. Start with every row as its own cluster.
+2. Find the two closest clusters and merge them.
+3. Repeat until everything is in one cluster.
+
+The result is a tree called a **dendrogram**. The height at which two branches
+join is the distance between the clusters that were merged. A long vertical
+jump suggests a natural place to cut the tree.
+
+```python
+from sklearn.cluster import AgglomerativeClustering
+
+hc = AgglomerativeClustering(n_clusters=4, linkage="ward")
+hc_labels = hc.fit_predict(X)
+```
+
+The **linkage** rule decides which two clusters are "closest":
+
+- `ward` minimises the increase in within-cluster variance. It is the usual
+  default for Euclidean distance.
+- `average` uses the mean distance between all pairs of points in the two
+  clusters.
+- `complete` uses the largest distance between a point in one cluster and a
+  point in the other.
+- `single` uses the smallest distance. It can follow long chains, which is
+  useful for some shapes but tends to produce one long cluster.
+
+You can draw the tree with SciPy, which Colab includes:
+
+```python
+from scipy.cluster.hierarchy import dendrogram, linkage
+
+Z = linkage(X[:60], method="ward")
+dendrogram(Z, truncate_mode="lastp", p=20, leaf_rotation=90)
+```
+
+On the farm survey, agglomerative clustering with four clusters agrees closely
+with k-means: the adjusted Rand score between the two labellings is about 0.96.
+They are not identical, because they optimise different objectives.
+
+Hierarchical clustering is useful when you want to inspect the whole tree, or
+when you do not know `k`. Its weakness is cost: it needs a distance between
+every pair of rows, so memory grows with the square of the number of rows. It is
+fine for a few thousand rows and painful for millions.
+
+## Density-based clustering
+
+**DBSCAN** defines a cluster as a connected region of high density. It has two
+settings:
+
+- `eps`: the radius of a neighbourhood.
+- `min_samples`: how many neighbours a point needs to be a **core point**.
+
+A core point has at least `min_samples` points within `eps`, including itself.
+Clusters grow by connecting core points that are close to each other, plus the
+points on their edge. Points that are not close to any core point are labelled **noise**
+with the label `-1`.
+
+```python
+from sklearn.cluster import DBSCAN
+
+db = DBSCAN(eps=0.9, min_samples=8)
+db_labels = db.fit_predict(X)
+```
+
+DBSCAN has two big advantages: it does not need `k`, and it can follow curved
+shapes. It also has two big costs: the result depends heavily on `eps` and
+`min_samples`, and a single `eps` struggles when clusters have very different
+densities.
+
+The classic demonstration is two interlocking crescents:
+
+```python
+from sklearn.datasets import make_moons
+
+X_moons, y_moons = make_moons(n_samples=300, noise=0.06, random_state=0)
+```
+
+k-means splits the crescents down the middle, because it can only draw straight
+boundaries between centres. DBSCAN follows each crescent and labels almost
+nothing as noise. In the notebook, k-means scores about 0.47 against the true
+crescents on the adjusted Rand score; DBSCAN scores about 0.99.
+
+<Note title="Scale before DBSCAN">
+  `eps` is a distance in the same units as your features. Standardise first, or
+  a feature measured in thousands will decide the neighbourhood on its own.
+</Note>
+
+To choose `eps`, sort each point's distance to its `min_samples`-th nearest
+neighbour and plot the sorted distances. The "knee" of that curve is a
+reasonable starting point. Then try a few values around it.
+
+**HDBSCAN** builds a hierarchy across different densities, so it needs less
+tuning than DBSCAN. scikit-learn 1.6 includes it:
+
+```python
+from sklearn.cluster import HDBSCAN
+
+hdb = HDBSCAN(min_cluster_size=20)
+hdb_labels = hdb.fit_predict(X)
+```
+
+On the farm survey, DBSCAN does not find four neat groups. With `eps=0.9` it
+finds three clusters and leaves 23 farms as noise; with `eps=1.2` it finds two.
+The four farm types overlap in feature space, and DBSCAN prefers dense,
+well-separated regions. That is useful information: it tells you the boundaries
+between the segments are not sharp.
+
+## Choosing a method
+
+| Method | Good for | Watch out for |
+| --- | --- | --- |
+| k-means | Compact, round clusters; large data | Must choose `k`; sensitive to scale and outliers |
+| Agglomerative | Small data; wanting a tree or unknown `k` | Memory grows with the square of rows |
+| DBSCAN | Curved shapes; noise; unknown `k` | Sensitive to `eps` and `min_samples`; one density |
+| HDBSCAN | Curved shapes with varying density | Fewer implementations; still needs scaling |
+
+A sensible workflow is to start with k-means because it is fast and easy to
+explain, plot the result, and then try DBSCAN or hierarchical clustering if the
+shape of the data suggests k-means is forcing the wrong boundaries.
+
+## Assignment
+
+<Assignment>
+  1. Read the "Hierarchical clustering" and "DBSCAN" sections of scikit-learn's
+     [Clustering](https://scikit-learn.org/1.6/modules/clustering.html) guide.
+  2. Run scikit-learn's [DBSCAN demo](https://scikit-learn.org/1.6/auto_examples/cluster/plot_dbscan.html)
+     in Colab, then change `eps` and `min_samples` and describe what happens to
+     the clusters and the noise.
+  3. Complete the [practice notebook](#notebook) for this lesson. It draws a
+     dendrogram, compares agglomerative clustering with k-means, and uses
+     DBSCAN on two crescents.
+</Assignment>
+
+<Watch
+  href="https://www.youtube.com/watch?v=7xHsRkOdVwo"
+  title="StatQuest: Hierarchical Clustering"
+  by="StatQuest with Josh Starmer"
+>
+  How the dendrogram is built, and how to cut it.
+</Watch>
+
+<Watch
+  href="https://www.youtube.com/watch?v=RDZUdRSDOok"
+  title="Clustering with DBSCAN, Clearly Explained"
+  by="StatQuest with Josh Starmer"
+>
+  Core points, border points and noise, drawn step by step.
+</Watch>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [How does agglomerative clustering build its tree?](#hierarchical-clustering)
+- [What does the height of a merge in a dendrogram mean?](#hierarchical-clustering)
+- [What is the difference between `ward`, `average`, `complete` and `single` linkage?](#hierarchical-clustering)
+- [What makes a point a core point in DBSCAN?](#density-based-clustering)
+- [What does the label `-1` mean?](#density-based-clustering)
+- [Why does DBSCAN need scaled features?](#density-based-clustering)
+- [When would you choose DBSCAN over k-means?](#choosing-a-method)
+
+## Additional resources
+
+- scikit-learn's [Comparing different clustering algorithms on toy datasets](https://scikit-learn.org/1.6/auto_examples/cluster/plot_cluster_comparison.html)
+  example, which puts k-means, agglomerative clustering and DBSCAN side by side.
+- The [HDBSCAN](https://scikit-learn.org/1.6/modules/clustering.html#hdbscan)
+  section of the user guide.
+- scikit-learn's [DBSCAN demo](https://scikit-learn.org/1.6/auto_examples/cluster/plot_dbscan.html).

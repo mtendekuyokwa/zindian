@@ -1,0 +1,130 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A farmers' cooperative has surveyed 360 members. It knows each farm's size, how
+much of the land is maize, how much fertiliser it uses, how far it is from a
+market, and how much off-farm income the household earns. It does **not** know
+which farms belong together, and it has no budget to visit everyone.
+
+Your job is to find a small number of segments, describe them in plain
+language, and recommend one service for each. There is no leaderboard and no
+single right answer. A good answer is one that another person can reproduce and
+act on.
+
+<Note title="This data is made up" variant="critical">
+  The farms, their features and their segments were generated for practice.
+  The patterns are plausible for smallholder farming in Malawi, but every
+  number is invented. Don't quote them.
+</Note>
+
+## The data
+
+The starter notebook saves `farm-segments.csv`, with 360 rows and six columns:
+
+| Column | Meaning |
+| --- | --- |
+| `farm_id` | Which farm |
+| `plot_ha` | Land farmed, in hectares |
+| `maize_share` | Share of that land planted with maize (0 to 1) |
+| `fertiliser_kg_ha` | Fertiliser applied, in kg per hectare |
+| `distance_to_market_km` | Distance to the nearest market |
+| `off_farm_income_mwk_month` | Off-farm income, in kwacha per month |
+
+There are no missing values. The four farm types are not in the file; finding
+them is the exercise.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) and run its first cell. Then complete
+  each requirement in its own cell. If you're stuck for a while, try the
+  [hints](#hints).
+
+  1. **Explore and prepare.** Check the shape, missing values and summary
+     statistics. Scale the five features into `X`, keeping the scaler. Write two
+     or three sentences about which features vary most.
+     <Revisit>[Scale the features first](/lessons/k-means#scale-the-features-first)</Revisit>
+  2. **Choose `k`.** Fit k-means for `k` from 1 to 8 and record inertia and
+     silhouette for each. Plot both and choose a value. Write down why.
+     <Revisit>[The elbow method](/lessons/choosing-k#the-elbow-method), [The silhouette score](/lessons/choosing-k#the-silhouette-score)</Revisit>
+  3. **Fit and profile.** Fit your chosen model with `random_state=0` and
+     `n_init=10`. Add the labels to `farms`, build a table of mean feature values
+     per cluster, and give every cluster a short name and a one-sentence
+     description.
+     <Revisit>[Reading the clusters](/lessons/k-means#reading-the-clusters)</Revisit>
+  4. **Check stability.** Run the same k-means on 80% of the farms with several
+     random seeds, and compare each run with your full-data labels using
+     `adjusted_rand_score`. Then try agglomerative clustering or DBSCAN.
+     <Revisit>[Domain judgement and stability](/lessons/choosing-k#domain-judgement-and-stability), [Choosing a method](/lessons/hierarchical-and-density#choosing-a-method)</Revisit>
+  5. **Recommend.** For each segment, write one concrete service the
+     cooperative could offer, and one thing you would want to know before
+     launching it. Use the profile, not just the name.
+  6. **Reflect.** In a text cell, say which `k` you chose and why, which clusters
+     are most and least convincing, and what you would collect next time.
+</Assignment>
+
+## Hints
+
+Open these only when you've been stuck for a while. Each one nudges; none gives
+the answer.
+
+<Hint title="Requirement 1: the features have very different units">
+  A difference of 100 kwacha and a difference of 100 hectares are not the same
+  thing. Use `StandardScaler` on `farms[features]` before any distance-based
+  method. Keep the fitted scaler so you can turn centres back into real units.
+</Hint>
+
+<Hint title="Requirement 2: the elbow is not a formula">
+  Plot inertia and silhouette side by side. Inertia will always fall; look for
+  the point after which it falls much more slowly. The silhouette has a clear
+  maximum on this data, but do not assume it always will.
+</Hint>
+
+<Hint title="Requirement 3: cluster numbers are arbitrary">
+  Running k-means again can swap cluster 0 and cluster 3. Name clusters from
+  their profile table, not from their number. Sort the table by `plot_ha` to
+  make the differences easier to see.
+</Hint>
+
+<Hint title="Requirement 4: comparing runs with different labels">
+  The cluster numbers can change between runs, so compare the groupings, not
+  the numbers. `adjusted_rand_score` does this: 1 means the same grouping,
+  about 0 means unrelated. On an 80% subset, compare `labels[idx]` with the
+  subset run, using the same `idx` you sampled.
+</Hint>
+
+<Hint title="Requirement 4: DBSCAN may not find four groups">
+  That is a result, not a failure. Try a few values of `eps` and report how many
+  clusters and noise points you get. If the segments overlap, a density method
+  will merge them or call the edges noise.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- Your prepared table has shape **(360, 5)** and no missing values.
+- For `k=4`, inertia is about **373** and the silhouette score about **0.54**.
+- The four cluster sizes are all between **80 and 100** farms.
+- Your profile table separates a large, heavily fertilised maize group; a
+  small, maize-heavy, low-input group; a mixed group with high off-farm income;
+  and a small, market-close group with little maize.
+- Rerunning k-means with different seeds gives an adjusted Rand score above
+  **0.8**.
+- Every segment has a name, a one-sentence description and a recommended
+  service.
+- You've posted your notebook in the chapter group, and looked at one other
+  person's segments.
+
+## Additional resources
+
+- scikit-learn's [Clustering](https://scikit-learn.org/1.6/modules/clustering.html)
+  guide, for the full list of methods and their assumptions.
+- The World Bank's [Living Standards Measurement Study](https://www.worldbank.org/en/programs/lsms),
+  which publishes real household and farm surveys, including for Malawi. Look
+  at which questions a real survey asks.
+- Zindi's [competitions page](https://zindi.world/competitions). Find a past
+  challenge with a segmentation or grouping task and read how the winners
+  described their groups.

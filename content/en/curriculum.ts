@@ -453,7 +453,7 @@ export const curriculum: LearningPath[] = [
     slug: "machine-learning",
     title: "Machine Learning",
     description:
-      "Train classic models, build a neural network from scratch, then use PyTorch.",
+      "Train classic models, find structure without labels, build a neural network from scratch, then use PyTorch.",
     courses: [
       {
         slug: "classic-ml",
@@ -575,6 +575,93 @@ export const curriculum: LearningPath[] = [
                   "Compare linear models, forests and boosting by cross-validation on non-linear data, tune LightGBM, and submit.",
                 type: "project",
                 notebook: "maize-trials-competition.ipynb",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "unsupervised-learning",
+        title: "Unsupervised Learning",
+        description:
+          "Find structure without labels: cluster similar rows, compress many features, and flag records that do not fit.",
+        sections: [
+          {
+            slug: "clustering",
+            title: "Clustering",
+            description: "Group similar rows without being told the groups in advance.",
+            lessons: [
+              {
+                slug: "k-means",
+                title: "K-means",
+                description:
+                  "Put rows into k groups by repeatedly assigning them to the nearest centre and moving the centres to the group mean.",
+                type: "lesson",
+                notebook: "k-means.ipynb",
+              },
+              {
+                slug: "choosing-k",
+                title: "Choosing the number of clusters",
+                description:
+                  "Use the elbow, the silhouette score and judgement to decide how many clusters the data supports.",
+                type: "lesson",
+                notebook: "choosing-k.ipynb",
+              },
+              {
+                slug: "hierarchical-and-density",
+                title: "Hierarchical and density-based clustering",
+                description:
+                  "Build a tree of merges, or grow clusters from dense regions and leave noise out.",
+                type: "lesson",
+                notebook: "hierarchical-and-density.ipynb",
+              },
+              {
+                slug: "project-market-segmentation",
+                title: "Project: Market segmentation",
+                description:
+                  "Find and name farm segments in a made-up survey, then recommend a service for each.",
+                type: "project",
+                notebook: "clustering.ipynb",
+              },
+            ],
+          },
+          {
+            slug: "dimensionality-and-anomalies",
+            title: "Dimensionality Reduction and Anomalies",
+            description:
+              "Compress many features into a few, visualise high-dimensional data, and find unusual records.",
+            lessons: [
+              {
+                slug: "pca",
+                title: "Principal component analysis",
+                description:
+                  "Replace correlated features with a few components that keep most of the variation.",
+                type: "lesson",
+                notebook: "pca.ipynb",
+              },
+              {
+                slug: "tsne-and-umap",
+                title: "Visualising with t-SNE and UMAP",
+                description:
+                  "Make honest two-dimensional pictures of high-dimensional data with t-SNE and UMAP.",
+                type: "lesson",
+                notebook: "tsne-and-umap.ipynb",
+              },
+              {
+                slug: "anomaly-detection",
+                title: "Finding unusual rows",
+                description:
+                  "Flag rows that do not fit the pattern using robust z-scores, Isolation Forest and Local Outlier Factor.",
+                type: "lesson",
+                notebook: "anomaly-detection.ipynb",
+              },
+              {
+                slug: "project-flag-suspicious-records",
+                title: "Project: Flag suspicious records",
+                description:
+                  "Build a review list of suspicious delivery records, with reasons, and evaluate what you caught.",
+                type: "project",
+                notebook: "suspicious-records.ipynb",
               },
             ],
           },

@@ -1,0 +1,209 @@
+import { Assignment, Note, Watch } from "~/components/lesson";
+
+## Introduction
+
+The farm survey has five features. Five is easy to hold in your head, but a
+satellite image has thousands of bands, a text dataset has thousands of word
+counts, and a sensor record has a reading every second. Many of those columns
+are correlated: farms with more land also use more fertiliser; pixels next to
+each other are almost the same colour.
+
+**Principal component analysis** (PCA) replaces many correlated features with a
+few new ones that keep most of the variation. It is a compression tool, a
+visualisation tool and sometimes a modelling tool. It is also easy to misuse,
+because the new features are combinations of the old ones and no longer have
+simple names.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What a principal component is, and why the first one points along the most
+  variation.
+- How to fit PCA, read the explained variance and interpret loadings.
+- How to choose how many components to keep.
+- When PCA helps, and when it throws away the signal.
+
+## The idea behind PCA
+
+Standardise the features first, so every column has mean 0 and standard
+deviation 1. PCA then looks for a direction through the data along which the
+points are most spread out. That is the **first principal component**. It then
+finds the next direction that is perpendicular to the first and explains as
+much of the remaining variation as possible, and so on.
+
+Each component has two useful parts:
+
+- **Loadings**: how much each original feature contributes to the component.
+  A large positive loading means the feature pushes the score up; a large
+  negative loading means it pushes the score down.
+- **Scores**: where each row sits along the component. These are the new
+  features.
+
+The components are ordered: the first explains the most variance, the second
+the next most, and so on. The total variance is unchanged; PCA only rotates the
+data and then drops the directions with little variation.
+
+<Note title="PCA is not a feature-selection method">
+  A component is a weighted sum of **all** the original features. You cannot
+  say "PC1 is rainfall". You can say "PC1 rises with rainfall, fertiliser and
+  farm size, and falls with off-farm income", which is often enough to
+  interpret it, but the original columns are still there if you need them.
+</Note>
+
+## Fit PCA in scikit-learn
+
+```python
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+
+scaler = StandardScaler()
+X = scaler.fit_transform(farms[features])
+
+pca = PCA()
+scores = pca.fit_transform(X)
+
+pca.explained_variance_ratio_
+```
+
+On the farm survey:
+
+```text
+array([0.477, 0.290, 0.139, 0.069, 0.025])
+```
+
+The first component keeps 47.7% of the variance, the second 29.0%, and the two
+together 76.7%. The last component keeps only 2.5%, so it contributes very
+little.
+
+`pca.explained_variance_ratio_` always sums to 1 when you keep every component.
+The cumulative sum tells you how many components you need to reach a target:
+
+```python
+pca.explained_variance_ratio_.cumsum()
+# array([0.477, 0.767, 0.907, 0.975, 1.000])
+```
+
+Two components pass 75%, three pass 90%, and four pass 97.5%.
+
+## Reading the loadings
+
+```python
+loadings = pd.DataFrame(
+    pca.components_.T,
+    index=features,
+    columns=[f"PC{i + 1}" for i in range(len(features))],
+)
+loadings[["PC1", "PC2"]].round(2)
+```
+
+```text
+                            PC1   PC2
+plot_ha                    0.57  0.26
+maize_share                0.40 -0.58
+fertiliser_kg_ha           0.36  0.60
+distance_to_market_km      0.52  0.05
+off_farm_income_mwk_month -0.33  0.48
+```
+
+Read the signs together, not one at a time:
+
+- **PC1** rises with plot size, maize share, fertiliser and distance, and falls
+  with off-farm income. High PC1 means a large, maize-heavy, commercial farm
+  far from a market; low PC1 means a small farm close to a market with more
+  off-farm income.
+- **PC2** rises with fertiliser and off-farm income, and falls with maize share.
+  High PC2 means a market gardener or diversified household that spends on
+  inputs but grows less maize.
+
+Those interpretations match the four segments you found by clustering, which is
+a good sign: two different methods are seeing the same structure.
+
+## How many components?
+
+There is no universal rule. Three approaches are common:
+
+- **Cumulative variance**: keep enough components to reach 80%, 90% or 95%,
+  depending on how much detail you can afford to lose.
+- **Scree plot**: plot the variance ratio of each component and look for the
+  point where the curve flattens. Components after the flattening add little.
+- **Downstream use**: if you are making a two-dimensional picture, keep two. If
+  you are feeding a supervised model, use cross-validation to compare the model
+  with and without PCA, and keep PCA only if it improves validation performance.
+
+For the farm survey, two components are enough for a picture, and three or four
+are enough to reconstruct the table closely. The last component can be dropped
+with little loss.
+
+## What you lose
+
+With two components, you can reconstruct an approximation of the scaled data:
+
+```python
+pca2 = PCA(n_components=2)
+X2 = pca2.fit_transform(X)
+X_approx = pca2.inverse_transform(X2)
+```
+
+The mean squared reconstruction error is about **0.233** with two components,
+and about **0.025** with four. The two-component version is still useful for a
+scatter plot, but it has thrown away a quarter of the variation. Which farms are
+worst represented? Often the unusual ones, which may be exactly the farms you
+care about.
+
+## Cautions
+
+- **Scale first.** PCA maximises variance, and variance depends on units. A
+  column measured in thousands will dominate an unscaled analysis.
+- **PCA is linear.** It finds straight directions. Curved structure, such as two
+  crescents, may need a method like t-SNE or UMAP to visualise.
+- **Variance is not usefulness.** A direction with low variance can still be
+  the one that predicts the target. PCA does not know about `y`.
+- **Outliers matter.** A few extreme rows can pull a component towards them.
+  Check the data before fitting, or use a robust variant.
+- **Fit inside cross-validation.** If you use PCA before a supervised model,
+  fit the scaler and PCA on the training folds only. Fitting them on all the
+  data leaks information from validation rows.
+
+## Assignment
+
+<Assignment>
+  1. Read the [PCA](https://scikit-learn.org/1.6/modules/decomposition.html#principal-component-analysis-pca)
+     section of scikit-learn's decomposition guide.
+  2. Work through scikit-learn's [PCA demonstration](https://scikit-learn.org/1.6/auto_examples/decomposition/plot_pca_iris.html),
+     which draws the components on a two-dimensional dataset.
+  3. Complete the [practice notebook](#notebook) for this lesson. It fits PCA to
+     the farm survey, reads the loadings and reconstructs the data from two and
+     four components.
+</Assignment>
+
+<Watch
+  href="https://www.youtube.com/watch?v=FgakZw6K1QQ"
+  title="StatQuest: Principal Component Analysis (PCA), Step-by-Step"
+  by="StatQuest with Josh Starmer"
+>
+  A slow, visual build-up from the first component to the full projection.
+</Watch>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What does the first principal component point along?](#the-idea-behind-pca)
+- [What is the difference between a loading and a score?](#the-idea-behind-pca)
+- [Why is it misleading to call PC1 "rainfall"?](#the-idea-behind-pca)
+- [How much variance do the first two components keep on the farm survey?](#fit-pca-in-scikit-learn)
+- [How can you choose how many components to keep?](#how-many-components)
+- [What does the reconstruction error tell you?](#what-you-lose)
+- [Why must you scale features before PCA?](#cautions)
+- [Why should PCA be fitted inside cross-validation?](#cautions)
+
+## Additional resources
+
+- scikit-learn's [decomposition](https://scikit-learn.org/1.6/modules/decomposition.html)
+  guide, including incremental PCA for data that does not fit in memory.
+- The [PCA demonstration](https://scikit-learn.org/1.6/auto_examples/decomposition/plot_pca_iris.html)
+  example.
+- [Principal Component Analysis](https://jakevdp.github.io/PythonDataScienceHandbook/05.09-principal-component-analysis.html)
+  in the *Python Data Science Handbook*, for a longer worked example.
