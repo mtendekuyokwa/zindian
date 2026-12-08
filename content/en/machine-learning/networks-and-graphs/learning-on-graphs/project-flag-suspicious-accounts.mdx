@@ -1,0 +1,106 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A payments team has one transaction network: 300 accounts, over 600
+transfers. Hidden inside is a small ring of accounts passing money mainly to
+each other. Nobody has labelled it. Build a short review list with reasons,
+then use `score()` to see what you caught.
+
+<Note title="This network is made up" variant="critical">
+  The accounts, transfers and ring were generated for practice. Real rings
+  recruit gradually and camouflage with ordinary-looking payments. Your
+  recommendation must say what a denser, quieter ring would look like.
+</Note>
+
+## The data
+
+The starter notebook generates a 300-account undirected transaction graph
+(637 transfers) with one planted ring of 15 accounts that trade densely
+among themselves and sparsely with everyone else. A `score(ids)` helper
+compares a review list with the hidden ring. Use it only after building
+your list from the first three requirements.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) and run its first cell. Then complete
+  each requirement in its own cell. Try the [hints](#hints) only after you've
+  been stuck a while.
+
+  1. **Explore.** Print nodes, edges, mean degree and average clustering.
+     List the ten highest-clustering accounts. What would a ring look like
+     in these numbers?
+     <Revisit>[Nodes, edges and degrees](/lessons/representing-graphs#nodes-edges-and-degrees)</Revisit>
+  2. **Communities and density.** Run greedy modularity. For each community
+     of size at most 40, compute its density. Store the densest small
+     community's ids, sorted, in `community_ids`.
+     <Revisit>[Modularity](/lessons/community-detection#modularity-dense-inside-sparse-between)</Revisit>
+  3. **Anomaly ranking.** Features: degree, clustering, triangle count, mean
+     neighbour degree. Fit `IsolationForest(n_estimators=300,
+     random_state=0)`; take the 20 most anomalous as `iso_ids`.
+     <Revisit>[Finding unusual rows](/lessons/anomaly-detection#isolation-forest)</Revisit>
+  4. **Review list.** Choose the community, the Isolation Forest top 20,
+     their union or intersection (15–30 accounts). Store ids in
+     `review_ids`, then call `score(review_ids)`.
+  5. **Explain and recommend.** Write 4 to 6 sentences: how the list was
+     built, the `score()` result, who false alarms likely are, who may be
+     missed, and what to check before acting.
+</Assignment>
+
+## Hints
+
+<Hint title="Requirement 2: density is the ring's signature">
+  Ordinary communities in this graph have density under 0.2. A ring trading
+  mostly among itself sits far higher (the planted one is about 0.58 inside
+  its recovered community). Sort small communities by density and look at
+  the top one before reaching for models.
+</Hint>
+
+<Hint title="Requirement 3: rings are anomalies in feature space">
+  Ring accounts pile up triangles and clustering far beyond the graph
+  average. An Isolation Forest on structural features surfaces them without
+  labels — expect roughly 12 of the 15 ring members in its top 20, with the
+  rest of the list being merely busy accounts.
+</Hint>
+
+<Hint title="Requirement 4: the community list is the stronger claim">
+  The densest small community (19 accounts) contains all 15 ring members
+  plus 4 ordinary accounts that trade with them. Submitting exactly that
+  community is a defensible review list: 15 caught, 4 to clear by hand.
+  Unions grow the list; intersections shrink it. Justify your choice in
+  Requirement 5, whatever you pick.
+</Hint>
+
+<Hint title="Requirement 5: false alarms have explanations too">
+  The 4 ordinary accounts in the community trade with ring members — family
+  businesses, agents, shops. A review that treats membership as guilt will
+  burn trust. Recommend verification (amounts, timing, device data) over
+  automatic freezing, and record outcomes as labels for the next round.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The graph has **300 accounts** and **637 edges**.
+- Your densest small community has density about **0.58** (19 accounts).
+- Submitting that community scores **15 of 15 caught, 4 false alarms** via
+  `score()`.
+- Your Isolation Forest top 20 catches about **12** of the ring.
+- Your review list (15–30 accounts) is stored in `review_ids` and scored.
+- Your recommendation covers false alarms, missed looser rings, and a
+  verify-before-acting step.
+- You've posted your notebook in the chapter group and looked at one other
+  person's.
+
+## Additional resources
+
+- NetworkX's [community reference](https://networkx.org/documentation/stable/reference/algorithms/community.html)
+  for density and modularity tools.
+- scikit-learn's [Isolation Forest documentation](https://scikit-learn.org/stable/modules/outlier_detection.html#isolation-forest)
+  via the anomaly-detection lesson's guide.
+- PyTorch Geometric [documentation](https://pytorch-geometric.readthedocs.io/en/latest/)
+  if you want to try a GNN — remembering the homophily warning from
+  [Homophily](/lessons/message-passing-and-gnns#homophily-when-neighbours-agree).

@@ -1,0 +1,111 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Feature-based node classification treats nodes as independent rows. But if
+neighbours usually share the label — traders in one circle share a type —
+a node's neighbours are evidence about *itself*. **Graph neural networks**
+(GNNs) cash that in by repeatedly averaging each node's features with its
+neighbours' (**message passing**) before classifying.
+
+This lesson builds the smallest honest version: propagate features once,
+then a two-layer graph convolutional network (GCN), trained on just 30
+labelled nodes out of 90.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How neighbourhood averaging smooths features toward group centres.
+- How a two-layer GCN composes propagation with learned weights.
+- How semi-supervised evaluation works with few labels.
+- When propagation hurts instead of helps.
+
+## Message passing in one step
+
+Give each node a noisy feature vector (a group prototype plus noise). One
+propagation step replaces each vector with the average of its neighbours'
+vectors (plus its own, via a self-loop). Because neighbours mostly share
+the group, the average lands closer to the group prototype — noise cancels,
+signal survives.
+
+Measured with a nearest-centroid classifier on the 60 unlabelled nodes:
+raw features score **0.85**, one propagation step scores **1.00**. The graph
+did the cleaning.
+
+The normalisation matters: `A_hat = D^-1/2 (A + I) D^-1/2` weights each
+neighbour by both endpoints' degrees, so hubs do not shout over quiet nodes,
+and every node keeps a self-loop vote.
+
+## A two-layer GCN
+
+```python
+class GCN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.l1 = nn.Linear(5, 16)
+        self.l2 = nn.Linear(16, 3)
+
+    def forward(self, x, ah):
+        x = torch.relu(ah @ self.l1(x))   # propagate, then transform
+        return ah @ self.l2(x)            # propagate again, to classes
+```
+
+Training uses only the 30 labelled nodes (full-batch Adam, 250 steps); the
+other 60 are the test set. Result: GCN test accuracy **1.00**. A plain MLP
+on the same features and same 30 labels manages **0.72**. The 28-point gap
+is the graph's contribution, isolated by holding everything else equal.
+
+Two propagation steps reach two-hop neighbours — in community terms, most
+of your group. More layers are not automatically better: over-smoothing
+makes distant layers homogenise whole components into one vector.
+
+## Homophily: when neighbours agree
+
+Propagation assumes **homophily**: linked nodes tend to share labels. Our
+planted graph is homophilic by construction (90% of edges within-group).
+Fraud is the opposite: a fraudulent account transacts mostly with honest
+merchants, so neighbour averaging *launders* its features toward normal.
+
+<Note title="Check homophily before applying a GNN">
+  With labels on some edges, measure: what share of edges join same-labelled
+  nodes? High — propagation helps. Low (heterophily) — propagation hurts,
+  and you need signed, separated or attention-weighted aggregation instead.
+  The fraud project later in this section lives in the low-homophily world.
+</Note>
+
+## Libraries and scale
+
+PyTorch Geometric provides ready-made layers (`GCNConv`, `GATConv`) and
+mini-batch loaders for large graphs; our hand-rolled version is the same
+maths on a dense 90 by 90 matrix. At thousands of nodes, dense adjacency
+dies (90,000² numbers) and sparse message passing is mandatory. Reach for
+the library when the graph outgrows a matrix you can print — and keep the
+hand-rolled version in your head as the reference implementation.
+
+## Assignment
+
+<Assignment>
+  1. Browse PyTorch Geometric's [documentation](https://pytorch-geometric.readthedocs.io/en/latest/):
+     note how `Data` bundles features, edges and masks.
+  2. Complete the [practice notebook](#notebook) for this lesson. It builds
+     the normalised adjacency, one propagation step, the GCN, and the MLP
+     baseline.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Why does one propagation step improve the features here?](#message-passing-in-one-step)
+- [What does the symmetric normalisation prevent?](#message-passing-in-one-step)
+- [What do the GCN and MLP scores say about the graph's contribution?](#a-two-layer-gcn)
+- [What is homophily, and when does propagation hurt?](#homophily-when-neighbours-agree)
+- [Why does dense adjacency stop scaling?](#libraries-and-scale)
+
+## Additional resources
+
+- PyTorch Geometric [documentation](https://pytorch-geometric.readthedocs.io/en/latest/).
+- NetworkX's [tutorial](https://networkx.org/documentation/stable/tutorial.html)
+  for everything before the neural step.

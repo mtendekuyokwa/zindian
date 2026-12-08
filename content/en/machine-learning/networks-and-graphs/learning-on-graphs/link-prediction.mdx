@@ -1,0 +1,98 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Most pairs of nodes are not linked — yet. Links form: trader meets trader,
+account pays account, citation accumulates. **Link prediction** scores
+unlinked pairs by how likely an edge is hiding there (or will form next). It
+powers friend suggestions, missing-transaction recovery, and fraud-ring
+completion. This lesson hides edges from our planted graph and scores the
+classic rules honestly.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to hide edges and evaluate ranking methods without leakage.
+- What common neighbours, Jaccard, Adamic–Adar and preferential attachment compute.
+- How AUC and precision-at-k judge a ranking.
+- Why most candidate pairs bury the few true links.
+
+## Hide edges to learn honestly
+
+Shuffle all 331 edges (seeded), hide 33 of them, and delete them from the
+graph. Every score is computed on the mutilated graph `H`; hidden edges are
+the positive answers, sampled non-edges the negatives. Scoring on the full
+graph would leak the answers into the features — common neighbours of a
+hidden edge must be counted *without* the edge itself.
+
+## Common neighbours and friends of friends
+
+Two unlinked nodes in the same group share many neighbours; nodes across
+groups share almost none. Counting **common neighbours** already ranks
+hidden edges with AUC **0.66** on our graph (1.0 is perfect, 0.5 is chance).
+
+Refinements weight the shared neighbours:
+
+- **Jaccard**: common neighbours divided by the union of both neighbourhoods — punishes pairs where one node is a hub connected to everyone.
+- **Adamic–Adar**: each common neighbour contributes `1 / log(degree)` — a shared rare contact counts more than a shared celebrity.
+- **Preferential attachment**: product of degrees, no shared-neighbour logic at all.
+
+## Three scoring rules
+
+Measured against the same hidden edges and 300 sampled negatives:
+
+| Rule | AUC |
+| --- | --- |
+| Common neighbours | 0.66 |
+| Jaccard | 0.67 |
+| Adamic–Adar | 0.67 |
+| Preferential attachment | 0.49 |
+
+Shared-neighbour rules cluster together (they are cousins); preferential
+attachment is at chance here — our planted groups do not favour hubs for
+*new* within-group links, they favour proximity. On a graph where growth
+really is rich-get-richer, preferential attachment leads. The graph decides;
+measure, do not assume.
+
+## Precision at the top of the list
+
+AUC averages over all pairs. Operations live at the top of the list: review
+the top 20 suggestions. Ranking **every** non-edge of `H` (about 3,700 pairs)
+by Adamic–Adar, the top 20 contains just **1** of the 33 hidden edges.
+
+That sounds damning until you count candidates: roughly 970 within-group
+non-edges look structurally identical to the 33 hidden ones — the graph
+cannot tell a missing link from a link that simply never formed. Precision
+at the top is the honest operational number; AUC is the research summary.
+Report both, and design the review budget around the first.
+
+<Note title="Missing is not the same as future">
+  Hiding random edges tests recovery of *absent* structure. Predicting
+  *future* links needs a time split: train on edges before a date, test on
+  edges formed after. Random hiding overstates what you know about tomorrow.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read NetworkX's [link prediction reference](https://networkx.org/documentation/stable/reference/algorithms/link_prediction.html)
+     for each predictor's formula.
+  2. Complete the [practice notebook](#notebook) for this lesson. It hides 33
+     edges and compares all four rules by AUC and precision at 20.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Why hide edges before scoring, and score on the mutilated graph?](#hide-edges-to-learn-honestly)
+- [What does Adamic–Adar count that plain common neighbours do not?](#common-neighbours-and-friends-of-friends)
+- [How do the four rules rank here?](#three-scoring-rules)
+- [Why is precision in the top 20 so low despite a decent AUC?](#precision-at-the-top-of-the-list)
+- [How does predicting future links differ from recovering hidden ones?](#precision-at-the-top-of-the-list)
+
+## Additional resources
+
+- NetworkX's [link prediction documentation](https://networkx.org/documentation/stable/reference/algorithms/link_prediction.html).

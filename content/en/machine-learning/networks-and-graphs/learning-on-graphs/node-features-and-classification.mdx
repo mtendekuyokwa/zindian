@@ -1,0 +1,99 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Graphs come with structure you can turn into features: how connected a node
+is, how clustered its neighbours are, whether it bridges groups. Feed those
+features to the classifiers you already know and you can predict a node's
+role or type. This lesson predicts each supply-chain node's layer — depot,
+wholesaler or retailer — from structure alone, and confronts the fact that
+the features already saw the whole graph.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to build node features from degree, clustering and centrality.
+- How to evaluate node classification with a stratified split.
+- What the degree-only baseline tells you.
+- When whole-graph features are legitimate, and when they leak.
+
+## Features from structure
+
+For every node in the supply chain (5 depots, 14 wholesalers, 41 retailers):
+
+- **degree** — how many links;
+- **clustering coefficient** — how interconnected its neighbours are;
+- **betweenness centrality** — how many shortest paths pass through it;
+- **mean neighbour degree** — how connected its contacts are.
+
+Sixty nodes, four features, one hidden label each. Nothing about the node
+itself — no name, no location — only its position in the wiring.
+
+## Predict the role
+
+A RandomForest on a stratified 70/30 split predicts the layer with accuracy
+**0.889**. Surprise from the baseline: degree *alone* also scores **0.889**.
+Wholesalers (mean degree 8.9) separate from retailers (2.1) and depots (4.0)
+on degree alone in this graph, so the extra features add nothing here.
+
+Feature importances from the full model agree: degree 0.45, betweenness
+0.31, mean neighbour degree 0.22, clustering 0.03. Report the tie honestly —
+"graph features beyond degree added nothing on this network" is a finding,
+and on a denser real network (roles not sorted by degree) the ranking flips.
+
+<Note title="Always run the one-feature baseline">
+  Degree-only, then full features. If the fancy set cannot beat the dumb
+  one, the extra computation is flight-recorder data, not signal — for this
+  graph. Say so, and say what would change your mind.
+</Note>
+
+## Transduction: using the whole graph
+
+Betweenness and neighbour statistics were computed on the *entire* graph,
+including test nodes and their links. That is **transduction**: classifying
+nodes that already exist in a network you fully observe. Legitimate when the
+deployment really is "label these existing accounts" — fraud review, role
+auditing.
+
+It leaks when the deployment is **inductive**: scoring a brand-new account
+with one transaction, or next month's network. There, features must be
+computable at arrival time from past structure only, and validation must
+hold out nodes *and* their future edges. State which regime you are in;
+reviewers and competition organisers will ask.
+
+## When features are not enough
+
+Structural features describe position, not content. Two wholesalers with
+identical wiring but different goods sold look identical here. Real systems
+combine structural features with node attributes (transaction amounts,
+account age, device) — and, when labels are scarce, propagation methods
+that borrow neighbours' labels. That last idea is the GCN lesson later in
+this section.
+
+## Assignment
+
+<Assignment>
+  1. Revisit NetworkX's [centrality reference](https://networkx.org/documentation/stable/reference/algorithms/centrality.html)
+     for the exact definitions behind the features.
+  2. Complete the [practice notebook](#notebook) for this lesson. It builds
+     the four structural features, fits the forest, and runs the degree-only
+     baseline.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Which four structural features are built here?](#features-from-structure)
+- [What accuracy do the full features reach, and what does degree alone reach?](#predict-the-role)
+- [Which feature matters least here, and why is that plausible?](#predict-the-role)
+- [What is the difference between transductive and inductive prediction?](#transduction-using-the-whole-graph)
+- [When would whole-graph features leak?](#transduction-using-the-whole-graph)
+
+## Additional resources
+
+- NetworkX's [centrality documentation](https://networkx.org/documentation/stable/reference/algorithms/centrality.html).
+- PyTorch Geometric's [documentation](https://pytorch-geometric.readthedocs.io/en/latest/)
+  for when node attributes join structural ones at scale.

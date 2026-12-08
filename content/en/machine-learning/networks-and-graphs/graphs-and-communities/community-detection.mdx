@@ -1,0 +1,107 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Links cluster. Traders trade inside their circle, accounts transact with
+their ring, farmers share contacts in their village. **Community detection**
+finds those groups from the edge structure alone — no labels needed. This
+lesson uses greedy modularity maximisation on our planted 90-node network,
+scores the recovery honestly, and shows where the method's knobs bite.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What modularity measures, and why maximising it finds groups.
+- How greedy modularity communities are computed and read.
+- How NMI and ARI score a grouping when labels are arbitrary.
+- What the resolution parameter changes.
+
+## Modularity: dense inside, sparse between
+
+**Modularity** compares edges inside your proposed groups against what a
+random graph with the same degrees would give. Near 1: dense inside, sparse
+between (a real structure). Near 0: no better than chance. Negative: your
+groups cut *against* the link pattern.
+
+Our greedy solution scores modularity **0.565** — strong structure by
+network standards. Modularity needs no labels, which makes it the objective
+most community algorithms optimise directly, and a sanity check on any
+grouping proposed by other means.
+
+## Greedy modularity in practice
+
+```python
+communities = list(nx.community.greedy_modularity_communities(G))
+```
+
+One line in NetworkX. On our graph it returns exactly **3 communities** of
+sizes 29, 30 and 31 — against planted groups of 30 each. The algorithm
+starts with every node alone and repeatedly merges the pair that most
+increases modularity. Greedy, not optimal: it can stall in local optima,
+which is why agreement with a second method matters.
+
+Label propagation (each node adopts its neighbours' majority label,
+iterated) is the usual cross-check. In the notebook it lands at NMI 0.73
+here — it merges two groups — a reminder that methods disagree and the
+disagreement is information.
+
+## Scoring a grouping without labels you trust
+
+Cluster numbers are arbitrary: community 2 is not "better" than community
+0, and a perfect recovery may permute every label. Accuracy is therefore
+meaningless until labels are aligned. Two alignment-free scores settle it:
+
+- **Normalised mutual information (NMI)**: how much knowing one labelling
+  tells you about the other. 1 is perfect.
+- **Adjusted Rand index (ARI)**: pairs of nodes agreed same/different
+  grouping, chance-corrected. 1 is perfect, 0 is chance.
+
+Our greedy recovery scores **NMI 0.955, ARI 0.966** against the planted
+truth. In real work you rarely have truth; there, stability under edge
+subsampling (the project) and modularity are your evidence.
+
+<Note title="No labels, no accuracy">
+  Never report "92% accurate communities" from raw label matching. Either
+  align labels optimally first (Hungarian matching) or use NMI/ARI, which
+  are built for arbitrary label assignments.
+</Note>
+
+## Resolution and other algorithms
+
+`resolution=1.5` in greedy modularity tells the algorithm to prefer smaller
+communities; here it returns 4 instead of 3 — splitting one planted group in
+two. Resolution is a modelling choice about the granularity you can act on:
+three services or four? There is no graph-internal answer.
+
+The wider shelf, in `networkx.algorithms.community`: label propagation
+(fast, noisy), Louvain-style greedy modularity (the workhorse at scale),
+and spectral methods on the adjacency matrix. For small graphs, run two
+methods and compare with ARI between *them* — agreement is your confidence.
+
+## Assignment
+
+<Assignment>
+  1. Read NetworkX's [community reference](https://networkx.org/documentation/stable/reference/algorithms/community.html)
+     for each algorithm's assumptions.
+  2. Complete the [practice notebook](#notebook) for this lesson. It runs
+     greedy modularity, scores NMI/ARI against the planted groups, and tries
+     resolution 1.5.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What does modularity compare?](#modularity-dense-inside-sparse-between)
+- [How many communities does greedy modularity find here, of what sizes?](#greedy-modularity-in-practice)
+- [Why can't you score communities with plain accuracy?](#scoring-a-grouping-without-labels-you-trust)
+- [What do the NMI and ARI scores say about this recovery?](#scoring-a-grouping-without-labels-you-trust)
+- [What does raising resolution to 1.5 do here?](#resolution-and-other-algorithms)
+
+## Additional resources
+
+- NetworkX's [community algorithms](https://networkx.org/documentation/stable/reference/algorithms/community.html).
+- The [generator reference](https://networkx.org/documentation/stable/reference/generators.html)
+  for planted-partition graphs to practise on.

@@ -1,0 +1,97 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A cooperative suspects its 90 traders fall into a few trading circles, but
+nobody has them labelled. The links are in the data; the groups are not.
+Recover the groups with two different methods, test their stability, score
+them against the hidden planting, and recommend one service per group.
+
+<Note title="This network is made up" variant="critical">
+  The traders, links and planted groups were generated for practice. Real
+  trading circles overlap and shift; these do not. Your write-up must say
+  what that simplification hides.
+</Note>
+
+## The data
+
+The starter notebook generates a 90-node graph (331 edges) with three
+planted groups of 30, plus a `score(groups)` helper comparing any grouping
+(list of node sets) with the planted truth by NMI. Use `score()` only after
+you have committed to a grouping — peeking early turns detection into
+curve-fitting.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) and run its first cell. Then complete
+  each requirement in its own cell. Try the [hints](#hints) only after you've
+  been stuck a while.
+
+  1. **Explore.** Print nodes, edges, degree summary and average clustering.
+     Plot the graph. What structure do you expect?
+     <Revisit>[Nodes, edges and degrees](/lessons/representing-graphs#nodes-edges-and-degrees)</Revisit>
+  2. **Two methods.** Run greedy modularity and label propagation. Store
+     `greedy_groups` and `lp_groups`; call `score()` on each.
+     <Revisit>[Greedy modularity in practice](/lessons/community-detection#greedy-modularity-in-practice)</Revisit>
+  3. **Stability.** Remove a random 10% of edges (seeded), re-run greedy
+     modularity, and compare with your full-data grouping by ARI, stored in
+     `stability_ari`.
+     <Revisit>[Scoring a grouping](/lessons/community-detection#scoring-a-grouping-without-labels-you-trust)</Revisit>
+  4. **Describe.** For your chosen grouping, print each group's size, mean
+     degree and internal density. Name each group by what the network shows.
+  5. **Recommend.** Write 4 to 6 sentences: how many groups, both methods'
+     scores, stability, your final `score()`, one service per group, and the
+     caveat that these are statistical groups.
+</Assignment>
+
+## Hints
+
+<Hint title="Requirement 2: agreement between methods is evidence">
+  Greedy modularity is expected to recover the planting almost exactly
+  (NMI about 0.96). Label propagation tends to merge two groups here (NMI
+  about 0.73). If your numbers differ wildly, check that `score()` received
+  a list of sets covering all 90 nodes.
+</Hint>
+
+<Hint title="Requirement 3: compare groupings, not labels">
+  Cluster numbers change between runs. `adjusted_rand_score` on the two
+  label vectors handles the permutation — the same habit as comparing
+  k-means runs. Expect stability ARI above 0.9 on this planted graph.
+</Hint>
+
+<Hint title="Requirement 4: density distinguishes the groups">
+  Internal density (`nx.density` on the subgraph) plus mean degree usually
+  separate a tight-knit group from a hub-and-spoke one. Name groups by that
+  behaviour, not by their index: "hub group", "tight group", "peripheral
+  group" beat "group 2".
+</Hint>
+
+<Hint title="Requirement 5: say what overlap would change">
+  Real traders belong to several circles at once (family, church, market
+  association). State plainly that hard assignments hide that, and that a
+  service aimed at a "group" will miss members' other loyalties.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The graph has **90 nodes and 331 edges**; average clustering is about
+  **0.19**.
+- Greedy modularity finds **3 groups** (sizes near 29–31) scoring
+  **NMI ≈ 0.96**.
+- Label propagation scores lower (about **0.73**) — reported, not hidden.
+- Stability ARI after removing 10% of edges is **above 0.9**.
+- Every group has a size, mean degree, density and a behaviour-based name.
+- Your recommendation includes one service per group and the overlap caveat.
+- You've posted your notebook in the chapter group and looked at one other
+  person's.
+
+## Additional resources
+
+- NetworkX's [community reference](https://networkx.org/documentation/stable/reference/algorithms/community.html)
+  for resolution and other algorithms.
+- The [generator reference](https://networkx.org/documentation/stable/reference/generators.html)
+  to build your own planted graphs and test robustness.

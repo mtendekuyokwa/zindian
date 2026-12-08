@@ -453,7 +453,7 @@ export const curriculum: LearningPath[] = [
     slug: "machine-learning",
     title: "Machine Learning",
     description:
-      "Train classic models, find structure without labels, forecast series in time, build a neural network from scratch, use PyTorch, then tackle images and text with deep learning.",
+      "Train classic models, find structure without labels, forecast series in time, build a neural network from scratch, use PyTorch, tackle images and text with deep learning, and learn on networks and graphs.",
     courses: [
       {
         slug: "classic-ml",
@@ -1039,6 +1039,92 @@ export const curriculum: LearningPath[] = [
                   "Sort made-up office messages with TF-IDF and EmbeddingBag baselines, and inspect every error.",
                 type: "project",
                 notebook: "classify-messages.ipynb",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "networks-and-graphs",
+        title: "Networks and Graphs",
+        description:
+          "Learn from links: communities and centrality in trader and supply networks, link prediction, graph neural networks, and fraud-ring detection.",
+        sections: [
+          {
+            slug: "graphs-and-communities",
+            title: "Graphs and Communities",
+            description: "Represent networks honestly, find their important nodes, and recover hidden groups.",
+            lessons: [
+              {
+                slug: "representing-graphs",
+                title: "Representing graphs",
+                description:
+                  "Nodes, edges, adjacency matrices and edge tables — plus directed, weighted edges and components.",
+                type: "lesson",
+                notebook: "representing-graphs.ipynb",
+              },
+              {
+                slug: "centrality-and-influence",
+                title: "Centrality and influence",
+                description:
+                  "Degree, betweenness, closeness and eigenvector centrality: four different questions about importance.",
+                type: "lesson",
+                notebook: "centrality.ipynb",
+              },
+              {
+                slug: "community-detection",
+                title: "Community detection",
+                description:
+                  "Modularity, greedy communities, and scoring a grouping with NMI and ARI when labels are arbitrary.",
+                type: "lesson",
+                notebook: "communities.ipynb",
+              },
+              {
+                slug: "project-find-trader-groups",
+                title: "Project: Find trader groups",
+                description:
+                  "Recover hidden trading circles with two methods, test stability, and describe each group.",
+                type: "project",
+                notebook: "find-trader-groups.ipynb",
+              },
+            ],
+          },
+          {
+            slug: "learning-on-graphs",
+            title: "Learning on Graphs",
+            description: "Classify nodes, predict missing links, propagate features, and flag a fraud ring.",
+            lessons: [
+              {
+                slug: "node-features-and-classification",
+                title: "Node features and classification",
+                description:
+                  "Turn degree, clustering and centrality into features that predict a node's role — and know when that leaks.",
+                type: "lesson",
+                notebook: "node-classification.ipynb",
+              },
+              {
+                slug: "link-prediction",
+                title: "Link prediction",
+                description:
+                  "Hide edges and rank the missing ones with common neighbours, Jaccard, Adamic–Adar and preferential attachment.",
+                type: "lesson",
+                notebook: "link-prediction.ipynb",
+              },
+              {
+                slug: "message-passing-and-gnns",
+                title: "Message passing and graph neural networks",
+                description:
+                  "Average neighbours into features, build a two-layer GCN, and learn when propagation hurts.",
+                type: "lesson",
+                notebook: "gnns.ipynb",
+              },
+              {
+                slug: "project-flag-suspicious-accounts",
+                title: "Project: Flag suspicious accounts",
+                description:
+                  "Find a planted fraud ring in a transaction network with community density and anomaly ranking.",
+                type: "project",
+                notebook: "flag-accounts.ipynb",
               },
             ],
           },

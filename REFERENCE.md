@@ -176,6 +176,25 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   version differences change the labels and scores slightly. The project
   checklist quotes values from scikit-learn 1.6.1.
 
+## Networks and graphs
+
+- NetworkX documentation assigned in the lessons:
+  [tutorial](https://networkx.org/documentation/stable/tutorial.html),
+  [centrality](https://networkx.org/documentation/stable/reference/algorithms/centrality.html),
+  [community](https://networkx.org/documentation/stable/reference/algorithms/community.html),
+  [link prediction](https://networkx.org/documentation/stable/reference/algorithms/link_prediction.html)
+  and the [generator reference](https://networkx.org/documentation/stable/reference/generators.html).
+- [PyTorch Geometric documentation](https://pytorch-geometric.readthedocs.io/en/latest/)
+  is linked for the GNN lesson's scale-up path; the notebook hand-rolls a
+  two-layer GCN in plain PyTorch so no extra dependency is needed.
+- The course notebooks use made-up networks generated in
+  `scripts/nb_networks.py` with fixed `random.Random` seeds: a 90-node
+  planted-partition graph (331 edges), a 60-node supply chain, and a
+  300-account transaction graph (637 edges) with a planted 15-account ring.
+  Notebook results were validated with NetworkX 3.7 and PyTorch 2.15 (CPU);
+  `label_propagation_communities` has no `seed` argument in NetworkX 3.7, so
+  the lessons do not pass one. Check cells assert ranges.
+
 ## Time series forecasting
 
 - *Forecasting: Principles and Practice* (Hyndman and Athanasopoulos, free

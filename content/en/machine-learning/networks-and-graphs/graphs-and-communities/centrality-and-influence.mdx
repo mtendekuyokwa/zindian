@@ -1,0 +1,109 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Some nodes matter more than others. A wholesaler linking five depots to
+forty retailers is not interchangeable with a retailer linking to one
+wholesaler. **Centrality** measures give that "mattering" precise, different
+meanings: busy, bridging, nearby, or well-connected-to-the-connected. Picking
+the wrong one answers the wrong question, so this lesson computes four and
+compares them on a made-up supply chain.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What degree, betweenness, closeness and eigenvector centrality measure.
+- How the rankings differ on the same supply-chain graph.
+- How to match a centrality to a question.
+- The computational cost to watch for on big graphs.
+
+## Degree: who is busy
+
+Mean degree by layer in our supply chain (5 depots, 14 wholesalers, 41
+retailers):
+
+| Layer | Mean degree |
+| --- | --- |
+| Depots | 4.0 |
+| Wholesalers | **8.9** |
+| Retailers | 2.1 |
+
+Degree is one line of code and often enough: wholesalers are obviously the
+hubs. It fails when importance is about *position* rather than volume — a
+node with two links can be the only bridge between two halves of a network.
+
+## Betweenness: who sits on the bridges
+
+**Betweenness centrality** counts shortest paths through a node. Remove a
+high-betweenness wholesaler and retailers lose their route to depots;
+remove a retailer and almost nothing changes.
+
+On our graph, **9 of the top 10** betweenness nodes are wholesalers, led by
+one at 0.218. Betweenness answers resilience and control questions: where
+would a road closure, a strike, or a seized account hurt most?
+
+```python
+betweenness = nx.betweenness_centrality(G)
+top10 = sorted(betweenness, key=betweenness.get, reverse=True)[:10]
+```
+
+## Closeness and eigenvector centrality
+
+**Closeness** is average distance to everyone else: high closeness means
+short trips everywhere. A depot can be close to all retailers *through*
+wholesalers while sitting on few shortest paths itself — closeness and
+betweenness correlate here only moderately (about 0.82 by rank of value, with
+clear disagreements at the top).
+
+**Eigenvector centrality** is recursive importance: a node scores if its
+neighbours score. The top eigenvector nodes are again wholesalers, but a
+different subset — those connected to other well-connected wholesalers.
+Use it for influence questions ("who hears about things early?"), not for
+bridge questions.
+
+<Note title="Centrality is a question, not a ranking">
+  Busy (degree), bridging (betweenness), nearby (closeness) and
+  well-connected (eigenvector) are four different questions wearing one word.
+  State which question you are answering before quoting any ranking.
+</Note>
+
+## Choosing a centrality
+
+| Question | Measure |
+| --- | --- |
+| Who handles the most volume? | Degree (or weighted strength) |
+| Where would removal hurt routing? | Betweenness |
+| Who can reach everyone quickly? | Closeness |
+| Who is influential through influential contacts? | Eigenvector / PageRank |
+
+Cost warning: exact betweenness on a graph of `n` nodes is roughly
+`O(n · edges)` work. Fine at 60 nodes, slow at 60,000. NetworkX offers
+sampling approximations (`k=...` in `betweenness_centrality`) — approximation
+with a stated sample beats an exact number nobody computed.
+
+## Assignment
+
+<Assignment>
+  1. Read NetworkX's [centrality reference](https://networkx.org/documentation/stable/reference/algorithms/centrality.html)
+     for definitions and normalisation choices.
+  2. Complete the [practice notebook](#notebook) for this lesson. It computes
+     all four measures on the supply chain and compares top-10 lists.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Which layer has the highest mean degree, and what is it?](#degree-who-is-busy)
+- [What does betweenness count, and who tops it here?](#betweenness-who-sits-on-the-bridges)
+- [How do closeness and betweenness disagree?](#closeness-and-eigenvector-centrality)
+- [What question does eigenvector centrality answer?](#closeness-and-eigenvector-centrality)
+- [Which centrality for "removal hurts routing"?](#choosing-a-centrality)
+
+## Additional resources
+
+- NetworkX's [centrality documentation](https://networkx.org/documentation/stable/reference/algorithms/centrality.html).
+- The [tutorial](https://networkx.org/documentation/stable/tutorial.html)
+  section on centrality-based node ranking.

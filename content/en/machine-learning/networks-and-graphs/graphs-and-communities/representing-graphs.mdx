@@ -1,0 +1,121 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Much real data is not a table of independent rows. Traders buy from each
+other. Accounts pay accounts. Stations connect to stations. The links
+themselves carry the signal: who trades with whom can matter more than any
+single node's attributes.
+
+This course works with **graphs** (networks): nodes joined by edges. You will
+represent them honestly, find their communities and central nodes, predict
+missing links, and classify nodes with graph neural networks. Everything uses
+made-up networks you can regenerate, so every claim can be checked.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to store a graph as nodes, edges and an adjacency matrix.
+- What degree tells you, and how edge tables relate to graphs.
+- How directed and weighted edges extend the idea.
+- Why connected components come before everything else.
+
+## Nodes, edges and degrees
+
+A graph has **nodes** and **edges** between pairs of nodes. Our first network
+has 90 nodes in three hidden groups and **331 edges** — links dense inside
+each group, sparse between.
+
+The **degree** of a node is how many edges it has. Degrees here range from 2
+to 13, averaging **7.4**. Degree is the fastest first look at any network:
+high-degree hubs, a long tail of near-isolated nodes, or two humps for two
+populations all show up in this one distribution.
+
+In NetworkX, the course library:
+
+```python
+import networkx as nx
+
+G = nx.Graph()          # undirected, unweighted
+degrees = dict(G.degree())
+```
+
+## The adjacency matrix
+
+The same graph as a matrix: `A[i][j]` is 1 if nodes `i` and `j` are linked,
+else 0. For an undirected graph the matrix is **symmetric**, and its entries
+sum to twice the edge count (each edge counted both ways). Our matrix is
+90 by 90 and sums to 662.
+
+Adjacency form is what linear algebra and neural networks consume; the edge
+list is what humans and databases store. Fluency is moving between the two
+without error — checks in the notebook assert the symmetry and the sum.
+
+## From graph to table
+
+Most raw network data arrives as an **edge list**: two columns (source,
+target), one row per link. Our 331 edges become a 331-row table. Add node
+attributes to both ends and a structural fact pops out: **90.3%** of edges
+join nodes from the same hidden group. If groups did not exist, the share
+would be about a third.
+
+That single number — within-group edge share — is often the first evidence
+that communities are real, before any community algorithm runs.
+
+## Directed and weighted edges
+
+Transactions have direction and size. A `DiGraph` stores directed edges; a
+`weight` attribute stores amounts. From these come in-degree (many pay you),
+out-degree (you pay many), and weighted strength (total value received).
+
+```python
+D = nx.DiGraph()
+D.add_edge(0, 1, weight=500)   # 0 pays 1, five hundred units
+paid_to_2 = sum(d["weight"] for _, _, d in D.in_edges(2, data=True))
+```
+
+Keep directed and undirected apart deliberately. Symmetrising a payment
+network ("they transacted") answers different questions from following the
+money. Choose by the question, then document the choice.
+
+## Components
+
+A **connected component** is a maximal set of nodes linked (directly or
+indirectly). Our graph is one component of all 90 nodes. Always check this
+first: fragments change everything downstream. Centrality inside a fragment
+is not comparable across fragments, community detection may strand small
+pieces, and a disconnected fraud ring is invisible to main-graph methods.
+
+<Note title="Check components before modelling">
+  `nx.is_connected(G)` and the component sizes take one line. Skipping them
+  risks analysing the visible fragment while the interesting structure sits
+  in a piece you never plotted.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Work through NetworkX's [tutorial](https://networkx.org/documentation/stable/tutorial.html):
+     graph types, adding nodes and edges, drawing.
+  2. Complete the [practice notebook](#notebook) for this lesson. It builds
+     the adjacency matrix, converts to an edge table, and adds directed
+     weighted edges.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What is a node's degree, and what is the average here?](#nodes-edges-and-degrees)
+- [Why does the adjacency matrix sum to twice the edge count?](#the-adjacency-matrix)
+- [What share of edges join nodes from the same hidden group?](#from-graph-to-table)
+- [What do in-strength and out-degree mean in a payment graph?](#directed-and-weighted-edges)
+- [Why check connected components first?](#components)
+
+## Additional resources
+
+- NetworkX's [tutorial](https://networkx.org/documentation/stable/tutorial.html)
+  and [generator reference](https://networkx.org/documentation/stable/reference/generators.html)
+  for standard test graphs.
