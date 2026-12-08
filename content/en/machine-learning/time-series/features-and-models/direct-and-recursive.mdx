@@ -1,0 +1,114 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+One-step-ahead forecasting is the easy case: yesterday's actual price is
+known. Real planning needs twenty-eight days ahead, when most of those lags
+do not exist yet. Two strategies bridge the gap — feed your own predictions
+back (**recursive**), or train a separate model per horizon (**direct**).
+This lesson compares them honestly at horizons up to 28 days, with seasonal
+naive as referee.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How recursive forecasting feeds predictions back as lags.
+- How direct forecasting trains one model per horizon.
+- How errors grow with horizon under each strategy.
+- How to choose a strategy for a given planning horizon.
+
+## Recursive: feed your own predictions back
+
+Fit one lag model. To forecast 28 days: predict day 1, append the prediction
+to history, predict day 2 using it as `lag1`, and so on. Calendar features
+for future dates are still exact; price lags become increasingly fictional.
+
+On our prices, a recursive Ridge model forecasts the last 28 days with RMSE
+**13.6** — the same as seasonal naive tiling the last week. That tie is
+informative: past a week or so, the model's own errors wash out its edge,
+and both methods are mostly repeating the weekly rhythm.
+
+<Note title="Recursive errors compound">
+  Each step reads predictions as if they were prices. A small bias early
+  becomes the input late. Recursive forecasts also drift toward the model's
+  average behaviour — sharp events in week one are forgotten by week four.
+</Note>
+
+## Direct: one model per horizon
+
+Train a separate model for each horizon `h`: features known at the origin,
+target the price `h` days later. No feedback loop; each model optimises its
+own horizon directly. The cost is `h` models to train and maintain, and less
+training data at long horizons (the target must exist).
+
+Ridge direct models on our prices, evaluated on origins in the last 90 days:
+
+| Horizon | RMSE |
+| --- | --- |
+| 7 days | 13.0 |
+| 14 days | 13.9 |
+| 21 days | 16.5 |
+| 28 days | 19.3 |
+
+Error grows with horizon under *both* strategies — the future genuinely gets
+harder to know. Direct-at-28 (19.3) loses to recursive-at-28 (13.6) here
+because 28 separate models each see less data and none borrows the weekly
+structure as cleanly. On other series the ranking flips. Measure both; do
+not assume.
+
+## Seasonal naive is still the referee
+
+Before submitting either strategy for a month-ahead budget, score the dumb
+forecast: repeat the last week four times (RMSE **13.6** here). If your
+machinery cannot beat tiling the last week, the honest submission is the
+tiling — with a backtest table attached explaining why.
+
+A hybrid is common in practice: recursive with seasonal-naive blending, or
+direct models only at the horizons the business actually uses (7 and 28
+days, say), not every day between.
+
+## Choosing a strategy
+
+- **Horizon 1–7 days**: one-step protocol with actual lags; recursive and
+  direct coincide at h=1.
+- **Horizon up to a month, strong seasonality**: recursive often wins by
+  riding the cycle; check against seasonal naive.
+- **Specific future dates matter** (a delivery on day 21): direct models
+  target exactly those dates.
+- **Many horizons at once**: recursive gives a coherent path from one model;
+  direct gives 28 models to version and monitor.
+
+Whichever you choose, report errors *by horizon*. A single averaged RMSE
+hides the growth that planning actually cares about.
+
+## Assignment
+
+<Assignment>
+  1. Read the direct-versus-recursive discussion in the
+     [regression](https://otexts.com/fpp3/regression.html) chapter of
+     *Forecasting: Principles and Practice*.
+  2. Complete the [practice notebook](#notebook) for this lesson. It runs
+     recursive and direct Ridge forecasts to 28 days and forecasts the next
+     month.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [How does a recursive forecast produce day 28?](#recursive-feed-your-own-predictions-back)
+- [Why do recursive errors compound?](#recursive-feed-your-own-predictions-back)
+- [How does a direct model for horizon 21 differ from the horizon-7 model?](#direct-one-model-per-horizon)
+- [What happens to direct RMSE between 7 and 28 days here?](#direct-one-model-per-horizon)
+- [When is seasonal naive tiling the right submission?](#seasonal-naive-is-still-the-referee)
+- [Why report errors by horizon instead of one average?](#choosing-a-strategy)
+
+## Additional resources
+
+- *Forecasting: Principles and Practice*,
+  [regression](https://otexts.com/fpp3/regression.html) and
+  [simple methods](https://otexts.com/fpp3/simple-methods.html) chapters.
+- statsmodels' [time series documentation](https://www.statsmodels.org/stable/tsa.html)
+  for formal multi-step methods (ARIMA and state-space models).

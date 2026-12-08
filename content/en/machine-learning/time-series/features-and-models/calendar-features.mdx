@@ -1,0 +1,123 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Prices know what day it is. Mondays are dear, Fridays cheap; harvest months
+differ from lean months. A lag model can discover the weekly rhythm from
+`lag7`, but it learns it the slow way, from examples. Calendar features hand
+the model the answer in advance: weekday and day-of-year are known for every
+future date, forever, for free.
+
+This lesson adds calendar features to the lag frame — weekday effects,
+sine/cosine encodings, and Fourier terms for the annual season — and measures
+the gain.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to encode day of week for a linear model.
+- How Fourier terms capture smooth annual seasonality.
+- Why calendar features are available at forecast time.
+- What calendar features can never know.
+
+## Day of the week
+
+Group our prices by weekday: Monday averages about **+28 kwacha** above the
+overall mean, Friday about **−25**. A model given `lag7` must infer this from
+thousands of examples; given the weekday directly, it reads it off.
+
+For linear models, encode a cycle as two numbers — sine and cosine of the
+angle around the week:
+
+```python
+dow = dates.dt.dayofweek                       # Monday = 0
+feats["dow_sin"] = np.sin(2 * np.pi * dow / 7)
+feats["dow_cos"] = np.cos(2 * np.pi * dow / 7)
+```
+
+One-hot encoding (seven dummy columns) also works and reads more directly;
+trees handle either. Pick one encoding per cycle, not both.
+
+## Fourier terms for the year
+
+The annual season is smooth — no sharp jump on 1 January. A single
+sine/cosine pair at one cycle per year captures a smooth wave; adding the
+second harmonic (two cycles per year) lets the shape bend asymmetrically:
+
+```python
+for k in (1, 2):
+    feats[f"ann_sin{k}"] = np.sin(2 * np.pi * k * dates.dt.dayofyear / 365.25)
+    feats[f"ann_cos{k}"] = np.cos(2 * np.pi * k * dates.dt.dayofyear / 365.25)
+```
+
+Two harmonics (four columns) is a sensible default. Each extra harmonic can
+chase noise; validate before adding a third. This is the standard trick for
+yearly seasonality in linear models — the same idea powers the seasonal terms
+in forecasting packages.
+
+## Calendar features are known in advance
+
+The practical magic: when forecasting next month, you already know every
+date. Weekday, day-of-year and Fourier terms for future rows cost nothing
+and never leak — they are functions of the calendar, not of the target.
+
+Measured on our holdout (last 90 days, one step ahead):
+
+| Features | Ridge RMSE | Forest RMSE |
+| --- | --- | --- |
+| Lags only | 12.3 | 13.9 |
+| Lags + calendar | **10.8** | 12.1 |
+
+The calendar is worth about 1.5 RMSE to the Ridge model — it stops the model
+from re-deriving the weekly pattern from `lag7` alone and frees capacity for
+the rest. The forest gains less, as expected: trees split on weekday numbers
+readily.
+
+<Note title="Known in advance is the test">
+  Before adding any feature, ask: "at forecast time, on the forecast day,
+  would I know this number?" Calendar yes. Tomorrow's rainfall no — unless a
+  weather forecast gives it to you, in which case it is a forecast feeding a
+  forecast, and its errors come along.
+</Note>
+
+## What the calendar cannot know
+
+Three things move real maize prices and appear in no calendar: a drought
+report, an import decision, a fuel-price change. For each you would need an
+extra column (rainfall to date, policy announcements, pump prices) — and
+each column must pass the known-in-advance test for the horizon you forecast.
+
+Calendar features also cannot fix a missing season. If your series has no
+annual cycle, Fourier terms just add noise columns. Check the
+autocorrelation plot from the first lesson before adding them.
+
+## Assignment
+
+<Assignment>
+  1. Read the [regression](https://otexts.com/fpp3/regression.html) chapter of
+     *Forecasting: Principles and Practice*, especially trend-seasonal
+     regression with Fourier terms.
+  2. Complete the [practice notebook](#notebook) for this lesson. It builds
+     weekday effects and Fourier features, then compares lags only against
+     lags plus calendar.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Which weekdays are dearest and cheapest in our prices?](#day-of-the-week)
+- [Why encode a cycle with sine and cosine?](#day-of-the-week)
+- [What do the k=1 and k=2 Fourier pairs each add?](#fourier-terms-for-the-year)
+- [Why are calendar features available for future forecasts?](#calendar-features-are-known-in-advance)
+- [Name two things that move prices but are not in any calendar.](#what-the-calendar-cannot-know)
+
+## Additional resources
+
+- *Forecasting: Principles and Practice*,
+  [regression](https://otexts.com/fpp3/regression.html) chapter (Fourier
+  terms for seasonality).
+- statsmodels' [time series documentation](https://www.statsmodels.org/stable/tsa.html)
+  for seasonal decomposition beneath these features.

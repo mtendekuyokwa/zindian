@@ -1,0 +1,107 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A stall owner wants next quarter's stock levels. You have five years of
+weekly sales — 260 weeks of units sold, growing slowly with an annual
+season. Forecast the last 26 weeks one step ahead, backtest on an earlier
+block, and produce a 12-week recursive stock forecast.
+
+<Note title="This data is made up" variant="critical">
+  The sales were generated with a trend, an annual season and noise. Real
+  stall sales spike for holidays, funerals and football finals, and vanish
+  when the road floods. Your recommendation must carry that warning.
+</Note>
+
+## The data
+
+The starter notebook generates `sales`: 260 rows (Mondays from 2021-01-04),
+columns `week` and `units`. The last 26 weeks are your holdout; the previous
+26 are your second backtest block.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) and run its first cell. Then complete
+  each requirement in its own cell. Try the [hints](#hints) only after you've
+  been stuck a while.
+
+  1. **Explore.** Print shape, date range and summaries. Plot the full series
+     and the last 52 weeks. Compute autocorrelations at lags 1, 4 and 52; two
+     sentences on trend and season length.
+     <Revisit>[Trend, season and noise](/lessons/why-time-series-is-different#trend-season-and-noise)</Revisit>
+  2. **Seasonal baseline.** One-step-ahead seasonal naive at lag 52 (same
+     week last year) on the last 26 weeks. Store `baseline_rmse`.
+     <Revisit>[Seasonal naive](/lessons/baselines-and-seasonality#seasonal-naive)</Revisit>
+  3. **Lag Ridge.** Lags 1, 2, 4, 52; shifted 4-week mean; week counter. Fit
+     `Ridge(alpha=1.0)` before the holdout, predict one step ahead, store
+     `model_rmse`.
+     <Revisit>[Lags: yesterday as a feature](/lessons/lag-and-rolling-features#lags-yesterday-as-a-feature), [Rolling means, shifted](/lessons/lag-and-rolling-features#rolling-means-shifted)</Revisit>
+  4. **Forest + second block.** Fit a RandomForest on the same features
+     (`rf_rmse`), then repeat the Ridge evaluation on the previous 26-week
+     block and store `second_block` with keys `"model"` and `"baseline"`.
+     <Revisit>[Backtesting: many origins](/lessons/splitting-time-series#backtesting-many-origins)</Revisit>
+  5. **Next 12 weeks.** Refit Ridge on all 260 weeks; forecast recursively
+     into `next_12` with `week` and `forecast`.
+     <Revisit>[Recursive: feed your own predictions back](/lessons/direct-and-recursive#recursive-feed-your-own-predictions-back)</Revisit>
+  6. **Recommend.** Write 4 to 6 sentences to the stall owner: method,
+     backtest scores, what the 12-week forecast assumes, what would make you
+     order extra anyway, and how often to refresh.
+</Assignment>
+
+## Hints
+
+<Hint title="Requirement 2: lag 52 is the same week last year">
+  The series is weekly, so the annual season lives at lag 52, not lag 12.
+  Seasonal naive forecasts week `t` as `units[t-52]` — actuals from last
+  year, all known in advance. Expect an RMSE in the mid-30s: the trend alone
+  (about 0.55 units a week) puts last year's same week roughly 29 units low.
+</Hint>
+
+<Hint title="Requirement 3: shift the rolling mean">
+  `roll4` is `s.shift(1).rolling(4).mean()`: the four weeks before the
+  forecast week. Including the current week would be the leakage trap from
+  [The leakage trap](/lessons/lag-and-rolling-features#the-leakage-trap) —
+  and would make your holdout RMSE collapse to near zero, which is how you
+  know it is wrong.
+</Hint>
+
+<Hint title="Requirement 4: the second block is a different season">
+  The previous 26 weeks sit half a year earlier, in the opposite season.
+  A model that wins on both blocks is capturing structure; a model that
+  wins only on the last block may be capturing the calendar.
+</Hint>
+
+<Hint title="Requirement 5: recursive means predictions become lags">
+  Forecast week 1, append it, forecast week 2 from the extended history.
+  Keep appending until you have 12. Round only for display — stock decisions
+  can use the raw numbers.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The series has **260 weeks**; your holdout is the last **26**.
+- Seasonal naive (lag 52) scores RMSE about **36.8** (`baseline_rmse`).
+- Your Ridge lag model scores about **28.6** (`model_rmse`), below the
+  baseline and below 33; the forest scores about **33.6**.
+- On the second backtest block the model scores about **25.8** against a
+  baseline of about **41.0**.
+- `next_12` has 12 rows of positive forecasts continuing the weekly dates.
+- Your recommendation covers refresh cadence and at least one event the
+  series cannot know about.
+- You've posted your notebook in the chapter group and looked at one other
+  person's.
+
+## Additional resources
+
+- *Forecasting: Principles and Practice*,
+  [simple methods](https://otexts.com/fpp3/simple-methods.html) for the
+  seasonal-naive benchmark at lag 52's equivalent.
+- scikit-learn's [TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
+  for generating your backtest blocks.
+- Zindi competitions with weekly or daily targets: note whether the hidden
+  test period is one-step-ahead (actual lags available) or a true multi-step
+  forecast — it changes which strategy wins.

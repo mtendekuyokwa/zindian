@@ -1,0 +1,104 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Before any model, run the dumb forecasts. They are free, they are honest,
+and on many real series they are embarrassingly hard to beat. A model that
+cannot beat last week's price repeated has learned nothing worth shipping.
+
+This lesson defines the standard baselines — naive, seasonal naive, moving
+average — measures them properly on the last 90 days, and introduces MASE, an
+error score a non-technical reader can interpret.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- The naive, seasonal-naive and moving-average forecasts.
+- How to score them one step ahead on a holdout.
+- What MASE means, and why scale-free errors help.
+- When a baseline is the right final answer.
+
+## The naive forecast
+
+**Tomorrow equals today.** `forecast[t] = y[t-1]`. On our prices over the
+last 90 days, the naive RMSE is **22.5** and MAE **18.1**. For a series with
+a strong weekly pattern, naive is systematically wrong: it predicts Monday
+with Sunday's price.
+
+Naive is the right starting point because it needs no fitting, no tuning and
+no assumptions — and because every fancier method must justify itself
+against it.
+
+## Seasonal naive
+
+**Tomorrow equals the same day last cycle.** For daily data with a weekly
+rhythm: `forecast[t] = y[t-7]`. On the same 90 days it scores RMSE **13.6**,
+MAE **10.1** — a 40% improvement, bought entirely by respecting the calendar.
+
+Seasonal naive extends naturally beyond one step: forecast the next 28 days
+by repeating the last observed week four times. The shape loops forever,
+which is both its honesty and its limit: it cannot learn a trend, so over a
+three-year rising series it lags behind by construction. A drift method —
+naive plus the average daily change — fixes the trend part and is worth
+trying whenever a series climbs or falls steadily.
+
+## Moving averages
+
+The **moving average** forecast predicts tomorrow as the mean of the last
+seven days. It smooths noise but blurs the weekly pattern: on our prices it
+scores RMSE **19.8**, between naive and seasonal naive.
+
+Averages earn their place as features (the lag lesson uses a shifted 7-day
+mean) and as baselines for noisy series without strong seasonality. If your
+series' autocorrelation peaks at no particular lag, check the moving average
+before assuming seasonality exists.
+
+## MASE: error on a human scale
+
+RMSE in kwacha is exact but hard to judge: is 13.6 good? **MASE** (mean
+absolute scaled error) answers in units of "how much better than naive":
+divide your MAE by the in-sample seasonal-naive MAE (the mean absolute
+seven-day change over history).
+
+- MASE below 1: better than the naive benchmark.
+- Our seasonal naive on the holdout: MAE 10.1 against an in-sample scale of
+  about 12.8, so MASE ≈ **0.79**.
+
+MASE travels across series with different units and scales, which makes it
+the score to quote when a buyer asks "how good is it?" in a meeting.
+
+<Note title="Baselines are deliverables">
+  A seasonal-naive forecast with a clean backtest is a legitimate submission
+  on many competitions, and a legitimate product in many offices. Complexity
+  must earn its keep against it, fold by fold.
+</Note>
+
+## Assignment
+
+<Assignment>
+  1. Read the [simple methods](https://otexts.com/fpp3/simple-methods.html)
+     chapter of *Forecasting: Principles and Practice*: naive, seasonal
+     naive, drift, and their accuracy measures.
+  2. Complete the [practice notebook](#notebook) for this lesson. It scores
+     all three baselines one step ahead on the last 90 days and computes
+     MASE.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Write the naive and seasonal-naive rules for our daily prices.](#the-naive-forecast)
+- [How much does seasonal naive improve on naive here?](#seasonal-naive)
+- [Why does a moving average score between the two?](#moving-averages)
+- [What does a MASE below 1 mean?](#mase-error-on-a-human-scale)
+- [When is a baseline the right final forecast?](#mase-error-on-a-human-scale)
+
+## Additional resources
+
+- *Forecasting: Principles and Practice*,
+  [simple methods](https://otexts.com/fpp3/simple-methods.html).
+- statsmodels' [time series documentation](https://www.statsmodels.org/stable/tsa.html)
+  for when forecasts need formal models.

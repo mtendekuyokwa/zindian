@@ -1,0 +1,128 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+In tabular modelling, one validation split is often enough. In forecasting
+it is not: a single holdout can be a lucky calm month or a freak storm week.
+**Backtesting** evaluates a method at many origins — many points where you
+pretend today is the forecast day — and averages the errors. This lesson
+builds the split machinery honestly: one holdout by time, expanding and
+sliding windows, and gaps where features would overlap.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to make a time-based holdout and check it.
+- How expanding-window backtests work, fold by fold.
+- How `TimeSeriesSplit` generates folds, and what `gap` does.
+- When to slide a fixed window instead of expanding.
+
+## One holdout at the end
+
+The simplest honest split: train on the past, test on the future.
+
+```python
+train = prices.iloc[:1005]
+test = prices.iloc[1005:]        # last 90 days
+assert train["date"].max() < test["date"].min()
+```
+
+Check the boundary explicitly — max training date before min test date, no
+overlap. On our prices, the naive forecast (tomorrow = today) scores an
+RMSE of about **22.5** on this holdout. Keep that number; later lessons must
+beat it on the *same* days.
+
+One holdout is one sample of weather, season and luck. Useful, not enough.
+
+## Backtesting: many origins
+
+A **backtest** moves the origin through time. Start at day 730, forecast the
+next 30 days, step forward 30 days, repeat. Each fold replays the real task:
+at the origin, only past data exists.
+
+For the naive rule on our prices, twelve 30-day folds starting at day 730
+give RMSEs from 17.4 to 24.8, averaging about **21.8**. The spread is the
+message: performance varies by period, and a method claim should quote the
+mean *and* the spread across origins, never one lucky fold.
+
+<Note title="Refit at every origin">
+  A backtest that fits once and forecasts a year ahead is not simulating
+  live use. Live forecasting refits (or at least re-anchors) regularly. Each
+  origin should refit on its own past — that is what makes the errors
+  honest.
+</Note>
+
+## Expanding and sliding windows
+
+Two window shapes cover most needs:
+
+- **Expanding window**: training starts at day 0 and grows. More data over
+  time; mirrors a service that has always existed. `TimeSeriesSplit` does
+  this by default.
+- **Sliding window**: training is always the most recent N days (say the
+  last 365). Better when the series changes character — old data becomes
+  misleading.
+
+```python
+from sklearn.model_selection import TimeSeriesSplit
+
+tscv = TimeSeriesSplit(n_splits=4, test_size=90)
+for train_idx, test_idx in tscv.split(prices):
+    assert train_idx.max() < test_idx.min()
+```
+
+On 1,095 rows with `n_splits=4` and `test_size=90`, the folds train on
+roughly 645, 735, 825 and 915 rows respectively, each testing on a fresh
+90-day block. Note that `TimeSeriesSplit` works on row positions; with lag
+features you must make sure the *feature* construction also respects time —
+see the lag lesson.
+
+## Gaps and embargoes
+
+Lag and rolling features blur the boundary: a training row for the last
+training day uses prices up to that day, which are also inputs to early test
+rows. Usually harmless one step ahead; corrosive when features look far
+ahead or the target overlaps the test block. `gap` inserts skipped positions
+between train and test:
+
+```python
+tscv = TimeSeriesSplit(n_splits=4, test_size=90, gap=7)
+# first test index - last train index == 8
+```
+
+Add a gap when (a) features use long lookback windows, (b) the target is an
+aggregate over the following days, or (c) a competition's validation design
+suggests leakage is the trap being tested. When in doubt, try with and
+without the gap and report both.
+
+## Assignment
+
+<Assignment>
+  1. Read the cross-validation chapter of scikit-learn's guide and the
+     [TimeSeriesSplit documentation](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html).
+  2. Read the [simple methods](https://otexts.com/fpp3/simple-methods.html)
+     chapter of *Forecasting: Principles and Practice* for how backtests are
+     reported there.
+  3. Complete the [practice notebook](#notebook) for this lesson. It builds a
+     time holdout, a twelve-fold backtest, and gap folds.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [Why is one holdout not enough for a forecast claim?](#one-holdout-at-the-end)
+- [What happens at each origin in a backtest?](#backtesting-many-origins)
+- [What is the difference between expanding and sliding windows?](#expanding-and-sliding-windows)
+- [What does `gap` in `TimeSeriesSplit` do?](#gaps-and-embargoes)
+- [Why should a backtest refit at every origin?](#backtesting-many-origins)
+
+## Additional resources
+
+- scikit-learn's [TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
+  documentation.
+- *Forecasting: Principles and Practice*,
+  [simple methods](https://otexts.com/fpp3/simple-methods.html), for accuracy
+  measures over many origins.

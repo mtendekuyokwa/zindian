@@ -33,6 +33,7 @@ import nb_activations
 import nb_backprop
 import nb_pytorch
 import nb_deep_learning
+import nb_time_series
 import nb_zindi
 
 
@@ -452,6 +453,7 @@ def main():
     nb_backprop.build()
     nb_pytorch.build()
     nb_deep_learning.build()
+    nb_time_series.build()
     nb_zindi.build()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)

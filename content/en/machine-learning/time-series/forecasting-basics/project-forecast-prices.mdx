@@ -1,0 +1,114 @@
+import { Assignment, Hint, Note, Revisit } from "~/components/lesson";
+
+## Introduction
+
+A buyer needs next month's maize prices for budgeting. You have three years
+of daily prices. Score the standard baselines on a 90-day holdout, backtest
+them at earlier origins, and forecast the next 28 days. The prices are made
+up; every protocol decision is real. (Models with lag and calendar features
+come in the next section — this project is about baselines done properly,
+because every later claim is measured against them.)
+
+<Note title="This data is made up" variant="critical">
+  The prices were generated with a trend, a weekly pattern, an annual season
+  and noise. Real prices respond to weather reports, import decisions and
+  fuel costs. Your recommendation must say what the baselines cannot know.
+</Note>
+
+## The data
+
+The starter notebook generates `prices`: 1,095 rows (2021-01-01 to
+2023-12-31), columns `date` and `price` (kwacha per kilogram), plus `y`, the
+price array. The last 90 days are your holdout. One-step-ahead means each
+forecast may use actual prices up to the previous day — state that assumption
+when you report.
+
+## Assignment
+
+<Assignment>
+  Open the [starter notebook](#notebook) and run its first cell. Then complete
+  each requirement in its own cell. Try the [hints](#hints) only after you've
+  been stuck a while.
+
+  1. **Explore.** Print shape, date range and summaries. Plot the full series
+     and the last 180 days. Compute weekday effects and autocorrelations at
+     lags 1, 7 and 364; write two sentences on trend and season.
+     <Revisit>[Trend, season and noise](/lessons/why-time-series-is-different#trend-season-and-noise), [Autocorrelation](/lessons/why-time-series-is-different#autocorrelation-how-much-yesterday-explains-today)</Revisit>
+  2. **Four baselines.** One-step-ahead on the last 90 days: naive, seasonal
+     naive (seven days back), 7-day moving average, and drift. Store RMSEs in
+     `scores` and set `baseline_rmse` to the seasonal-naive RMSE.
+     <Revisit>[The naive forecast](/lessons/baselines-and-seasonality#the-naive-forecast), [Seasonal naive](/lessons/baselines-and-seasonality#seasonal-naive), [Moving averages](/lessons/baselines-and-seasonality#moving-averages)</Revisit>
+  3. **Backtest.** Repeat seasonal naive and naive at three earlier 90-day
+     origins (365, 270 and 180 days before the end). Store `backtest`: one
+     dict per origin with keys `"seasonal7"` and `"naive"`.
+     <Revisit>[Backtesting: many origins](/lessons/splitting-time-series#backtesting-many-origins)</Revisit>
+  4. **Next 28 days.** Build `next_month` with `date`, `seasonal` (last week
+     repeated four times) and `drift` (last price stepped by the average
+     daily change).
+  5. **Recommend.** Write 4 to 6 sentences to the buyer: which baseline to
+     submit for the monthly budget and why, its backtest scores, and what
+     could break it.
+</Assignment>
+
+## Hints
+
+<Hint title="Requirement 2: align forecasts with actuals">
+  For holdout day at position `t`, naive uses `y[t-1]`, seasonal uses
+  `y[t-7]`, the moving average uses `y[t-7:t]`. Slice all four forecast
+  arrays to the same 90 target days before scoring — misaligned slices are
+  the classic silent bug here.
+</Hint>
+
+<Hint title="Requirement 2: drift is naive plus a slope">
+  The daily drift is `(last price before the forecast day − first price) /
+  days elapsed`. Recompute it at each origin day using only past data. On
+  this series it is tiny (about 0.1 kwacha a day), so drift tracks naive
+  closely — worth seeing in your own numbers.
+</Hint>
+
+<Hint title="Requirement 3: same protocol, earlier origin">
+  Move only the origin. Same 90-day length, same one-step rules, drift (if
+  you include it) recomputed from the origin's past. Report means across the
+  three origins, not the single best.
+</Hint>
+
+<Hint title="Requirement 4: future dates are known">
+  `pd.date_range(prices['date'].iloc[-1] + pd.Timedelta(days=1), periods=28)`
+  gives the next month's dates. The seasonal column tiles `y[-7:]`; the drift
+  column steps the last price by the overall average daily change.
+</Hint>
+
+<Hint title="Requirement 5: pick a winner and defend it">
+  Seasonal naive ignores the trend; drift ignores the weekday pattern. Say
+  which sin matters more for a monthly budget on this series, backed by the
+  backtest means — and say what a model with features (next section) would
+  need to prove to replace it.
+</Hint>
+
+## Checklist
+
+You've finished this project when:
+
+- **Restart session and run all** runs the whole notebook with no errors.
+- The series has **1,095 rows**, and your holdout is its last **90 days**.
+- Holdout RMSEs are about: naive **22.5**, seasonal naive **13.6**, moving
+  average **19.8**, drift **22.5**.
+- Across three backtest origins, seasonal naive averages about **16.0**
+  against naive about **21.7**.
+- `next_month` has 28 rows: seasonal column repeats the last week, drift
+  column rises gently from the last price.
+- Your recommendation picks a baseline for the budget, quotes both backtest
+  means, and names two real-world shocks the series cannot know.
+- You've posted your notebook in the chapter group and looked at one other
+  person's.
+
+## Additional resources
+
+- *Forecasting: Principles and Practice*,
+  [simple methods](https://otexts.com/fpp3/simple-methods.html): naive,
+  seasonal naive, drift, and MASE in the book's own notation.
+- scikit-learn's [TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
+  for fold generation in your own backtests.
+- Zindi competitions with a date column: check whether the leaderboard's
+  test period is a random sample or a later time block before choosing a
+  validation scheme.

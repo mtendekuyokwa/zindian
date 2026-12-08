@@ -1,0 +1,123 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Most of the course so far treats rows as independent: shuffle them, split
+them, and nothing breaks. Time series data breaks that assumption. Each row
+is a moment, and moments remember their neighbours. Train on random days and
+you are training on the future of your test days — the model has quietly seen
+the answers.
+
+This course is about forecasting series honestly: prices, rainfall, sales,
+demand. It starts with what makes a series different, and why the usual
+split-then-shuffle habit is leakage.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- What trend, seasonality and noise look like in a series.
+- What autocorrelation measures, and how to read it.
+- Why random train/test splits leak in time series.
+- How to describe a series before modelling it.
+
+## A series is ordered
+
+Our practice data is 1,095 days of made-up daily maize prices. Plot them and
+three facts stand out:
+
+- Prices drift upward slowly (a **trend**).
+- Prices repeat a weekly rhythm: Mondays are highest, Fridays lowest (a
+  **season**, here with period seven days).
+- Around those patterns sits day-to-day noise that no one can forecast.
+
+The annual wave is there too, quieter: prices rise and fall across the year
+with the harvest cycle. Decomposition thinking — trend + season + noise — is
+the oldest tool in forecasting, and still the fastest way to understand a new
+series before touching a model.
+
+## Trend, season and noise
+
+Quantify each piece roughly:
+
+- **Trend**: compare early and late means, or fit a rolling mean. Our series
+  rises about 0.05 kwacha per day, from around 380 to around 435 — small
+  daily, large over three years.
+- **Season**: average the price by day of the week. Monday sits about
+  **28 kwacha** above the overall mean; Friday about **25 below**. That gap
+  is larger than half the noise.
+- **Noise**: whatever remains, here with standard deviation about 11.
+
+A forecast that ignores the weekly season (say, a plain moving average) is
+wrong by construction on Mondays and Fridays. Baselines in the next lessons
+turn these observations into numbers to beat.
+
+## Autocorrelation: how much yesterday explains today
+
+**Autocorrelation** at lag k correlates the series with itself shifted by k
+days (`Series.autocorr(k)`). On our prices:
+
+| Lag | Autocorrelation |
+| --- | --- |
+| 1 day | 0.81 |
+| 7 days | 0.90 |
+| 364 days | 0.89 |
+
+Read them as: knowing today's price tells you a lot about tomorrow's (0.81),
+even more about the same weekday next week (0.90), and nearly as much about
+the same date last year (0.89). High autocorrelation is why lag features —
+past prices as inputs — work at all: the recent past genuinely predicts the
+near future.
+
+<Note title="Autocorrelation is not causation">
+  Lag 364 correlates because both days share the same season and sit on the
+  same trend, not because last year's price causes today's. Correlation at a
+  lag is a hint for features, not a mechanism.
+</Note>
+
+## Why random splits leak
+
+Shuffle the days and split randomly, and two leaks appear:
+
+1. **The future trains the model.** For a test Tuesday, the training set
+   contains the following Wednesday. The model learns patterns it could not
+   have known when forecasting that Tuesday.
+2. **Neighbours inflate scores.** With autocorrelation of 0.81 at lag 1, a
+   test day's nearest neighbours in the training set are its own yesterday
+   and tomorrow. Validation errors shrink for reasons that vanish in live
+   forecasting, where tomorrow is always unknown.
+
+The fix is structural: train on the past, test on the future, in order. The
+next lesson builds that machinery — holdouts by time, expanding windows, and
+backtesting at many origins.
+
+## Assignment
+
+<Assignment>
+  1. Read the introduction and first chapters of *Forecasting: Principles and
+     Practice* (the free online edition), especially the sections on
+     [time series components](https://otexts.com/fpp3/intro.html).
+  2. Plot a series you know — market prices, rainfall, a football league
+     table over weeks — and identify its trend, season and noise by eye.
+  3. Complete the [practice notebook](#notebook) for this lesson. It measures
+     autocorrelation, day-of-week effects and a centred rolling mean on the
+     made-up prices.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [What are trend, season and noise in a series?](#trend-season-and-noise)
+- [Which weekday is dearest in our made-up prices, and by how much?](#trend-season-and-noise)
+- [What does autocorrelation at lag 7 mean?](#autocorrelation-how-much-yesterday-explains-today)
+- [Why does a random split leak information?](#why-random-splits-leak)
+- [Why is a centred rolling mean fine for description but not forecasting?](#why-random-splits-leak)
+
+## Additional resources
+
+- *Forecasting: Principles and Practice*, [introduction](https://otexts.com/fpp3/intro.html):
+  trend, season, and why forecasting is hard.
+- statsmodels' [time series analysis](https://www.statsmodels.org/stable/tsa.html)
+  documentation, for decomposition done properly later in the course.

@@ -453,7 +453,7 @@ export const curriculum: LearningPath[] = [
     slug: "machine-learning",
     title: "Machine Learning",
     description:
-      "Train classic models, find structure without labels, build a neural network from scratch, use PyTorch, then tackle images and text with deep learning.",
+      "Train classic models, find structure without labels, forecast series in time, build a neural network from scratch, use PyTorch, then tackle images and text with deep learning.",
     courses: [
       {
         slug: "classic-ml",
@@ -662,6 +662,92 @@ export const curriculum: LearningPath[] = [
                   "Build a review list of suspicious delivery records, with reasons, and evaluate what you caught.",
                 type: "project",
                 notebook: "suspicious-records.ipynb",
+              },
+            ],
+          },
+        ],
+      },
+      {
+        slug: "time-series",
+        title: "Time Series Forecasting",
+        description:
+          "Forecast ordered data honestly: time-based backtests, seasonal baselines, lag and calendar features, and multi-step strategies.",
+        sections: [
+          {
+            slug: "forecasting-basics",
+            title: "Forecasting Without Leakage",
+            description: "Why order matters, how to split by time, and the baselines every model must beat.",
+            lessons: [
+              {
+                slug: "why-time-series-is-different",
+                title: "Why time series is different",
+                description:
+                  "Trend, season and noise; autocorrelation; and why random splits leak the future into training.",
+                type: "lesson",
+                notebook: "time-series-intro.ipynb",
+              },
+              {
+                slug: "splitting-time-series",
+                title: "Splitting time series",
+                description:
+                  "Time-based holdouts, expanding-window backtests, TimeSeriesSplit and gaps between train and test.",
+                type: "lesson",
+                notebook: "time-splits.ipynb",
+              },
+              {
+                slug: "baselines-and-seasonality",
+                title: "Baselines and seasonality",
+                description:
+                  "Naive, seasonal-naive and moving-average forecasts, scored honestly, plus MASE for scale-free judgement.",
+                type: "lesson",
+                notebook: "baselines.ipynb",
+              },
+              {
+                slug: "project-forecast-prices",
+                title: "Project: Forecast market prices",
+                description:
+                  "Score four baselines on a 90-day holdout, backtest at three origins, and forecast the next month.",
+                type: "project",
+                notebook: "forecast-prices.ipynb",
+              },
+            ],
+          },
+          {
+            slug: "features-and-models",
+            title: "Features and Models",
+            description: "Lag and calendar features, leakage traps, and direct versus recursive multi-step forecasting.",
+            lessons: [
+              {
+                slug: "lag-and-rolling-features",
+                title: "Lag and rolling features",
+                description:
+                  "Yesterday's values as inputs with shift(), shifted rolling means, and the leakage trap that fakes a perfect score.",
+                type: "lesson",
+                notebook: "lag-features.ipynb",
+              },
+              {
+                slug: "calendar-features",
+                title: "Calendar features for seasonality",
+                description:
+                  "Weekday effects and Fourier terms that are known for every future date, free of charge.",
+                type: "lesson",
+                notebook: "calendar-features.ipynb",
+              },
+              {
+                slug: "direct-and-recursive",
+                title: "Direct and recursive forecasting",
+                description:
+                  "Feed predictions back step by step, or train one model per horizon — and measure both by horizon.",
+                type: "lesson",
+                notebook: "direct-recursive.ipynb",
+              },
+              {
+                slug: "project-forecast-sales",
+                title: "Project: Forecast stall sales",
+                description:
+                  "Beat a 52-week seasonal baseline with lag features, backtest on an earlier block, and forecast a quarter.",
+                type: "project",
+                notebook: "forecast-sales.ipynb",
               },
             ],
           },

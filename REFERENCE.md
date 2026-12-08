@@ -176,6 +176,26 @@ Checked against what Colab actually runs (see CONTRIBUTING.md): in November
   version differences change the labels and scores slightly. The project
   checklist quotes values from scikit-learn 1.6.1.
 
+## Time series forecasting
+
+- *Forecasting: Principles and Practice* (Hyndman and Athanasopoulos, free
+  online edition at otexts.com), chapters assigned in the lessons:
+  [introduction](https://otexts.com/fpp3/intro.html),
+  [simple methods](https://otexts.com/fpp3/simple-methods.html) and
+  [regression](https://otexts.com/fpp3/regression.html). Two guessed chapter
+  URLs (`tsibble.html`, `time-splitting.html`) return 404, so only the
+  verified chapter URLs above are linked.
+- scikit-learn's
+  [TimeSeriesSplit documentation](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html).
+- statsmodels' [time series analysis](https://www.statsmodels.org/stable/tsa.html)
+  documentation, linked as the route to decomposition and ARIMA-style models.
+- The course notebooks use made-up series generated in
+  `scripts/nb_time_series.py`: 1,095 days of maize prices with built-in
+  trend, weekly and annual patterns, and 260 weeks of stall sales. The
+  notebook check cells assert RMSE ranges rather than exact values; results
+  were validated with scikit-learn (lag Ridge 12.3 and lag+calendar Ridge
+  10.8 on the prices holdout, against seasonal-naive 13.6).
+
 ## Deep learning
 
 - PyTorch tutorials assigned in the lessons: the

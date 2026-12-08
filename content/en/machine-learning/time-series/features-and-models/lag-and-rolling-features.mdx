@@ -1,0 +1,119 @@
+import { Assignment, Note } from "~/components/lesson";
+
+## Introduction
+
+Autocorrelation told us yesterday's price knows a lot about today's. Lag
+features cash that in: give a model past values as inputs and let it learn
+the combination. This is the workhorse of practical forecasting — most
+competition solutions are gradient boosting or linear models on well-built
+lags.
+
+The danger is a single wrong shift. One unshifted feature and your validation
+score becomes fiction. This lesson builds lags carefully, then commits
+leakage on purpose so you recognise it forever.
+
+## Lesson overview
+
+In this lesson you'll learn:
+
+- How to build lag features with `shift`.
+- How rolling means must be shifted before use.
+- How leakage through the target column destroys a score.
+- How to read linear coefficients over lag features.
+
+## Lags: yesterday as a feature
+
+For each day `t`, the features are prices from earlier days:
+
+```python
+s = prices.set_index("date")["price"]
+X = pd.DataFrame(index=s.index)
+for k in (1, 2, 7, 14, 28):
+    X[f"lag{k}"] = s.shift(k)
+X["roll7"] = s.shift(1).rolling(7).mean()
+y = s
+```
+
+`shift(k)` moves values down k rows: the row for day `t` in `lag7` holds the
+price from seven days earlier. Early rows are empty until enough history
+exists; drop them. From 1,095 days we keep **1,055** rows (the first 40 are
+the cost of a 28-day lag plus a 7-day rolling window).
+
+Choose lags from the autocorrelation plot: lag 1 for momentum, lag 7 for the
+weekly cycle, lag 14 and 28 for echo and smoothing. More lags are not free —
+each one is a column the model can overfit.
+
+## Rolling means, shifted
+
+A rolling mean summarises the recent past. The safe form is always
+**shift first, then roll**: `s.shift(1).rolling(7).mean()` averages the
+seven days *before* today. Omit the shift and `roll7` includes today's price
+— the target itself. Omit `center=False` worries and the window may peek at
+*tomorrow* too (the centred-window trap from the first lesson).
+
+Rule of thumb: every feature on row `t` must be computable from data with
+timestamp `< t` (for one-step forecasting). When in doubt, ask: "could I have
+computed this at 23:59 yesterday?" If not, shift it.
+
+## The leakage trap
+
+Add today's price as a feature (`lag0`) and a Ridge model scores RMSE
+**0.0** on our holdout. Not good — *perfect*, because the answer was handed
+to it. The honest lag model scores 12.3. Leakage does not inflate a score by
+a little; it replaces forecasting with copying.
+
+Leakage in the wild is subtler: a centred rolling mean (peeks three days
+ahead), a scaler fit on all data (peeks at the test period's range), a target
+encoding computed over the full column. The defences are habits: shift-first
+rolling, pipelines fit inside folds, and the 23:59 test on every column.
+
+<Note title="One-step-ahead is a protocol, not a cheat">
+  Using *actual* lag values to forecast the next day is legitimate — at the
+  moment of forecasting tomorrow, today's actual price is known. The cheat
+  is using *today's* value to predict today, or tomorrow's to predict today.
+  Keep the protocol explicit in every write-up.
+</Note>
+
+## Reading the coefficients
+
+Fit honestly and inspect:
+
+- Holdout RMSE: Ridge **12.3**, Random Forest **13.9** — both beat seasonal
+  naive (13.6) or match it. Linear models on lags are strong here because
+  the generating process is nearly linear.
+- Adding a 28-day shifted mean (`roll28`) gives Ridge **12.2**: a wash. More
+  smoothing stops helping once the weekly lag is present.
+- Large positive weight on `lag7` with smaller weights elsewhere is the
+  model rediscovering seasonality. If your coefficients surprise you, plot
+  them before trusting the score.
+
+## Assignment
+
+<Assignment>
+  1. Read the [regression](https://otexts.com/fpp3/regression.html) chapter of
+     *Forecasting: Principles and Practice* for lag-style models in a
+     forecasting frame.
+  2. Complete the [practice notebook](#notebook) for this lesson. It builds
+     the lag frame, commits the `lag0` leak, fits Ridge and a forest, and
+     reads the coefficients.
+</Assignment>
+
+## Knowledge check
+
+Use these to check what you've taken in. If you can't answer one, click it to
+jump back to the part that covers it.
+
+- [How does `shift(k)` create a lag feature?](#lags-yesterday-as-a-feature)
+- [Why shift before rolling?](#rolling-means-shifted)
+- [What goes wrong when today's price is a feature?](#the-leakage-trap)
+- [Why is using actual lags for one-step forecasts legitimate?](#the-leakage-trap)
+- [How many rows survive from 1,095 with lags to 28 and roll7?](#lags-yesterday-as-a-feature)
+
+## Additional resources
+
+- *Forecasting: Principles and Practice*,
+  [regression](https://otexts.com/fpp3/regression.html) chapter.
+- statsmodels' [time series documentation](https://www.statsmodels.org/stable/tsa.html)
+  for ARIMA-style models built on the same lag idea.
+- scikit-learn's [TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
+  to pair with lag frames inside folds.
