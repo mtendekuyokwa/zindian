@@ -7,7 +7,7 @@ import rehypeLinkHosts from "./scripts/rehype-link-hosts.mjs";
 import rehypeSections from "./scripts/rehype-sections.mjs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-
+import rehypeHighlight from 'rehype-highlight';
 const appDir = fileURLToPath(new URL("./app/", import.meta.url));
 
 export default defineConfig({
@@ -19,7 +19,8 @@ export default defineConfig({
       enforce: "pre",
       ...mdx({
         remarkPlugins: [remarkGfm],
-        rehypePlugins: [rehypeSlug, rehypeLinkHosts, rehypeSections],
+        rehypePlugins: [rehypeSlug, rehypeLinkHosts,
+           rehypeSections,rehypeHighlight],
         // Lets app/components/mdx.tsx replace plain elements such as links.
         providerImportSource: "@mdx-js/react",
       }),
