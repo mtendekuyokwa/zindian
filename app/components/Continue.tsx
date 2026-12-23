@@ -1,17 +1,12 @@
 import { Link } from "react-router";
 
-import { allLessons, lessonUrl } from "~/lib/curriculum";
-import { useProgress } from "~/lib/progress";
+import { lessonUrl } from "~/lib/curriculum";
+import { useNextLesson } from "~/lib/nextLesson";
 
 // The home page's way back in: the first lesson you haven't finished, plus a
-// progress bar for the whole course. Progress is read from this browser only.
+// progress bar for the whole course.
 export function ContinueLesson() {
-  const { completed } = useProgress();
-  const lessons = allLessons();
-  const total = lessons.length;
-  const done = lessons.filter((e) => completed.has(e.lesson.slug)).length;
-  const next = lessons.find((e) => !completed.has(e.lesson.slug));
-  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+  const { total, done, next, pct } = useNextLesson();
 
   const label =
     done === 0

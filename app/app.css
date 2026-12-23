@@ -196,17 +196,10 @@ samp,
   font-size: 17px;
   letter-spacing: 0;
 }
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 0;
-  background: var(--ink);
-  color: var(--paper);
-  display: grid;
-  place-items: center;
-  font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 700;
+.brand-flag {
+  flex: none;
+  display: block;
+  color: var(--ink);
 }
 .brand small {
   font-family: var(--font-mono);
@@ -243,21 +236,30 @@ samp,
   color: var(--ink);
   border-bottom-color: var(--ink);
 }
-.nav-github {
+.nav a.nav-github {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin-left: 6px;
-  padding: 8px 12px;
-  border-left: 1px solid var(--line-soft);
+  gap: 6px;
+  margin-left: 8px;
+  padding: 6px 10px;
+  border: 2px solid var(--ink);
   color: var(--ink);
-  text-decoration: none;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 600;
 }
-.nav-github:hover {
-  background: var(--ink);
-  color: var(--paper);
+.nav a.nav-github:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.nav-github-label,
+.nav-feedback-label {
+  white-space: nowrap;
+}
+.nav a.nav-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .nav-github-count {
   display: inline-flex;
@@ -266,21 +268,27 @@ samp,
 }
 @media (max-width: 560px) {
   .brand {
-    font-size: 15px;
+    gap: 8px;
+    font-size: 14px;
     white-space: nowrap;
   }
-  .brand-mark {
-    width: 24px;
-    height: 24px;
+  .brand-flag {
+    width: 28px;
+    height: 20px;
   }
   .nav a {
-    padding: 8px;
-    font-size: 13px;
+    padding: 6px 4px;
+    font-size: 12px;
+    white-space: nowrap;
   }
-  .nav-github {
-    padding: 8px;
+  .nav a.nav-github {
+    margin-left: 2px;
+    padding: 4px;
+    border: 0;
   }
-  .nav-github-count span {
+  .nav-github-label,
+  .nav-github-count span,
+  .nav-feedback-label {
     display: none;
   }
 }

@@ -7,11 +7,14 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLocation,
   useRouteLoaderData,
 } from "react-router";
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { lessonUrl } from "./lib/curriculum";
+import { useNextLesson } from "./lib/nextLesson";
 import { site } from "./site.config";
 
 export const links: Route.LinksFunction = () => [
@@ -79,22 +82,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 function SiteHeader() {
   const data = useRouteLoaderData<typeof loader>("root");
+  const { done, next } = useNextLesson();
+  const location = useLocation();
   const repoUrl = site.githubRepo ? `https://github.com/${site.githubRepo}` : null;
+
+  const resumeUrl = next ? lessonUrl(next.lesson.slug) : "/paths";
+  const resumeLabel = done > 0 ? "Continue" : "Start here";
+
+  const feedbackUrl = site.githubRepo
+    ? `https://github.com/${site.githubRepo}/issues/new?${new URLSearchParams({
+        labels: "feedback",
+        title: "Feedback",
+        body: `Page: ${location.pathname}\n\nWhat happened:\n\nWhat I expected:\n`,
+      }).toString()}`
+    : null;
 
   return (
     <header className="site-header">
       <div className="wrap">
         <Link to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            Z
-          </span>
+          <MalawiMark />
           <span>
             {site.name} <small>{site.courseName}</small>
           </span>
         </Link>
         <nav className="nav" aria-label="Main">
           <NavLink to="/paths">Paths</NavLink>
-          <NavLink to="/lessons/how-this-course-works">Start here</NavLink>
+          <Link to={resumeUrl}>{resumeLabel}</Link>
           {repoUrl && (
             <a
               className="nav-github"
@@ -106,15 +120,64 @@ function SiteHeader() {
               }`}
             >
               <GitHubMark />
+              <span className="nav-github-label">Star us</span>
               <span className="nav-github-count" aria-hidden="true">
                 <StarMark />
                 {data?.stars != null && <span>{data.stars}</span>}
               </span>
             </a>
           )}
+          {feedbackUrl && (
+            <a
+              className="nav-feedback"
+              href={feedbackUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Give feedback on GitHub"
+            >
+              <FeedbackMark />
+              <span className="nav-feedback-label">Feedback</span>
+            </a>
+          )}
         </nav>
       </div>
     </header>
+  );
+}
+
+// A hand-drawn Malawi flag: black, red and green bands with a rising sun.
+function MalawiMark() {
+  return (
+    <svg
+      className="brand-flag"
+      viewBox="0 0 36 26"
+      width="34"
+      height="24"
+      aria-hidden="true"
+    >
+      <path
+        d="M3 2.6C13 2.1 24 2.4 33 2.8c.6 6.6.5 13.8.1 20.4C23 23.8 12 23.6 3.2 23.1 2.5 16.3 2.6 9 3 2.6Z"
+        fill="#339e35"
+      />
+      <path
+        d="M3.1 9.2C13 8.8 24 8.9 33 9.4l.1 7.6C23 17.5 12 17.4 3 17 2.9 14.4 2.9 11.7 3.1 9.2Z"
+        fill="#ce1126"
+      />
+      <path
+        d="M3 2.6C13 2.1 24 2.4 33 2.8l.1 6.6C23 8.9 12 8.8 3.1 9.2 2.8 7 2.8 4.8 3 2.6Z"
+        fill="#111"
+      />
+      <path
+        d="M3 2.6C13 2.1 24 2.4 33 2.8c.6 6.6.5 13.8.1 20.4C23 23.8 12 23.6 3.2 23.1 2.5 16.3 2.6 9 3 2.6Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path d="M13.4 9.2a4.6 4.6 0 0 1 9.2 0Z" fill="#ce1126" />
+      <g stroke="#ce1126" strokeWidth="1" strokeLinecap="round">
+        <path d="M18 1.8v1.4M13 3.2l.7 1M23 3.2l-.7 1M10.6 6.4h1.4M25.4 6.4h-1.4" />
+      </g>
+    </svg>
   );
 }
 
@@ -130,6 +193,25 @@ function StarMark() {
   return (
     <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
       <path d="M8 1.5l1.94 3.93 4.34.63-3.14 3.06.74 4.32L8 11.4l-3.88 2.04.74-4.32L1.72 6.06l4.34-.63L8 1.5Z" />
+    </svg>
+  );
+}
+
+function FeedbackMark() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 3.2h12v8H7.5L4 14v-2.8H2z" />
+      <path d="M5 6h6M5 8.4h3.5" />
     </svg>
   );
 }
