@@ -1,4 +1,5 @@
 import { MDXProvider } from "@mdx-js/react";
+import { useState } from "react";
 import { Link, Outlet, useMatches } from "react-router";
 
 import type { Route } from "./+types/lesson-layout";
@@ -10,6 +11,7 @@ import {
   courseUrl,
   findLesson,
   lessonUrl,
+  type Neighbour,
   neighbours,
   pathUrl,
 } from "~/lib/curriculum";
@@ -37,18 +39,32 @@ export default function LessonLayout() {
   const slug = useLessonSlug();
   const entry = slug ? findLesson(slug) : undefined;
   const { completed } = useProgress();
+  const [contentsOpen, setContentsOpen] = useState(false);
   if (!entry || !slug) return <NotFound />;
 
   const { lesson, section, course, path } = entry;
   const { prev, next } = neighbours(slug);
   const isProject = lesson.type === "project";
   const colab = lesson.notebook ? colabUrl(lesson.notebook) : null;
+  // When the pager crosses into another course or path, say where it goes.
+  const pagerLabel = (dir: "Previous" | "Next", n: Neighbour) => {
+    const where =
+      n.path.slug !== path.slug
+        ? n.path.title
+        : n.course.slug !== course.slug
+          ? n.course.title
+          : "";
+    return where ? `${dir} · ${where}` : dir;
+  };
 
   return (
     <div className="wrap lesson-grid">
       <article className="lesson-main">
         <header className="lesson-head">
           <ol className="crumbs">
+            <li>
+              <Link to="/paths">Paths</Link>
+            </li>
             <li>
               <Link to={pathUrl(path.slug)}>{path.title}</Link>
             </li>
@@ -126,54 +142,83 @@ export default function LessonLayout() {
 
         <nav className="lesson-pager" aria-label="Lesson navigation">
           {prev ? (
-            <Link to={lessonUrl(prev.slug)} className="pager-link">
-              <span className="mono-label">Previous</span>
-              <span>{prev.title}</span>
+            <Link to={lessonUrl(prev.lesson.slug)} className="pager-link">
+              <span className="mono-label">{pagerLabel("Previous", prev)}</span>
+              <span>{prev.lesson.title}</span>
             </Link>
           ) : (
             <span />
           )}
           {next ? (
-            <Link to={lessonUrl(next.slug)} className="pager-link pager-next">
-              <span className="mono-label">Next</span>
-              <span>{next.title}</span>
+            <Link to={lessonUrl(next.lesson.slug)} className="pager-link pager-next">
+              <span className="mono-label">{pagerLabel("Next", next)}</span>
+              <span>{next.lesson.title}</span>
             </Link>
           ) : (
-            <Link to={courseUrl(path.slug, course.slug)} className="pager-link pager-next">
-              <span className="mono-label">End of published lessons</span>
-              <span>Back to {course.title}</span>
+            <Link to="/paths" className="pager-link pager-next">
+              <span className="mono-label">End of the course</span>
+              <span>Back to all paths</span>
             </Link>
           )}
         </nav>
       </article>
 
-      <aside className="lesson-aside" aria-label={`Lessons in ${section.title}`}>
-        <p className="mono-label">{section.title}</p>
-        <ol>
-          {section.lessons.map((l) => {
-            const done = completed.has(l.slug);
-            return (
-              <li key={l.slug} className={l.slug === slug ? "is-current" : ""}>
-                <span
-                  className={[
-                    "aside-dot",
-                    l.type === "project" ? "is-project" : "",
-                    done ? "is-done" : "",
-                  ].join(" ")}
-                  aria-hidden="true"
-                >
-                  {done && <CheckIcon size={10} />}
-                </span>
-                <Link
-                  to={lessonUrl(l.slug)}
-                  aria-current={l.slug === slug ? "page" : undefined}
-                >
-                  {l.title}
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
+      <aside
+        className={`lesson-aside${contentsOpen ? " is-open" : ""}`}
+        aria-label={`Contents of ${course.title}`}
+      >
+        <button
+          type="button"
+          className="contents-toggle"
+          aria-expanded={contentsOpen}
+          aria-controls="course-contents"
+          onClick={() => setContentsOpen((open) => !open)}
+        >
+          <span>Course contents</span>
+          <span aria-hidden="true">{contentsOpen ? "−" : "+"}</span>
+        </button>
+        <div className="lesson-aside-inner" id="course-contents">
+          <Link to={courseUrl(path.slug, course.slug)} className="contents-course">
+            {course.title}
+          </Link>
+          {course.sections.map((s) => (
+            <details key={s.slug} open={s.slug === section.slug}>
+              <summary>
+                <span>{s.title}</span>
+                <span className="contents-count">{s.lessons.length}</span>
+              </summary>
+              {s.lessons.length === 0 ? (
+                <p className="contents-soon">Lessons for this section are being written.</p>
+              ) : (
+                <ol>
+                  {s.lessons.map((l) => {
+                    const done = completed.has(l.slug);
+                    return (
+                      <li key={l.slug} className={l.slug === slug ? "is-current" : ""}>
+                        <span
+                          className={[
+                            "aside-dot",
+                            l.type === "project" ? "is-project" : "",
+                            done ? "is-done" : "",
+                          ].join(" ")}
+                          aria-hidden="true"
+                        >
+                          {done && <CheckIcon size={10} />}
+                        </span>
+                        <Link
+                          to={lessonUrl(l.slug)}
+                          aria-current={l.slug === slug ? "page" : undefined}
+                        >
+                          {l.title}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </details>
+          ))}
+        </div>
       </aside>
     </div>
   );

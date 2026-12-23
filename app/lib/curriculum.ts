@@ -63,16 +63,48 @@ export function pathLessons(path: LearningPath): Lesson[] {
   return path.courses.flatMap(courseLessons);
 }
 
-/** Previous and next lesson within the same course. */
+export interface Neighbour {
+  lesson: Lesson;
+  course: Course;
+  path: LearningPath;
+}
+
+/**
+ * Previous and next lesson in reading order, across sections, courses and
+ * paths, so the pager never dead-ends at a course boundary.
+ */
 export function neighbours(slug: string): {
-  prev?: Lesson;
-  next?: Lesson;
+  prev?: Neighbour;
+  next?: Neighbour;
 } {
-  const entry = findLesson(slug);
-  if (!entry) return {};
-  const list = courseLessons(entry.course);
-  const i = list.findIndex((l) => l.slug === slug);
-  return { prev: list[i - 1], next: list[i + 1] };
+  const list = allLessons();
+  const i = list.findIndex((e) => e.lesson.slug === slug);
+  if (i === -1) return {};
+  const pick = (e?: LessonEntry): Neighbour | undefined =>
+    e ? { lesson: e.lesson, course: e.course, path: e.path } : undefined;
+  return { prev: pick(list[i - 1]), next: pick(list[i + 1]) };
+}
+
+/** Previous and next course within a path. */
+export function courseNeighbours(
+  pathSlug: string,
+  courseSlug: string,
+): { prev?: Course; next?: Course } {
+  const path = findPath(pathSlug);
+  if (!path) return {};
+  const i = path.courses.findIndex((c) => c.slug === courseSlug);
+  if (i === -1) return {};
+  return { prev: path.courses[i - 1], next: path.courses[i + 1] };
+}
+
+/** Previous and next path in the whole curriculum. */
+export function pathNeighbours(pathSlug: string): {
+  prev?: LearningPath;
+  next?: LearningPath;
+} {
+  const i = curriculum.findIndex((p) => p.slug === pathSlug);
+  if (i === -1) return {};
+  return { prev: curriculum[i - 1], next: curriculum[i + 1] };
 }
 
 export function lessonUrl(slug: string): string {

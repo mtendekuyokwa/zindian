@@ -4,7 +4,15 @@ import type { Route } from "./+types/course";
 import { ProgressBar } from "~/components/Progress";
 import { RouteMap } from "~/components/RouteMap";
 import { NotFound } from "./not-found";
-import { courseLessons, findCourse, lessonUrl, pathUrl } from "~/lib/curriculum";
+import {
+  courseLessons,
+  courseNeighbours,
+  courseUrl,
+  findCourse,
+  lessonUrl,
+  pathNeighbours,
+  pathUrl,
+} from "~/lib/curriculum";
 import { useProgress } from "~/lib/progress";
 import { site } from "~/site.config";
 
@@ -25,6 +33,8 @@ export default function CoursePage({ params }: Route.ComponentProps) {
   const lessons = courseLessons(course);
   const next = lessons.find((l) => !completed.has(l.slug));
   const started = lessons.some((l) => completed.has(l.slug));
+  const { prev, next: nextCourse } = courseNeighbours(path.slug, course.slug);
+  const nextPath = pathNeighbours(path.slug).next;
 
   return (
     <div className="wrap">
@@ -60,6 +70,33 @@ export default function CoursePage({ params }: Route.ComponentProps) {
         )}
       </header>
       <RouteMap course={course} />
+
+      <nav className="lesson-pager" aria-label="Course navigation">
+        {prev ? (
+          <Link to={courseUrl(path.slug, prev.slug)} className="pager-link">
+            <span className="mono-label">Previous course</span>
+            <span>{prev.title}</span>
+          </Link>
+        ) : (
+          <span />
+        )}
+        {nextCourse ? (
+          <Link to={courseUrl(path.slug, nextCourse.slug)} className="pager-link pager-next">
+            <span className="mono-label">Next course</span>
+            <span>{nextCourse.title}</span>
+          </Link>
+        ) : nextPath ? (
+          <Link to={pathUrl(nextPath.slug)} className="pager-link pager-next">
+            <span className="mono-label">Next path</span>
+            <span>{nextPath.title}</span>
+          </Link>
+        ) : (
+          <Link to="/paths" className="pager-link pager-next">
+            <span className="mono-label">End of the course</span>
+            <span>Back to all paths</span>
+          </Link>
+        )}
+      </nav>
     </div>
   );
 }

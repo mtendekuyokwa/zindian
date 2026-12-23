@@ -1290,22 +1290,113 @@ samp,
   text-align: right;
   grid-column: 2;
 }
+/* The whole course as a contents panel: collapsible on narrow screens,
+   sticky beside the lesson on wide ones. */
 .lesson-aside {
+  margin-top: 32px;
+}
+@media (max-width: 1099px) {
+  .lesson-aside {
+    order: -1;
+  }
+}
+.contents-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.contents-toggle:hover {
+  border-color: var(--ink-3);
+}
+.lesson-aside-inner {
   display: none;
+  margin-top: 20px;
+}
+.lesson-aside.is-open .lesson-aside-inner {
+  display: block;
 }
 @media (min-width: 1100px) {
   .lesson-aside {
-    display: block;
     position: sticky;
     top: 88px;
     align-self: start;
     margin-top: 56px;
+    max-height: calc(100vh - 108px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 8px;
   }
+  .contents-toggle {
+    display: none;
+  }
+  .lesson-aside-inner {
+    display: block;
+    margin-top: 0;
+  }
+}
+.contents-course {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  text-decoration: none;
+}
+.contents-course:hover {
+  text-decoration: underline;
+}
+.lesson-aside details {
+  border-top: 1px solid var(--line-soft);
+  margin-top: 12px;
+}
+.lesson-aside summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.lesson-aside summary::-webkit-details-marker {
+  display: none;
+}
+.lesson-aside summary::after {
+  content: "+";
+  color: var(--ink-3);
+}
+.lesson-aside details[open] summary::after {
+  content: "−";
+}
+.contents-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.contents-soon {
+  padding: 2px 0 10px;
+  font-size: 13px;
+  color: var(--ink-3);
 }
 .lesson-aside ol {
   list-style: none;
   padding: 0;
-  margin: 12px 0 0;
+  margin: 0 0 10px;
 }
 .lesson-aside li {
   display: flex;
