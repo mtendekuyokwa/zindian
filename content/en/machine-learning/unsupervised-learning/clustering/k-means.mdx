@@ -1,4 +1,5 @@
 import { Assignment, Note, Watch } from "~/components/lesson";
+import { KMeansLoop } from "~/components/viz/Clustering";
 
 ## Introduction
 
@@ -54,6 +55,8 @@ choose the number of clusters, `k`, and it repeats two steps:
 It starts with `k` centres, often chosen at random from the data. scikit-learn
 defaults to **k-means++**, which chooses starting centres that are spread out.
 Then the algorithm alternates until the assignments stop changing.
+
+<KMeansLoop />
 
 The quantity it minimises is **inertia**: the sum of squared distances from
 each row to its own centre. A lower inertia means tighter clusters. Inertia

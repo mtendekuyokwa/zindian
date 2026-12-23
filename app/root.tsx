@@ -7,6 +7,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useRouteLoaderData,
 } from "react-router";
 
 import type { Route } from "./+types/root";
@@ -14,19 +15,42 @@ import "./app.css";
 import { site } from "./site.config";
 
 export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://api.fontshare.com" },
-  { rel: "preconnect", href: "https://cdn.fontshare.com", crossOrigin: "anonymous" },
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
   {
     rel: "stylesheet",
-    href: "https://api.fontshare.com/v2/css?f[]=clash-grotesk@600&f[]=general-sans@400,500,600&display=swap",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Fragment+Mono&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap",
   },
 ];
+
+// The star count is fetched once at build time (every page is prerendered)
+// and cached, so the static site never calls the GitHub API from a browser.
+let starsCache: number | null | undefined;
+
+async function fetchStars(): Promise<number | null> {
+  if (starsCache !== undefined) return starsCache;
+  if (!site.githubRepo) return (starsCache = null);
+  try {
+    const res = await fetch(`https://api.github.com/repos/${site.githubRepo}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "zindian-site",
+      },
+    });
+    if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
+    const repo = (await res.json()) as { stargazers_count?: unknown };
+    starsCache =
+      typeof repo.stargazers_count === "number" ? repo.stargazers_count : null;
+  } catch {
+    // Offline build or rate limit: keep the link, drop the number.
+    starsCache = null;
+  }
+  return starsCache;
+}
+
+export async function loader() {
+  return { stars: await fetchStars() };
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -34,8 +58,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#fcf9f3" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#1c1913" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#33332d" media="(prefers-color-scheme: dark)" />
         <Meta />
         <Links />
       </head>
@@ -54,6 +78,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 function SiteHeader() {
+  const data = useRouteLoaderData<typeof loader>("root");
+  const repoUrl = site.githubRepo ? `https://github.com/${site.githubRepo}` : null;
+
   return (
     <header className="site-header">
       <div className="wrap">
@@ -68,9 +95,42 @@ function SiteHeader() {
         <nav className="nav" aria-label="Main">
           <NavLink to="/paths">Paths</NavLink>
           <NavLink to="/lessons/how-this-course-works">Start here</NavLink>
+          {repoUrl && (
+            <a
+              className="nav-github"
+              href={repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Star ${site.githubRepo} on GitHub${
+                data?.stars != null ? ` (${data.stars} stars)` : ""
+              }`}
+            >
+              <GitHubMark />
+              <span className="nav-github-count" aria-hidden="true">
+                <StarMark />
+                {data?.stars != null && <span>{data.stars}</span>}
+              </span>
+            </a>
+          )}
         </nav>
       </div>
     </header>
+  );
+}
+
+function GitHubMark() {
+  return (
+    <svg viewBox="0 0 16 16" width="17" height="17" fill="currentColor" aria-hidden="true">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+    </svg>
+  );
+}
+
+function StarMark() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
+      <path d="M8 1.5l1.94 3.93 4.34.63-3.14 3.06.74 4.32L8 11.4l-3.88 2.04.74-4.32L1.72 6.06l4.34-.63L8 1.5Z" />
+    </svg>
   );
 }
 

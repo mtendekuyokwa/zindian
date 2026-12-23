@@ -1,4 +1,5 @@
 import { Assignment, Note } from "~/components/lesson";
+import { TrainingLoopCycle } from "~/components/viz/TrainingLoop";
 
 ## Introduction
 
@@ -33,6 +34,8 @@ for epoch in range(epochs):
 ```
 
 There are two nested loops. The outer one runs over **epochs**, one full pass through the training data. The inner one runs over **batches**, and each batch takes one optimiser step. With 300 samples and a batch size of 32, there are 10 batches per epoch, so 10 weight updates per epoch.
+
+<TrainingLoopCycle />
 
 `model.train()` and `model.eval()` set the mode for layers such as dropout and batch normalisation. For a plain `nn.Linear` model they make no difference, but get into the habit now: forgetting `model.eval()` is one of the most common reasons a validation score is worse than it should be.
 

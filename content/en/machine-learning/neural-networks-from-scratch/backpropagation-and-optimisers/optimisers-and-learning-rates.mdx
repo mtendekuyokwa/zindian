@@ -1,4 +1,5 @@
 import { Assignment, Note, Watch } from "~/components/lesson";
+import { LearningRateLab } from "~/components/viz/Optimisers";
 
 ## Introduction
 
@@ -43,6 +44,8 @@ The learning rate is the step size. There is no single correct value, but the fa
 | Too large | The loss jumps around, goes up, or becomes `nan`. |
 
 Start with a value that is known to work for the model and optimiser, such as `0.1` for plain SGD on a small network, or `0.001` for Adam. Then try a factor of 10 either side. Plot the loss on a logarithmic scale if it falls a long way; the shape is easier to read.
+
+<LearningRateLab />
 
 A common schedule is to start larger and reduce the learning rate later, when progress slows. PyTorch calls these **learning rate schedulers**; you do not need them for the small networks in this course, but they are one of the first things to try when a real model stops improving.
 

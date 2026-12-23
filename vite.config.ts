@@ -1,13 +1,14 @@
 import mdx from "@mdx-js/rollup";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
+import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import rehypeLinkHosts from "./scripts/rehype-link-hosts.mjs";
 import rehypeSections from "./scripts/rehype-sections.mjs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import rehypeHighlight from 'rehype-highlight';
+
 const appDir = fileURLToPath(new URL("./app/", import.meta.url));
 
 export default defineConfig({
@@ -19,8 +20,14 @@ export default defineConfig({
       enforce: "pre",
       ...mdx({
         remarkPlugins: [remarkGfm],
-        rehypePlugins: [rehypeSlug, rehypeLinkHosts,
-           rehypeSections,rehypeHighlight],
+        // ignoreMissing: an unknown ```lang renders plain instead of failing
+        // the build; only languages the curriculum actually uses are needed.
+        rehypePlugins: [
+          rehypeSlug,
+          [rehypeHighlight, { ignoreMissing: true }],
+          rehypeLinkHosts,
+          rehypeSections,
+        ],
         // Lets app/components/mdx.tsx replace plain elements such as links.
         providerImportSource: "@mdx-js/react",
       }),

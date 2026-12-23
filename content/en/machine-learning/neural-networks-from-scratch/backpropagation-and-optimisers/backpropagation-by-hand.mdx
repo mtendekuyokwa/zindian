@@ -1,4 +1,5 @@
 import { Assignment, Note, Watch } from "~/components/lesson";
+import { ChainRuleFlow, ErrorSubtraction } from "~/components/viz/Backprop";
 
 ## Introduction
 
@@ -88,6 +89,8 @@ w -= learning_rate * gradient
 print((max(0, w * x + b) - y) ** 2)  # 0.04
 ```
 
+<ChainRuleFlow />
+
 ## The chain rule through a layer
 
 A dense layer does `Z = X @ W + b`. `X` has one row per sample, `W` has one column per neuron, and `Z` has one output per sample and neuron.
@@ -130,6 +133,8 @@ For a sample whose true class is 1 and whose softmax output is `[0.2, 0.6, 0.2]`
 The true class has a negative gradient, so training pushes its probability up. The other two have positive gradients, so training pushes them down. The size of each push is exactly how wrong that class's probability is.
 
 That is why the loss and softmax classes are often written as one combined class in code: it saves work, and it makes the backward pass a single subtraction.
+
+<ErrorSubtraction />
 
 ## Why backprop is cheap
 

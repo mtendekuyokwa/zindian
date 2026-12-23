@@ -1,4 +1,5 @@
 import { Assignment, Note } from "~/components/lesson";
+import { ConvolutionExplorer } from "~/components/viz/Vision";
 
 ## Introduction
 
@@ -47,6 +48,8 @@ numbers is a **feature map**.
 One filter produces one feature map. A layer with 8 filters produces 8
 feature maps of the same height and width as the input (with padding, below).
 In PyTorch:
+
+<ConvolutionExplorer />
 
 ```python
 conv = nn.Conv2d(3, 8, kernel_size=3, padding=1)

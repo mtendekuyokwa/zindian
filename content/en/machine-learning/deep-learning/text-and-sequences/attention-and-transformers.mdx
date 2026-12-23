@@ -1,4 +1,5 @@
 import { Assignment, Note } from "~/components/lesson";
+import { AttentionPooling } from "~/components/viz/Attention";
 
 ## Introduction
 
@@ -61,6 +62,8 @@ the output is the weighted sum of values.
 The result is a new vector per token, enriched by context: "bank" next to
 "river" gets a different vector from "bank" next to "loan". Stack these
 layers, and meaning builds up from words to phrases to whole passages.
+
+<AttentionPooling />
 
 <Note title="One head is rarely enough">
   Real transformers run several attention heads in parallel, each free to

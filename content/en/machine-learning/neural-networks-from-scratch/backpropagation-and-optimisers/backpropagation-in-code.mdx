@@ -1,4 +1,5 @@
 import { Assignment, Note } from "~/components/lesson";
+import { BackwardPipeline } from "~/components/viz/Backprop";
 
 ## Introduction
 
@@ -123,6 +124,8 @@ dense2.biases -= learning_rate * dense2.dbiases
 ```
 
 That is gradient descent. The minus sign is the whole of the optimiser at this stage: move each parameter against its gradient.
+
+<BackwardPipeline />
 
 Run this on the spiral data for a few hundred epochs, printing the loss now and then, and you should see it fall from about `1.0986` towards `0.1` or lower. The project turns this sketch into a complete experiment.
 

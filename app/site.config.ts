@@ -18,11 +18,46 @@ export const site = {
   // When set, every notebook also gets an "Open in Colab" link that loads it
   // straight from GitHub. Until then learners download the notebook and
   // upload it to Colab themselves, which always works.
-  githubRepo: "",
+  githubRepo: "mtendekuyokwa/zindian",
   githubBranch: "main",
 
   zindiUrl: "https://zindi.world",
 } as const;
+
+// People thanked on the home page. `avatar` is an image in public/people;
+// without one the site draws the person's initials instead.
+export interface Person {
+  name: string;
+  role?: string;
+  url?: string;
+  avatar?: string;
+}
+
+export const sponsors: Person[] = [
+  { name: "Prince Jimu", role: "MUBAS" },
+  { name: "Uchizi Kanyimbo", role: "MUBAS" },
+];
+
+export const reviewers: Person[] = [
+  { name: "Fatu Kromah", role: "Zindi Liberia" },
+  { name: "Eric Jagwara", role: "Zindi Uganda" },
+];
+
+export const contributors: Person[] = [
+  {
+    name: "Mtende Kuyokwa",
+    url: "https://github.com/mtendekuyokwa",
+    avatar: "/people/mtende-kuyokwa.jpg",
+  },
+  {
+    name: "Pemphero",
+    url: "https://github.com/Phero49",
+    avatar: "/people/pemphero.png",
+  },
+];
+
+// Where the "Become a sponsor" button points.
+export const sponsorUrl = "https://ubale.app/mtendekuyokwa";
 
 export function colabUrl(notebookFile: string): string | null {
   if (!site.githubRepo) return null;
