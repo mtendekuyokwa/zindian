@@ -1290,6 +1290,69 @@ samp,
   text-align: right;
   grid-column: 2;
 }
+/* Courses in the current path, as a rail on the far left of wide layouts. */
+.lesson-rail {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .lesson-grid {
+    grid-template-columns: 180px minmax(0, 1fr) 240px;
+    gap: 40px;
+  }
+  .lesson-rail {
+    display: block;
+    position: sticky;
+    top: 88px;
+    align-self: start;
+    margin-top: 56px;
+    max-height: calc(100vh - 108px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.rail-path {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  text-decoration: none;
+}
+.rail-path:hover {
+  text-decoration: underline;
+}
+.lesson-rail ol {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.lesson-rail li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.lesson-rail li a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.lesson-rail li a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.lesson-rail .is-current a {
+  color: var(--ink);
+  font-weight: 600;
+}
+.rail-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
 /* The whole course as a contents panel: collapsible on narrow screens,
    sticky beside the lesson on wide ones. */
 .lesson-aside {

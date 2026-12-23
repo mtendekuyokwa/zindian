@@ -8,6 +8,7 @@ import { mdxComponents } from "~/components/mdx";
 import { CheckIcon, MarkComplete } from "~/components/Progress";
 import { NotFound } from "./not-found";
 import {
+  courseLessons,
   courseUrl,
   findLesson,
   lessonUrl,
@@ -59,6 +60,38 @@ export default function LessonLayout() {
 
   return (
     <div className="wrap lesson-grid">
+      <nav className="lesson-rail" aria-label={`Courses in ${path.title}`}>
+        <Link to={pathUrl(path.slug)} className="rail-path">
+          {path.title}
+        </Link>
+        <ol>
+          {path.courses.map((c) => {
+            const lessons = courseLessons(c);
+            const done = lessons.filter((l) => completed.has(l.slug)).length;
+            const current = c.slug === course.slug;
+            return (
+              <li key={c.slug} className={current ? "is-current" : ""}>
+                <Link
+                  to={courseUrl(path.slug, c.slug)}
+                  aria-current={current ? "page" : undefined}
+                >
+                  {c.title}
+                </Link>
+                {lessons.length > 0 && (
+                  <span
+                    className="rail-count"
+                    aria-hidden="true"
+                    title={`${done} of ${lessons.length} lessons done`}
+                  >
+                    {done}/{lessons.length}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
       <article className="lesson-main">
         <header className="lesson-head">
           <ol className="crumbs">
