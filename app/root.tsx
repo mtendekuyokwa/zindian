@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -93,6 +94,7 @@ function SiteHeader() {
   const data = useRouteLoaderData<typeof loader>("root");
   const { done, next } = useNextLesson();
   const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const repoUrl = site.githubRepo ? `https://github.com/${site.githubRepo}` : null;
 
   const resumeUrl = next ? lessonUrl(next.lesson.slug) : "/paths";
@@ -106,18 +108,33 @@ function SiteHeader() {
       }).toString()}`
     : null;
 
+  const closeMenu = () => setMenuOpen(false);
+
   return (
     <header className="site-header">
       <div className="wrap">
-        <Link to="/" className="brand">
+        <Link to="/" className="brand" onClick={closeMenu}>
           <MalawiMark />
           <span>
             {site.name} <small>{site.courseName}</small>
           </span>
         </Link>
-        <nav className="nav" aria-label="Main">
-          <NavLink to="/paths">Paths</NavLink>
-          <Link to={resumeUrl}>{resumeLabel}</Link>
+        <div className="header-actions">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="site-nav"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            <MenuIcon open={menuOpen} />
+          </button>
+        </div>
+        <nav id="site-nav" className={`nav${menuOpen ? " is-open" : ""}`} aria-label="Main">
+          <NavLink to="/paths" onClick={closeMenu}>Paths</NavLink>
+          <Link to={resumeUrl} onClick={closeMenu}>{resumeLabel}</Link>
           {repoUrl && (
             <a
               className="nav-github"
@@ -127,6 +144,7 @@ function SiteHeader() {
               aria-label={`Star ${site.githubRepo} on GitHub${
                 data?.stars != null ? ` (${data.stars} stars)` : ""
               }`}
+              onClick={closeMenu}
             >
               <GitHubMark />
               <span className="nav-github-label">Star us</span>
@@ -143,15 +161,34 @@ function SiteHeader() {
               target="_blank"
               rel="noreferrer"
               aria-label="Give feedback on GitHub"
+              onClick={closeMenu}
             >
               <FeedbackMark />
               <span className="nav-feedback-label">Feedback</span>
             </a>
           )}
-          <ThemeToggle />
         </nav>
       </div>
     </header>
+  );
+}
+
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      {open ? (
+        <>
+          <path d="M6 6l12 12" />
+          <path d="M18 6 6 18" />
+        </>
+      ) : (
+        <>
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h16" />
+        </>
+      )}
+    </svg>
   );
 }
 
