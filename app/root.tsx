@@ -15,6 +15,7 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import { lessonUrl } from "./lib/curriculum";
 import { useNextLesson } from "./lib/nextLesson";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { site } from "./site.config";
 
 export const links: Route.LinksFunction = () => [
@@ -25,7 +26,7 @@ export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
   },
 ];
 
@@ -65,9 +66,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#33332d" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)" />
         <Meta />
         <Links />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;}}catch(e){}})();`,
+          }}
+        />
       </head>
       <body>
         <a className="skip-link" href="#main">
@@ -142,6 +148,7 @@ function SiteHeader() {
               <span className="nav-feedback-label">Feedback</span>
             </a>
           )}
+          <ThemeToggle />
         </nav>
       </div>
     </header>

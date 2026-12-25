@@ -57,7 +57,14 @@ export default function Home() {
   const lessons = curriculum.flatMap(pathLessons);
 
   return (
-    <div className="wrap">
+    <div className="landing">
+      <div className="landing-shapes" aria-hidden="true">
+        <img src="/brand/block-three.png" alt="" className="side-shape side-shape-hero" />
+        <img src="/brand/block-two.png" alt="" className="side-shape side-shape-a" />
+        <img src="/brand/block-one.png" alt="" className="side-shape side-shape-b" />
+        <img src="/brand/block-three.png" alt="" className="side-shape side-shape-c" />
+      </div>
+      <div className="wrap">
       <section className="hero">
         <div className="hero-copy">
           <p className="mono-label">
@@ -179,6 +186,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </div>
     </div>
   );
 }

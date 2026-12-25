@@ -65,7 +65,7 @@ for (const file of pages) {
     const src = decode(tag.match(/\ssrc="([^"]+)"/)?.[1] ?? "");
     if (src.startsWith("/") && !src.startsWith("//") && !targetExists(src))
       problems.push(`${page}: image ${src} does not exist`);
-    if (!/\salt="[^"]+"/.test(tag)) problems.push(`${page}: image ${src} has no alt text`);
+    if (!/\salt="[^"]*"/.test(tag)) problems.push(`${page}: image ${src} is missing an alt attribute`);
   }
 
   if (page.startsWith("/lessons/")) {
